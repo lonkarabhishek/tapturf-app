@@ -153,3 +153,14 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - `src/lib/api.ts` now passes the API's refusal reason through, so refusals read as the website words them ("This game is full.").
 - The game page's header says "Game" instead of repeating the big title.
 - Tested in a browser against stand-in servers only (ask, take back, ask again). Not tested on real games: it would send real requests to real hosts.
+
+### Me redesign
+
+- Profile header: a teal gradient card with a ringed photo, name with a verified badge, @username, a streak pill and the three numbers (games, Turfers, sports) in a strip.
+- Medals: a sideways strip of coloured medal badges (tone and glyph from the website's medal art) instead of a line of names.
+- Section tabs: underline tabs with count pills.
+- Games: upcoming games as cards with a date tile (filled teal when you host), sport icon, time, venue and a players bar; recent games as one grouped list (5, then Show all).
+- Requests: player avatar, their note as a bubble, Accept and Decline; requests you sent as rows with a status pill and Take back.
+- Matches: icon rows (live, tournaments, auctions, turfs contacted). Alerts: one grouped list with unread dots.
+- Empty states with an icon; Sign out is a quiet red link at the bottom.
+- Added expo-linear-gradient (in Expo Go). Checked in dark and light mode against stand-in data.
