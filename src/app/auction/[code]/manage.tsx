@@ -48,9 +48,9 @@ export default function AuctionDeskScreen() {
   const theme = useTheme();
   const { code } = useLocalSearchParams<{ code: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
-  const { view: live, gone, take, serverNow, read } = useAuction(ok ? code : null);
+  const { view: live, gone, take, read, now } = useAuction(ok ? code : null);
   const sound = useSound();
-  useStageSounds(live, serverNow(), sound.play);
+  useStageSounds(live, now, sound.play);
   const session = useSession();
   const [secret, setSecret] = useState<string | null | undefined>(undefined);
   const [manage, setManage] = useState<Manage | null>(null);
@@ -184,7 +184,6 @@ export default function AuctionDeskScreen() {
     );
   }
 
-  const now = serverNow();
   const t = totals(a);
   const lot = a.lot;
   const lotPlayer = lot ? playerOf(a, lot.player) : null;

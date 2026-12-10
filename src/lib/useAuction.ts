@@ -27,6 +27,8 @@ export function useAuction(code: string | null, first?: Auction | null) {
   const [joined, setJoined] = useState(false);
   const [focused, setFocused] = useState(true);
   const [tick, setTick] = useState(0);
+  // The server's time, as state: a value the screens redraw from (a call to serverNow() in render can be cached by the React Compiler and freeze the clock).
+  const [now, setNow] = useState(() => clock());
   const revRef = useRef(first?.rev ?? 0);
   const offset = useRef(0);
   const busy = useRef(false);
@@ -35,6 +37,7 @@ export function useAuction(code: string | null, first?: Auction | null) {
     if (!v || v.rev < revRef.current) return;
     revRef.current = v.rev;
     offset.current = v.now - clock();
+    setNow(v.now);
     setView(v);
     setOffline(false);
   }, []);
@@ -130,9 +133,12 @@ export function useAuction(code: string | null, first?: Auction | null) {
   const ticking = !!(live && view && (view.lot?.endsAt || view.nextAt));
   useEffect(() => {
     if (!ticking || !focused) return;
-    const t = setInterval(() => setTick((n) => n + 1), 250);
+    const t = setInterval(() => {
+      setTick((n) => n + 1);
+      setNow(clock() + offset.current);
+    }, 200);
     return () => clearInterval(t);
   }, [ticking, focused]);
 
-  return { view, gone, offline, joined, read, take, serverNow, tick };
+  return { view, gone, offline, joined, read, take, serverNow, tick, now };
 }

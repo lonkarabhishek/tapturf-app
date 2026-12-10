@@ -39,9 +39,9 @@ export default function OwnerBidScreen() {
   const theme = useTheme();
   const { code, t } = useLocalSearchParams<{ code: string; t?: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
-  const { view: a, gone, read, take, serverNow } = useAuction(ok ? code : null);
+  const { view: a, gone, read, take, serverNow, now } = useAuction(ok ? code : null);
   const sound = useSound();
-  useStageSounds(a, serverNow(), sound.play);
+  useStageSounds(a, now, sound.play);
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [teamId, setTeamId] = useState<number | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -138,7 +138,6 @@ export default function OwnerBidScreen() {
       </Screen>
     );
   }
-  const now = serverNow();
   const m = teamMoney(me, a.players, a.settings);
   const lot = a.lot;
   const choices = lot ? bidChoices(a, lot) : [];

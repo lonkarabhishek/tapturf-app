@@ -29,9 +29,9 @@ export const auctionUrl = (code: string, page = '') => `https://www.tapturf.in/a
 export default function AuctionWatchScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
-  const { view: a, gone, offline, read, serverNow } = useAuction(ok ? code : null);
+  const { view: a, gone, offline, read, now } = useAuction(ok ? code : null);
   const sound = useSound();
-  useStageSounds(a, serverNow(), sound.play);
+  useStageSounds(a, now, sound.play);
   const [tab, setTab] = useState<Tab>('now');
   const [list, setList] = useState<List>('upcoming');
   const [mine, setMine] = useState<{ desk: boolean; owner: boolean }>({ desk: false, owner: false });
@@ -67,7 +67,6 @@ export default function AuctionWatchScreen() {
     );
   }
 
-  const now = serverNow();
   const t = totals(a);
   const when = atLine(a.settings.at, a.status, now);
   const shown = a.players.filter((p) => p.status === list);

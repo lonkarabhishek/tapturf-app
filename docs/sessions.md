@@ -245,3 +245,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Teams: round marks (logo or letters), LEADING pill, a purse-used bar in the team colour, players and what each can still bid. Latest: coloured dots, team names in their colours, gold sale amounts. Players and squads lists in the same style.
 - The bid and run-auction pages use the same stage, teams and feed panels.
 - Checked: tsc, lint, iOS, Android and web bundles; web screenshots with a stand-in auction (bid leading, no bid yet, SOLD moment, squads).
+
+### Auction clock runs live
+- The auction countdown ring now ticks down every 0.2 s on the auction page, Bid and Manage screens. Cause: screens read the time with a call that the React Compiler cached, so the number only changed when new data arrived. The hook now keeps the server time in state and updates it while a lot or a break is running.
+- Checked: tsc, lint (0 errors), web bundle, iOS bundle, stand-in browser test (clock read 12, 9, 7 over about 4 s).
