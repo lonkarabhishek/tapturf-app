@@ -1,6 +1,8 @@
 import 'react-native-url-polyfill/auto';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config';
 
@@ -12,15 +14,23 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config';
  * lib/queries/games.ts does on the web. Every write and every private read
  * goes through the tapturf.in API (src/lib/api.ts).
  *
- * No session is kept yet: sign-in comes in a later phase, on a development
- * build, and will store the session in expo-secure-store.
+ * The Google sign-in (src/lib/auth.ts) keeps its session here, on the
+ * phone, with the PKCE flow so the browser hop hands back a one-time code,
+ * never the tokens themselves.
  */
 let client: SupabaseClient | null = null;
 
 export function supabase(): SupabaseClient {
   if (!client) {
     client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      auth: {
+        // Server rendering of the web build has no storage.
+        storage: Platform.OS === 'web' && typeof window === 'undefined' ? undefined : AsyncStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        flowType: 'pkce',
+      },
     });
   }
   return client;

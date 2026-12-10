@@ -64,3 +64,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - New tool: Cricket scorer. Score a match ball by ball on the phone with the website's cricket engine (copied into src/shared/cricket). Setup, striker/non-striker/bowler pickers, extras, wickets, undo, swap strike, end innings, share score, scorecards. Saved on the phone so it survives closing the app.
 - Not yet: syncing a scored match to tapturf.in (needs sign-in, which needs a development build).
 - Checked in the browser: played 5 balls with a wide and a bowled wicket; totals and bowler figures match by hand (14/1).
+
+### Live scoring (cricket)
+- Branch rebased onto main so it can merge through a normal pull request.
+- Cricket scorer: "Go live" sends every ball to a tapturf.in live link anyone can follow, the way the website's scorer does (POST /api/live/new, then PUT /api/live/<code> with a secret made on the phone and a rising rev, at most every 2.5 s, at once on an innings or match end; Stop live is DELETE with the secret). Share link, sign in again, and clearing the match stops its link.
+- Google sign-in through the website's Supabase project (PKCE, session kept on the phone).
+- Not verified end to end: Supabase must list the app's return address as an allowed redirect URL, and I cannot see that list. Checked: the Go live button opens Google sign-in; tapturf.in answers 401 login to an unsigned request.
+- Website rule: the Google account must already have a TapTurf account (log in once on tapturf.in).
