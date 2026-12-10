@@ -1,11 +1,15 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { fetchOpenGames, type GameRow } from '@/lib/games';
+import { filterNonExpiredGames } from '@/shared/games/expiry';
 
 const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
@@ -38,7 +42,9 @@ function GameCard({ g }: { g: GameRow }) {
 }
 
 export default function GamesScreen() {
+  const theme = useTheme();
   const [games, setGames] = useState<GameRow[] | null>(null);
+  const [sport, setSport] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -46,7 +52,8 @@ export default function GamesScreen() {
     const r = await fetchOpenGames();
     if (r.error) setError(r.error);
     else {
-      setGames(r.data);
+      // As the website lists them: a game drops off 30 minutes after it starts.
+      setGames(filterNonExpiredGames(r.data));
       setError(null);
     }
   }, []);
@@ -56,6 +63,9 @@ export default function GamesScreen() {
       load();
     }, [load]),
   );
+
+  const sports = useMemo(() => [...new Set((games ?? []).map((g) => cap(g.sport)).filter(Boolean))].sort(), [games]);
+  const shown = sport ? (games ?? []).filter((g) => cap(g.sport) === sport) : games;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -67,8 +77,32 @@ export default function GamesScreen() {
     <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh}>
       {!games && !error ? <Loading /> : null}
       {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
+      {sports.length > 1 ? (
+        <View style={styles.chips}>
+          {[null, ...sports].map((s) => {
+            const on = s === sport;
+            return (
+              <Pressable
+                key={s ?? 'all'}
+                onPress={() => setSport(s)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
+                <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
+                  {s ?? 'All sports'}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       {games && !games.length ? <Notice title="No open games right now" body="Pull down to check again." /> : null}
-      {games?.map((g) => <GameCard key={g.id} g={g} />)}
+      {shown?.map((g) => <GameCard key={g.id} g={g} />)}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+});
