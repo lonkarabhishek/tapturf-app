@@ -55,3 +55,49 @@ export async function fetchOpenGames(): Promise<{ data: GameRow[]; error: string
   }
   return { data: rows, error: null };
 }
+
+// ── One game ────────────────────────────────────────────────────────────
+
+/**
+ * The game page's columns. Never host_phone: the website shows the host's
+ * number only to signed-in players in the game, and the app has no sign-in yet.
+ */
+const DETAIL_COLUMNS =
+  'id, creator_id, title, description, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, turf_booked, venue_name, venue_address, venue_area, venue_city, venue_maps_url, confirmed_names, confirmed_extra, updates, created_at';
+
+export type GameDetail = GameRow & {
+  description: string | null;
+  turf_booked: boolean | null;
+  venue_address: string | null;
+  venue_maps_url: string | null;
+  confirmed_names: string[] | null;
+  confirmed_extra: number | null;
+  updates: unknown;
+  creator_id: string;
+  turfFull?: { id: string; name: string; address: string | null; area: string | null; city: string | null; lat: number | null; lng: number | null } | null;
+};
+
+export type Player = { user_id: string; name: string | null; joined_at: string };
+
+export async function fetchGame(id: string): Promise<{ game: GameDetail | null; players: Player[]; error: string | null }> {
+  const db = supabase();
+  const { data, error } = await db.from('games').select(DETAIL_COLUMNS).eq('id', id).maybeSingle();
+  if (error) return { game: null, players: [], error: 'Could not load this game. Pull down to try again.' };
+  if (!data) return { game: null, players: [], error: 'This game is not on TapTurf any more.' };
+  const game = data as unknown as GameDetail;
+
+  const [turf, parts] = await Promise.all([
+    game.turf_id ? db.from('turfs').select('id, name, address, area, city, lat, lng').eq('id', game.turf_id).maybeSingle() : Promise.resolve({ data: null }),
+    db.from('game_participants').select('user_id, joined_at').eq('game_id', id).order('joined_at', { ascending: true }),
+  ]);
+  game.turfFull = (turf.data as GameDetail['turfFull']) ?? null;
+
+  const rows = ((parts as { data: { user_id: string; joined_at: string }[] | null }).data ?? []).slice(0, 60);
+  let players: Player[] = rows.map((p) => ({ ...p, name: null }));
+  if (rows.length) {
+    const { data: users } = await db.from('users').select('id, name').in('id', rows.map((r) => r.user_id));
+    const names = new Map((users ?? []).map((u: { id: string; name: string | null }) => [u.id, u.name]));
+    players = rows.map((p) => ({ ...p, name: names.get(p.user_id) ?? null }));
+  }
+  return { game, players, error: null };
+}

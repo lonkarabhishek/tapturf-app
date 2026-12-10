@@ -42,3 +42,12 @@ Done:
 
 Tested: a real finished cricket match, and a badminton board built with the engine (no public board was live to test with).
 Not yet: watcher count (Supabase Realtime presence), view counts, tournament banner, opening tapturf.in/live links in the app.
+
+## 2026-12-10 (continued): game details
+
+Done:
+- Games list cards open the game: sport, level, host's first name, day and time, venue (turf or typed venue) with Directions, players with a fill bar, price, and the host's updates (the website's `updatesList`).
+- Never reads `host_phone`: the website shows it only to signed-in players in the game.
+- Asking to join needs sign-in, so "Ask to join on tapturf.in" opens the game on the website for now.
+
+Not yet: join requests in the app (needs sign-in), sport and skill filters, hiding games whose start time has passed today (the website's filterNonExpiredGames).

@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { Card } from '@/components/card';
@@ -21,7 +21,7 @@ function GameCard({ g }: { g: GameRow }) {
   const area = g.turf?.area ?? g.venue_area ?? g.turf?.city ?? g.venue_city;
   const spots = g.max_players != null ? `${g.current_players ?? 0}/${g.max_players} players` : null;
   return (
-    <Card>
+    <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={g.title || `${cap(g.sport)} game`}>
       <ThemedText type="small" themeColor="textSecondary">
         {[cap(g.sport), cap(g.skill_level)].filter(Boolean).join(' · ')}
       </ThemedText>
