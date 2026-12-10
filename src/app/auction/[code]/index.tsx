@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 
-import { Block, Feed, PlayerLine, Teams } from '@/components/auction';
+import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Segmented } from '@/components/inputs';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { deskSecret, ownerToken } from '@/lib/auctionStore';
+import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { money, squadOf, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE } from '@/shared/auction/types';
@@ -30,6 +31,8 @@ export default function AuctionWatchScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
   const { view: a, gone, offline, read, serverNow } = useAuction(ok ? code : null);
+  const sound = useSound();
+  useStageSounds(a, serverNow(), sound.play);
   const [tab, setTab] = useState<Tab>('now');
   const [list, setList] = useState<List>('upcoming');
   const [mine, setMine] = useState<{ desk: boolean; owner: boolean }>({ desk: false, owner: false });
@@ -91,6 +94,7 @@ export default function AuctionWatchScreen() {
       </View>
 
       <Segmented options={TABS} value={tab} onChange={setTab} />
+      <SoundButton on={sound.on} toggle={sound.toggle} />
 
       {tab === 'now' ? (
         <>

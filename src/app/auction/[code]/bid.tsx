@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Block, Dot, Feed, PlayerLine, Teams } from '@/components/auction';
+import { Block, Dot, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { TextField } from '@/components/inputs';
@@ -14,6 +14,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { bid, errorText, ownerTeam } from '@/lib/auctionApi';
 import { ownerToken, readAuctionLink, saveOwner } from '@/lib/auctionStore';
+import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { bidCheck, bidChoices, money, squadOf, teamMoney } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE, OWNER_TOKEN_RE } from '@/shared/auction/types';
@@ -38,6 +39,8 @@ export default function OwnerBidScreen() {
   const { code, t } = useLocalSearchParams<{ code: string; t?: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
   const { view: a, gone, read, take, serverNow } = useAuction(ok ? code : null);
+  const sound = useSound();
+  useStageSounds(a, serverNow(), sound.play);
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [teamId, setTeamId] = useState<number | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -182,6 +185,7 @@ export default function OwnerBidScreen() {
       </Card>
 
       <Block a={a} now={now} />
+      <SoundButton on={sound.on} toggle={sound.toggle} />
 
       {room ? (
         <ThemedText type="small" themeColor="textSecondary">

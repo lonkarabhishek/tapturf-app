@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
@@ -202,5 +202,23 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   initials: { alignItems: 'center', justifyContent: 'center' },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 6, paddingHorizontal: 4, borderRadius: Radius.card / 2 },
+  sound: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
 });
+
+/** The room's sound switch (website SoundButton): off until tapped. */
+export function SoundButton({ on, toggle }: { on: boolean; toggle: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel="Auction sounds"
+      style={[styles.sound, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
+      <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
+        {on ? '🔊 Sound on' : '🔇 Sound off'}
+      </ThemedText>
+    </Pressable>
+  );
+}

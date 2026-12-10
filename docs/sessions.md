@@ -98,3 +98,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Logic copied from the website: lib/auction (types, rules, read, browse, draft, when, host, tags, squads, quota), lib/tournament/host.ts, lib/profile (medals, playerBadge); components/auction/api.ts adapted as src/lib/auctionApi.ts.
 - On tapturf.in only for now: settings after creating, logos and photos, sheet import, pre-selected players, the projector screen, results posters, auction history and reports, sounds.
 - Checked in the browser: the real public list and a real live auction (read only); the desk and owner bidding against a stand-in auction in the test (nothing written to tapturf.in): start, open, bid, sold, approve, add player, draw, owner bid. Create and register need Google sign-in: not tested end to end.
+
+### Auction sounds
+- Sound on/off switch on the follow, owner bid and organiser screens (off until tapped, kept on the phone), as the website's. Gavel when turned on; a bid, a player coming up, sold, unsold, and a tick in each of the last five seconds, played when the auction changes (website useStageSounds).
+- The website makes the sounds in the browser; the app plays the same recipes rendered to WAV files by scripts/make-auction-sounds.py (assets/sounds), with expo-audio. Plays even with the iPhone's silent switch on, once turned on.
+- Checked in the browser: the desk played gavel, open, bid, sold, open in that order, and the owner screen played bid. The last-five-seconds tick was not reached in the test. Not heard on a real phone yet.

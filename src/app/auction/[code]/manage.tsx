@@ -5,7 +5,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
-import { Block, Dot, Feed, PlayerLine, Teams, playerOf } from '@/components/auction';
+import { Block, Dot, Feed, PlayerLine, SoundButton, Teams, playerOf } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
@@ -18,6 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { act, claim, errorText, readManage } from '@/lib/auctionApi';
 import { deskSecret, saveDesk } from '@/lib/auctionStore';
+import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { bidChoices, bidCheck, money, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
@@ -48,6 +49,8 @@ export default function AuctionDeskScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
   const { view: live, gone, take, serverNow, read } = useAuction(ok ? code : null);
+  const sound = useSound();
+  useStageSounds(live, serverNow(), sound.play);
   const session = useSession();
   const [secret, setSecret] = useState<string | null | undefined>(undefined);
   const [manage, setManage] = useState<Manage | null>(null);
@@ -203,6 +206,7 @@ export default function AuctionDeskScreen() {
         {a.status === 'setup' ? 'Getting ready' : a.status === 'live' ? (a.paused ? 'Live · paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Taken down'} · {t.players} players · {t.upcoming} to go · {a.settings.mode === 'room' ? 'bids called in the room' : "bids from owners' phones"}
       </ThemedText>
       <Segmented options={TABS} value={tab} onChange={setTab} />
+      <SoundButton on={sound.on} toggle={sound.toggle} />
 
       {tab === 'live' ? (
         <>
