@@ -103,3 +103,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Sound on/off switch on the follow, owner bid and organiser screens (off until tapped, kept on the phone), as the website's. Gavel when turned on; a bid, a player coming up, sold, unsold, and a tick in each of the last five seconds, played when the auction changes (website useStageSounds).
 - The website makes the sounds in the browser; the app plays the same recipes rendered to WAV files by scripts/make-auction-sounds.py (assets/sounds), with expo-audio. Plays even with the iPhone's silent switch on, once turned on.
 - Checked in the browser: the desk played gavel, open, bid, sold, open in that order, and the owner screen played bid. The last-five-seconds tick was not reached in the test. Not heard on a real phone yet.
+
+### Games by day
+- Games tab grouped by day (Today, Tomorrow, then "Sat, 12 Dec" by India's calendar), each day with its count, and a day picker under the sport filter. Cards show the start and end time in a block, the sport with an icon, skill, title, venue, a filled bar with spots left (red at 2 or fewer, "Full" when full) and the price.
+- Checked in the browser with the real open games (10 games over 10 days).

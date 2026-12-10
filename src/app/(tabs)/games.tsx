@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Loading, Notice } from '@/components/notice';
@@ -8,35 +8,86 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchOpenGames, type GameRow } from '@/lib/games';
+import { fetchOpenGames, todayIST, type GameRow } from '@/lib/games';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 
 const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
-function when(g: GameRow) {
-  const d = new Date(`${g.date}T00:00:00`);
-  const day = isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-  const time = g.start_time ? g.start_time.slice(0, 5) : '';
-  return time ? `${day}, ${time}` : day;
+/** YYYY-MM-DD plus n days (calendar arithmetic, no time zones involved). */
+function addDays(day: string, n: number) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 
+/** "Today", "Tomorrow", or "Sat 13 Dec", by India's calendar. */
+function dayTitle(day: string, today: string) {
+  if (day === today) return 'Today';
+  if (day === addDays(today, 1)) return 'Tomorrow';
+  const d = new Date(`${day}T00:00:00Z`);
+  return isNaN(d.getTime()) ? day : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** "7:30 pm" from "19:30:00". */
+function clock(t: string | null) {
+  if (!t) return null;
+  const [h, m] = t.split(':').map(Number);
+  if (!Number.isFinite(h)) return null;
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const h12 = h % 12 || 12;
+  return m ? `${h12}:${String(m).padStart(2, '0')} ${ampm}` : `${h12} ${ampm}`;
+}
+
+const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
+
 function GameCard({ g }: { g: GameRow }) {
+  const theme = useTheme();
   const venue = g.turf?.name ?? g.venue_name ?? 'Venue to be confirmed';
   const area = g.turf?.area ?? g.venue_area ?? g.turf?.city ?? g.venue_city;
-  const spots = g.max_players != null ? `${g.current_players ?? 0}/${g.max_players} players` : null;
+  const max = g.max_players ?? null;
+  const have = g.current_players ?? 0;
+  const left = max != null ? Math.max(0, max - have) : null;
+  const time = clock(g.start_time);
+  const end = clock(g.end_time);
+  const sport = (g.sport ?? '').toLowerCase();
   return (
-    <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={g.title || `${cap(g.sport)} game`}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {[cap(g.sport), cap(g.skill_level)].filter(Boolean).join(' · ')}
-      </ThemedText>
-      <ThemedText type="smallBold">{g.title || `${cap(g.sport)} game`}</ThemedText>
-      <ThemedText type="small">{when(g)}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {[venue, area].filter(Boolean).join(', ')}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {[spots, g.price_per_player ? `₹${g.price_per_player} each` : null].filter(Boolean).join(' · ')}
-      </ThemedText>
+    <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${g.title || `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
+      <View style={styles.cardRow}>
+        <View style={[styles.timeBox, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText style={styles.timeText}>{time ?? 'Any'}</ThemedText>
+          {end ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              to {end}
+            </ThemedText>
+          ) : null}
+        </View>
+        <View style={styles.body}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {[`${SPORT_ICON[sport] ?? '🎯'} ${cap(g.sport) || 'Game'}`, cap(g.skill_level)].filter(Boolean).join(' · ')}
+          </ThemedText>
+          <ThemedText type="smallBold" numberOfLines={2}>
+            {g.title || `${cap(g.sport)} game`}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            📍 {[venue, area].filter(Boolean).join(', ')}
+          </ThemedText>
+          {max != null ? (
+            <View style={styles.spots}>
+              <View style={[styles.bar, { backgroundColor: theme.backgroundSelected }]}>
+                <View style={[styles.fill, { width: `${Math.min(100, (have / Math.max(1, max)) * 100)}%`, backgroundColor: left === 0 ? theme.textSecondary : theme.primary }]} />
+              </View>
+              <ThemedText type="small" style={{ color: left === 0 ? theme.textSecondary : left! <= 2 ? theme.accent : theme.primary, fontWeight: 700 }}>
+                {left === 0 ? 'Full' : `${left} ${left === 1 ? 'spot' : 'spots'} left`}
+              </ThemedText>
+            </View>
+          ) : null}
+          {g.price_per_player ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              ₹{g.price_per_player} each
+            </ThemedText>
+          ) : null}
+        </View>
+      </View>
     </Card>
   );
 }
@@ -45,6 +96,7 @@ export default function GamesScreen() {
   const theme = useTheme();
   const [games, setGames] = useState<GameRow[] | null>(null);
   const [sport, setSport] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -65,7 +117,15 @@ export default function GamesScreen() {
   );
 
   const sports = useMemo(() => [...new Set((games ?? []).map((g) => cap(g.sport)).filter(Boolean))].sort(), [games]);
-  const shown = sport ? (games ?? []).filter((g) => cap(g.sport) === sport) : games;
+  const bySport = useMemo(() => (sport ? (games ?? []).filter((g) => cap(g.sport) === sport) : (games ?? [])), [games, sport]);
+  const today = todayIST();
+  // Days in order, each with its games by start time (the query already sorts them).
+  const days = useMemo(() => {
+    const m = new Map<string, GameRow[]>();
+    for (const g of bySport) m.set(g.date, [...(m.get(g.date) ?? []), g]);
+    return [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+  }, [bySport]);
+  const shownDays = day ? days.filter(([d]) => d === day) : days;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -84,7 +144,10 @@ export default function GamesScreen() {
             return (
               <Pressable
                 key={s ?? 'all'}
-                onPress={() => setSport(s)}
+                onPress={() => {
+                  setSport(s);
+                  setDay(null);
+                }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
                 style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
@@ -96,8 +159,46 @@ export default function GamesScreen() {
           })}
         </View>
       ) : null}
+      {days.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
+          {[null, ...days.map(([d]) => d)].map((d) => {
+            const on = d === day;
+            const n = d ? (days.find(([x]) => x === d)?.[1].length ?? 0) : bySport.length;
+            return (
+              <Pressable
+                key={d ?? 'all'}
+                onPress={() => setDay(d)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={[styles.dayChip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
+                <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
+                  {d ? dayTitle(d, today) : 'All days'}
+                </ThemedText>
+                <ThemedText type="small" style={{ color: on ? '#fff' : theme.textSecondary }}>
+                  {n} {n === 1 ? 'game' : 'games'}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
       {games && !games.length ? <Notice title="No open games right now" body="Pull down to check again." /> : null}
-      {shown?.map((g) => <GameCard key={g.id} g={g} />)}
+      {games && games.length > 0 && !bySport.length ? <Notice title={`No ${sport} games right now`} /> : null}
+      {shownDays.map(([d, list]) => (
+        <View key={d} style={styles.dayGroup}>
+          <View style={styles.dayHead}>
+            <ThemedText type="subtitle" style={styles.dayTitle}>
+              {dayTitle(d, today)}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {list.length} {list.length === 1 ? 'game' : 'games'}
+            </ThemedText>
+          </View>
+          {list.map((g) => (
+            <GameCard key={g.id} g={g} />
+          ))}
+        </View>
+      ))}
     </Screen>
   );
 }
@@ -105,4 +206,17 @@ export default function GamesScreen() {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  dayStrip: { gap: Spacing.two, paddingVertical: 2 },
+  dayChip: { borderRadius: Radius.card, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', minWidth: 84 },
+  dayGroup: { gap: Spacing.two },
+  dayHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.two },
+  dayTitle: { fontSize: 20, lineHeight: 26 },
+  cardRow: { flexDirection: 'row', gap: Spacing.three },
+  timeBox: { width: 76, borderRadius: Radius.card / 1.5, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 4 },
+  timeText: { fontSize: 16, fontWeight: 800, textAlign: 'center' },
+  center: { textAlign: 'center' },
+  body: { flex: 1, gap: 2 },
+  spots: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: 4 },
+  bar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
 });
