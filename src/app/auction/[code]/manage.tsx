@@ -1,0 +1,447 @@
+import * as Crypto from 'expo-crypto';
+import * as Haptics from 'expo-haptics';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+
+import { Block, Dot, Feed, PlayerLine, Teams, playerOf } from '@/components/auction';
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { askSignIn } from '@/components/live-panel';
+import { Segmented, TextField } from '@/components/inputs';
+import { Loading, Notice } from '@/components/notice';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/lib/auth';
+import { act, claim, errorText, readManage } from '@/lib/auctionApi';
+import { deskSecret, saveDesk } from '@/lib/auctionStore';
+import { useAuction } from '@/lib/useAuction';
+import { bidChoices, bidCheck, money, totals } from '@/shared/auction/rules';
+import { AUCTION_CODE_RE, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
+
+/**
+ * The organiser's desk (website /auction/<code>/manage): what only the phone
+ * holding the auction's secret can do. Every change is one PATCH (the
+ * website's act), answered with the auction as it is after it. The secret
+ * was made on this phone when the auction was created here; an auction made
+ * on another device is taken over by signing in with the account it is kept
+ * with (claim), as on the website. Settings, logos, photos, sheets and
+ * pre-selected players are managed on tapturf.in for now.
+ */
+
+type Tab = 'live' | 'players' | 'teams';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'live', label: 'Live' },
+  { value: 'players', label: 'Players' },
+  { value: 'teams', label: 'Teams & links' },
+];
+const KEEP_AWAKE = 'auction-desk';
+type RoleChoice = Role | 'none';
+const ROLE_OPTIONS: { value: RoleChoice; label: string }[] = [{ value: 'none', label: 'Any' }, ...ROLES.map((r) => ({ value: r as RoleChoice, label: ROLE_LABEL[r].replace('Wicketkeeper', 'Keeper').replace('All-rounder', 'All-round') }))];
+const site = (code: string, page = '') => `https://www.tapturf.in/auction/${code}${page}`;
+
+export default function AuctionDeskScreen() {
+  const theme = useTheme();
+  const { code } = useLocalSearchParams<{ code: string }>();
+  const ok = !!code && AUCTION_CODE_RE.test(code);
+  const { view: live, gone, take, serverNow, read } = useAuction(ok ? code : null);
+  const session = useSession();
+  const [secret, setSecret] = useState<string | null | undefined>(undefined);
+  const [manage, setManage] = useState<Manage | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('live');
+  const [busy, setBusy] = useState(false);
+  const [team, setTeam] = useState<number | null>(null);
+  const [pName, setPName] = useState('');
+  const [pRole, setPRole] = useState<RoleChoice>('none');
+  const [pBase, setPBase] = useState('');
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (!ok) return;
+    let on = true;
+    deskSecret(code).then((s) => {
+      if (on) setSecret(s);
+    });
+    return () => {
+      on = false;
+    };
+  }, [code, ok]);
+
+  const loadManage = useCallback(async () => {
+    if (!secret) return;
+    const m = await readManage(code, secret);
+    if (typeof m === 'string') setProblem(errorText(m));
+    else {
+      setManage(m);
+      take(m.view);
+      setProblem(null);
+    }
+  }, [code, secret, take]);
+
+  useEffect(() => {
+    if (!secret) return;
+    const t = setTimeout(() => void loadManage(), 0);
+    return () => clearTimeout(t);
+  }, [secret, loadManage]);
+
+  const a = live ?? manage?.view ?? null;
+  const running = a?.status === 'live';
+  useEffect(() => {
+    if (!running) return;
+    activateKeepAwakeAsync(KEEP_AWAKE).catch(() => {});
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE).catch(() => {});
+    };
+  }, [running]);
+
+  const run = async (op: Op, after?: () => void): Promise<boolean> => {
+    if (!secret || busy) return false;
+    setBusy(true);
+    const r = await act(code, secret, op);
+    setBusy(false);
+    if (r.view) take(r.view);
+    if (r.ok) {
+      if (r.manage) setManage(r.manage);
+      else if (op.op === 'approve' || op.op === 'reject' || op.op === 'team_token') void loadManage();
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      after?.();
+      return true;
+    }
+    Alert.alert('Not done', errorText(r.error, r.field));
+    return false;
+  };
+  const confirm = (title: string, body: string, yes: string, op: Op) => {
+    // React Native's Alert has no buttons on the web: the browser's own confirm there.
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`${title}\n${body}`)) void run(op);
+      return;
+    }
+    Alert.alert(title, body, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: yes, style: 'destructive', onPress: () => void run(op) },
+    ]);
+  };
+
+  const takeOver = async () => {
+    if (!session && !(await askSignIn())) return;
+    const fresh = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
+    const r = await claim(code, fresh);
+    if (r === 'ok') {
+      await saveDesk(code, fresh, live?.name ?? '');
+      setSecret(fresh);
+    } else if (r === 'login') {
+      Alert.alert('Sign-in not accepted', 'TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account, then try again.');
+    } else {
+      Alert.alert('Could not take over', errorText(r));
+    }
+  };
+
+  if (!ok || gone) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Run auction' }} />
+        <Notice title="Auction not found" body="It may have been taken down." />
+      </Screen>
+    );
+  }
+  if (secret === undefined) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Run auction' }} />
+        <Loading />
+      </Screen>
+    );
+  }
+  if (!secret || problem?.startsWith("This phone can't")) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Run auction' }} />
+        <Card>
+          <ThemedText type="smallBold">This phone does not run this auction yet</ThemedText>
+          <ThemedText type="small">
+            An auction is run from the phone or computer that created it. If you created it, sign in with the same Google account to run it from this phone too.
+          </ThemedText>
+        </Card>
+        <View style={styles.row}>
+          <Button label="Sign in and run it here" onPress={takeOver} />
+        </View>
+      </Screen>
+    );
+  }
+  if (!a) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Run auction' }} />
+        {problem ? <Notice title="Could not open the desk" body={problem} onRetry={loadManage} /> : <Loading />}
+      </Screen>
+    );
+  }
+
+  const now = serverNow();
+  const t = totals(a);
+  const lot = a.lot;
+  const lotPlayer = lot ? playerOf(a, lot.player) : null;
+  const choices = lot ? bidChoices(a, lot) : [];
+  const chosen = team != null ? a.teams.find((x) => x.id === team) : undefined;
+  const upcoming = a.players.filter((p) => p.status === 'upcoming' && (!search.trim() || p.name.toLowerCase().includes(search.trim().toLowerCase())));
+  const unsold = a.players.filter((p) => p.status === 'unsold');
+  const pending = (manage?.pending ?? []).filter((w) => w.status === 'pending');
+
+  return (
+    <Screen
+      onRefresh={() => {
+        void read();
+        void loadManage();
+      }}>
+      <Stack.Screen options={{ title: 'Run auction' }} />
+      <ThemedText type="subtitle">{a.name}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {a.status === 'setup' ? 'Getting ready' : a.status === 'live' ? (a.paused ? 'Live · paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Taken down'} · {t.players} players · {t.upcoming} to go · {a.settings.mode === 'room' ? 'bids called in the room' : "bids from owners' phones"}
+      </ThemedText>
+      <Segmented options={TABS} value={tab} onChange={setTab} />
+
+      {tab === 'live' ? (
+        <>
+          {a.status === 'setup' ? (
+            <Card>
+              <ThemedText type="smallBold">Ready to start?</ThemedText>
+              <ThemedText type="small">
+                {t.players} players on the list, {a.teams.length} teams. Add players on the Players tab, and send each owner their bid link from Teams & links.
+              </ThemedText>
+              <View style={styles.row}>
+                <Button label="Start the auction" onPress={() => confirm('Start the auction?', 'Followers will see it go live.', 'Start', { op: 'start' })} disabled={busy || t.players === 0} />
+              </View>
+            </Card>
+          ) : null}
+
+          {a.status !== 'setup' ? <Block a={a} now={now} /> : null}
+
+          {running && lot && lotPlayer ? (
+            <Card>
+              <ThemedText type="smallBold">Record a bid</ThemedText>
+              <View style={styles.wrap}>
+                {a.teams.map((x) => {
+                  const leads = lot.team === x.id;
+                  return (
+                    <Pressable
+                      key={x.id}
+                      onPress={() => setTeam(x.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: team === x.id }}
+                      style={[styles.teamChip, { borderColor: team === x.id ? theme.text : 'transparent', backgroundColor: theme.backgroundSelected, opacity: leads ? 0.5 : 1 }]}>
+                      <Dot color={x.color} />
+                      <ThemedText type="small">{x.short || x.name}</ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.row}>
+                {choices.map((c) => (
+                  <Button
+                    key={c}
+                    label={money(c, a.settings.unit)}
+                    variant="secondary"
+                    onPress={() => (chosen ? void run({ op: 'bid', player: lotPlayer.id, team: chosen.id, amount: c }) : Alert.alert('Pick a team', 'Tap the team that called this bid first.'))}
+                    disabled={busy || !chosen || bidCheck(a, chosen, c, now) !== 'ok'}
+                  />
+                ))}
+              </View>
+              {chosen && choices[0] && bidCheck(a, chosen, choices[0], now) !== 'ok' && bidCheck(a, chosen, choices[0], now) !== 'low' ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {errorText(bidCheck(a, chosen, choices[0], now) as never)}
+                </ThemedText>
+              ) : null}
+              <View style={styles.row}>
+                <Button
+                  label={lot.bid != null ? `Sold for ${money(lot.bid, a.settings.unit)}` : 'Sold'}
+                  onPress={() => void run({ op: 'sold', player: lotPlayer.id }, () => setTeam(null))}
+                  disabled={busy || lot.bid == null}
+                />
+                <Button label="Unsold" variant="secondary" onPress={() => void run({ op: 'unsold', player: lotPlayer.id }, () => setTeam(null))} disabled={busy} />
+              </View>
+              <View style={styles.row}>
+                <Button label="+10 s" variant="secondary" onPress={() => void run({ op: 'extend', seconds: 10 })} disabled={busy || a.paused} />
+                <Button label={a.paused ? 'Resume' : 'Pause'} variant="secondary" onPress={() => void run({ op: a.paused ? 'resume' : 'pause' })} disabled={busy} />
+              </View>
+            </Card>
+          ) : null}
+
+          {running && !lot ? (
+            <Card>
+              <ThemedText type="smallBold">Next player</ThemedText>
+              <View style={styles.row}>
+                <Button label="Draw at random" onPress={() => void run({ op: 'draw' })} disabled={busy || t.upcoming === 0} />
+                <Button label={a.paused ? 'Resume' : 'Pause'} variant="secondary" onPress={() => void run({ op: a.paused ? 'resume' : 'pause' })} disabled={busy} />
+              </View>
+              <TextField label="Or pick one" value={search} onChangeText={setSearch} placeholder="Search players" />
+              {upcoming.slice(0, 30).map((p) => (
+                <Pressable key={p.id} onPress={() => void run({ op: 'open', player: p.id })} accessibilityRole="button" accessibilityLabel={`Put ${p.name} on the block`}>
+                  <PlayerLine a={a} p={p} />
+                </Pressable>
+              ))}
+              {t.upcoming === 0 && unsold.length ? (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Everyone has been up. Unsold players can go again:
+                  </ThemedText>
+                  {unsold.map((p) => (
+                    <Pressable key={p.id} onPress={() => void run({ op: 'open', player: p.id })} accessibilityRole="button" accessibilityLabel={`Put ${p.name} on the block again`}>
+                      <PlayerLine a={a} p={p} />
+                    </Pressable>
+                  ))}
+                </>
+              ) : null}
+              {t.upcoming === 0 ? (
+                <View style={styles.row}>
+                  <Button label="Finish the auction" onPress={() => confirm('Finish the auction?', 'The squads are final.', 'Finish', { op: 'finish' })} disabled={busy} />
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {a.status !== 'setup' ? (
+            <View style={styles.row}>
+              <Button label="Undo last" variant="secondary" onPress={() => confirm('Undo the last change?', 'The last bid, sale or player on the block is taken back.', 'Undo', { op: 'undo' })} disabled={busy || !a.feed.length} />
+            </View>
+          ) : null}
+          <Teams a={a} highlight={lot?.team} />
+          <Feed a={a} />
+        </>
+      ) : null}
+
+      {tab === 'players' ? (
+        <>
+          {pending.length ? (
+            <Card>
+              <ThemedText type="smallBold">Waiting to join ({pending.length})</ThemedText>
+              {pending.map((w) => (
+                <View key={w.id} style={styles.pendingRow}>
+                  <View style={styles.flex}>
+                    <ThemedText type="small">{w.name}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {[w.role ? ROLE_LABEL[w.role] : null, w.stats.note].filter(Boolean).join(' · ') || 'No details'}
+                    </ThemedText>
+                  </View>
+                  <Pressable onPress={() => void run({ op: 'approve', ids: [w.id] })} accessibilityRole="button" style={styles.smallBtn}>
+                    <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                      Add
+                    </ThemedText>
+                  </Pressable>
+                  <Pressable onPress={() => void run({ op: 'reject', ids: [w.id] })} accessibilityRole="button" style={styles.smallBtn}>
+                    <ThemedText type="small" style={{ color: theme.accent }}>
+                      No
+                    </ThemedText>
+                  </Pressable>
+                </View>
+              ))}
+              {pending.length > 1 ? (
+                <View style={styles.row}>
+                  <Button label={`Add all ${pending.length}`} variant="secondary" onPress={() => void run({ op: 'approve', ids: pending.map((w) => w.id) })} disabled={busy} />
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
+          <Card>
+            <ThemedText type="smallBold">Add a player</ThemedText>
+            <TextField label="Name" value={pName} onChangeText={setPName} maxLength={PLAYER_MAX} />
+            <Segmented options={ROLE_OPTIONS} value={pRole} onChange={setPRole} />
+            <TextField label={`Base price (blank: ${money(a.settings.basePrice, a.settings.unit)})`} value={pBase} onChangeText={(v) => setPBase(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" />
+            <View style={styles.row}>
+              <Button
+                label="Add player"
+                onPress={() =>
+                  void run({ op: 'player_add', name: pName.trim(), role: pRole === 'none' ? null : pRole, set: null, base: pBase ? Number(pBase) : null, stats: {}, username: null }, () => {
+                    setPName('');
+                    setPBase('');
+                  })
+                }
+                disabled={busy || !pName.trim()}
+              />
+            </View>
+          </Card>
+          <Card>
+            <ThemedText type="smallBold">On the list ({a.players.length})</ThemedText>
+            {a.players.map((p) => (
+              <Pressable
+                key={p.id}
+                onLongPress={() => (p.status === 'upcoming' ? confirm(`Remove ${p.name}?`, 'They come off the list.', 'Remove', { op: 'player_remove', id: p.id }) : undefined)}
+                accessibilityHint={p.status === 'upcoming' ? 'Long press to remove' : undefined}>
+                <PlayerLine a={a} p={p} />
+              </Pressable>
+            ))}
+            <ThemedText type="small" themeColor="textSecondary">
+              Long press a player who has not been up yet to remove them. Photos, sets and sheets: on tapturf.in.
+            </ThemedText>
+          </Card>
+        </>
+      ) : null}
+
+      {tab === 'teams' ? (
+        <>
+          <Card>
+            <ThemedText type="smallBold">Links</ThemedText>
+            <View style={styles.row}>
+              <Button label="Share follow link" variant="secondary" onPress={() => Share.share({ message: `Follow ${a.name} live: ${site(code)}` }).catch(() => {})} />
+            </View>
+            {a.settings.registration ? (
+              <View style={styles.row}>
+                <Button label="Share registration link" variant="secondary" onPress={() => Share.share({ message: `Put your name in for ${a.name}: ${site(code, '/register')}` }).catch(() => {})} />
+              </View>
+            ) : null}
+          </Card>
+          {a.teams.map((x) => {
+            const token = manage?.tokens[String(x.id)];
+            const link = token ? site(code, `/bid#t=${token}`) : null;
+            return (
+              <Card key={x.id}>
+                <View style={styles.row}>
+                  <Dot color={x.color} />
+                  <ThemedText type="smallBold" style={styles.flex}>
+                    {x.name}
+                  </ThemedText>
+                  <ThemedText type="small">{money(x.purse, a.settings.unit)}</ThemedText>
+                </View>
+                {x.owner ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Owner: {x.owner}
+                  </ThemedText>
+                ) : null}
+                <View style={styles.row}>
+                  <Button
+                    label="Share owner's bid link"
+                    variant="secondary"
+                    onPress={() => (link ? Share.share({ message: `Your bid link for ${x.name} in ${a.name}. Keep it to yourself: ${link}` }).catch(() => {}) : undefined)}
+                    disabled={!link}
+                  />
+                </View>
+                <Pressable
+                  onPress={() => confirm(`New link for ${x.name}?`, 'The old bid link stops working.', 'Make a new one', { op: 'team_token', id: x.id })}
+                  accessibilityRole="button">
+                  <ThemedText type="small" style={{ color: theme.accent }}>
+                    Make a new link (the old one stops working)
+                  </ThemedText>
+                </Pressable>
+              </Card>
+            );
+          })}
+          <ThemedText type="small" themeColor="textSecondary">
+            {"Team names, purses, colours and the auction's settings are changed on tapturf.in for now."}
+          </ThemedText>
+        </>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  flex: { flex: 1 },
+  teamChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 2 },
+  pendingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
+  smallBtn: { paddingHorizontal: 10, paddingVertical: 8 },
+});

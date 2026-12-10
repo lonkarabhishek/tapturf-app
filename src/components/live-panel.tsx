@@ -16,7 +16,7 @@ import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
  */
 
 /** Ask for Google sign-in, saying plainly why it did not work. True when signed in. */
-async function askSignIn(): Promise<boolean> {
+export async function askSignIn(): Promise<boolean> {
   const r = await signInWithGoogle();
   if ('ok' in r) return true;
   if ('cancelled' in r || 'notBack' in r) {

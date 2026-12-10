@@ -87,3 +87,14 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Scorecard maker
 - New tool, as the website's: two scores, who batted first, the result worked out with the website's describeResult (or typed), optional player of the match, top scorer, best bowler and venue, and a square result card in the website's design. Share picture saves the card as a 1080 px PNG (react-native-view-shot) and opens the share sheet (expo-sharing); Share as text too.
 - Checked in the browser (120/5 vs 118/8 gives "Lions won by 2 runs"); iPhone bundle builds. The picture capture itself only runs on a phone: not tested here.
+
+### Auctions
+- Tools → Auctions: the public list (Live, Soon, Done), auctions this phone runs or this account keeps, open any auction link (follow, owner bid link, registration), Start an auction.
+- Follow (/auction/<code>): player on the block with bid, leading team and clock (server's clock), teams' purses and max bids, latest bids and sales, players (upcoming, sold, unsold), squads. Kept current like the website: Realtime "rev" notes cause a read; poll 3 s without the channel, 12 s with it; settle asked when the clock runs out.
+- Owner bid room (/auction/<code>/bid#t=token): no sign-in; quick bid buttons and own amount, checked with the website's bidCheck before sending.
+- Register (sign-in): name, role, matches, runs, wickets, a line. No photo yet.
+- New auction (sign-in): name, teams with owners and colours, purse, unit, base price (bid steps follow it), squad sizes, room or phones, clocks, auto sell, registration. The phone makes and keeps the desk secret.
+- Organiser desk (/auction/<code>/manage): start, draw or pick the next player, record a bid for a team, sold, unsold, +10 s, pause/resume, undo, finish; add players, approve or turn away registrations, remove players; share follow, registration and each owner's bid link, make a new owner link. Taking over on another phone: sign in and claim, as on the website.
+- Logic copied from the website: lib/auction (types, rules, read, browse, draft, when, host, tags, squads, quota), lib/tournament/host.ts, lib/profile (medals, playerBadge); components/auction/api.ts adapted as src/lib/auctionApi.ts.
+- On tapturf.in only for now: settings after creating, logos and photos, sheet import, pre-selected players, the projector screen, results posters, auction history and reports, sounds.
+- Checked in the browser: the real public list and a real live auction (read only); the desk and owner bidding against a stand-in auction in the test (nothing written to tapturf.in): start, open, bid, sold, approve, add player, draw, owner bid. Create and register need Google sign-in: not tested end to end.
