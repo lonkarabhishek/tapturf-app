@@ -1,0 +1,141 @@
+import { Linking, Platform } from 'react-native';
+
+import { api } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
+import { callNumber, contactFieldsOf, contactLinks, whatsAppNumber } from '@/shared/utils/contact';
+import type { NormalizedIndianPhone } from '@/shared/utils/phone';
+
+/**
+ * Turfs near me: GET /api/turfs/near (the website's /turf-near-me route),
+ * which sorts on the server so the phone never downloads every turf. The
+ * location is sent for that one sort and never stored, as on the website.
+ */
+
+export type TurfCard = {
+  id: string;
+  slug: string;
+  name: string;
+  address: string | null;
+  area?: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
+  rating?: number | null;
+  total_reviews?: number | null;
+  cover_image?: string | null;
+  images?: string[];
+  sports?: string[];
+  has_floodlights?: boolean;
+  morning_price?: number | null;
+  afternoon_price?: number | null;
+  evening_price?: number | null;
+  weekend_morning_price?: number | null;
+  weekend_afternoon_price?: number | null;
+  weekend_evening_price?: number | null;
+  price_unit?: string | null;
+  slot_minutes?: number | null;
+  distanceKm?: number;
+};
+
+export type NearAnswer = { turfs: TurfCard[]; within5: number; within10: number };
+
+export async function fetchNearTurfs(lat: number, lng: number, limit = 24) {
+  return api<NearAnswer>(`/api/turfs/near?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}&limit=${limit}`);
+}
+
+/** Cards already loaded, so a turf's page opens at once with the list's cleaned photos. */
+const seen = new Map<string, TurfCard>();
+export function remember(cards: TurfCard[]) {
+  for (const c of cards) seen.set(c.id, c);
+}
+export function rememberedTurf(id: string): TurfCard | undefined {
+  return seen.get(id);
+}
+
+export type TurfDetail = TurfCard & {
+  description: string | null;
+  amenities: string[];
+  opening_hours: Record<string, string> | null;
+  call: NormalizedIndianPhone | null;
+  whatsapp: NormalizedIndianPhone | null;
+};
+
+const DETAIL_COLUMNS =
+  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone';
+
+const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : []);
+const https = (x: string[]) => x.filter((u) => u.startsWith('https://'));
+
+/**
+ * One turf's page, read by id from the public turfs table with the anon key
+ * (one small row, the columns the website's turf page shows). The Call and
+ * WhatsApp numbers are chosen by the website's own rules (lib/utils/contact.ts).
+ */
+export async function fetchTurf(id: string): Promise<{ data: TurfDetail | null; error: string | null }> {
+  const { data, error } = await supabase().from('turfs').select(DETAIL_COLUMNS).eq('id', id).maybeSingle();
+  if (error) return { data: null, error: 'Could not load this turf. Pull down to try again.' };
+  if (!data) return { data: null, error: 'This turf is not on TapTurf any more.' };
+  const row = data as Record<string, unknown>;
+  const fields = contactFieldsOf(row);
+  const links = contactLinks(callNumber(fields), whatsAppNumber(fields));
+  const card = rememberedTurf(id);
+  const images = card?.images?.length ? card.images : https([...strings(row.cover_image ? [row.cover_image] : []), ...strings(row.images)]);
+  const hours = row.opening_hours && typeof row.opening_hours === 'object' && !Array.isArray(row.opening_hours) ? (row.opening_hours as Record<string, string>) : null;
+  return {
+    data: {
+      ...(row as unknown as TurfCard),
+      images: [...new Set(images)],
+      sports: strings(row.sports),
+      amenities: strings(row.amenities),
+      description: typeof row.description === 'string' ? row.description : null,
+      opening_hours: hours,
+      call: links.call,
+      whatsapp: links.whatsapp,
+    },
+    error: null,
+  };
+}
+
+// ── Labels and links ────────────────────────────────────────────────────
+
+export function km(d: number | undefined) {
+  if (d == null || !Number.isFinite(d)) return null;
+  return d < 1 ? `${Math.round(d * 1000)} m away` : `${d < 10 ? d.toFixed(1) : Math.round(d)} km away`;
+}
+
+export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+
+/** "From ₹1,000 an hour": the lowest price the turf lists, or null. */
+export function fromPrice(t: TurfCard): string | null {
+  const prices = [t.morning_price, t.afternoon_price, t.evening_price, t.weekend_morning_price, t.weekend_afternoon_price, t.weekend_evening_price].filter(
+    (p): p is number => typeof p === 'number' && p > 0,
+  );
+  if (!prices.length) return null;
+  const unit = t.price_unit === 'per_hour' || !t.price_unit ? ' an hour' : t.price_unit === 'per_slot' ? ' a slot' : '';
+  return `From ${rupees(Math.min(...prices))}${unit}`;
+}
+
+export const cityLabel = (c: string | null | undefined) => (c ? c.replace(/(^|[\s-])\w/g, (m) => m.toUpperCase()) : '');
+
+export function call(n: NormalizedIndianPhone) {
+  return Linking.openURL(`tel:${n.e164}`);
+}
+
+export function whatsapp(n: NormalizedIndianPhone, turfName: string) {
+  const text = `Hi, I found ${turfName} on TapTurf and would like to ask about playing there.`;
+  return Linking.openURL(`https://wa.me/${n.digits}?text=${encodeURIComponent(text)}`);
+}
+
+/** Directions in the phone's own maps app: Apple Maps on iPhone, the maps app chooser on Android. */
+export function directions(t: Pick<TurfCard, 'lat' | 'lng' | 'name' | 'address'>) {
+  const has = t.lat != null && t.lng != null && Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lng));
+  const label = encodeURIComponent(t.name);
+  if (has) {
+    const ll = `${t.lat},${t.lng}`;
+    return Linking.openURL(Platform.OS === 'ios' ? `https://maps.apple.com/?daddr=${ll}&q=${label}` : `geo:0,0?q=${ll}(${label})`).catch(() =>
+      Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${ll}`),
+    );
+  }
+  const q = encodeURIComponent([t.name, t.address].filter(Boolean).join(', '));
+  return Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+}

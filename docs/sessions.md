@@ -21,3 +21,13 @@ Done:
 - The logic is the website's own code, copied unchanged into `src/shared/` (umpire, overs, NRR, teams, expenses).
 
 Not yet: live cricket scorer, turf session, sport scoreboards, scorecard maker, arcade.
+
+## 2026-12-10 (continued): turfs near me
+
+Done:
+- Turfs tab: uses the phone's location if allowed (asked only after a tap), else a city picked from the website's city list (remembered on the phone). Nearest list from `GET /api/turfs/near`.
+- Turf page: photos, sports, prices (weekday and weekend), hours, amenities, about, and a bottom bar with Call, WhatsApp and Directions (Apple Maps on iPhone, maps chooser on Android).
+- Call and WhatsApp numbers are chosen by the website's own rules (`src/shared/utils/contact.ts`, `phone.ts`).
+- The turf page reads one row of the public turfs table with the anon key. The plan's backend item 3 (a cached `/api/turf/[slug]` route) would replace this later.
+
+Not yet: saved turfs, filters by sport.

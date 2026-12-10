@@ -1,0 +1,227 @@
+import { Image } from 'expo-image';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Card } from '@/components/card';
+import { Loading, Notice } from '@/components/notice';
+import { ThemedText } from '@/components/themed-text';
+import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { call, cityLabel, directions, fetchTurf, km, rememberedTurf, rupees, whatsapp, type TurfDetail } from '@/lib/turfs';
+
+const PHOTO_H = 230;
+
+function PriceTable({ t }: { t: TurfDetail }) {
+  const rows: [string, number | null | undefined, number | null | undefined][] = [
+    ['Morning', t.morning_price, t.weekend_morning_price],
+    ['Afternoon', t.afternoon_price, t.weekend_afternoon_price],
+    ['Evening', t.evening_price, t.weekend_evening_price],
+  ];
+  const shown = rows.filter(([, a, b]) => (a ?? 0) > 0 || (b ?? 0) > 0);
+  if (!shown.length) return null;
+  const cell = (n: number | null | undefined) => (n && n > 0 ? rupees(n) : '–');
+  return (
+    <Card>
+      <ThemedText type="smallBold">Prices{t.price_unit === 'per_hour' || !t.price_unit ? ' an hour' : ''}</ThemedText>
+      <View style={styles.tr}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.th} />
+        <ThemedText type="small" themeColor="textSecondary" style={styles.td}>
+          Weekdays
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.td}>
+          Weekends
+        </ThemedText>
+      </View>
+      {shown.map(([label, a, b]) => (
+        <View key={label} style={styles.tr}>
+          <ThemedText type="small" style={styles.th}>
+            {label}
+          </ThemedText>
+          <ThemedText type="smallBold" style={styles.td}>
+            {cell(a)}
+          </ThemedText>
+          <ThemedText type="smallBold" style={styles.td}>
+            {cell(b)}
+          </ThemedText>
+        </View>
+      ))}
+      <ThemedText type="small" themeColor="textSecondary">
+        As listed. Confirm with the turf before you go.
+      </ThemedText>
+    </Card>
+  );
+}
+
+function hoursLines(h: Record<string, string> | null): string[] {
+  if (!h) return [];
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  return Object.entries(h)
+    .filter(([, v]) => typeof v === 'string' && v.trim())
+    .map(([k, v]) => (k === 'daily' ? `Every day: ${v}` : `${cap(k)}: ${v}`));
+}
+
+export default function TurfScreen() {
+  const theme = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const card = rememberedTurf(id);
+  const [turf, setTurf] = useState<TurfDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [photo, setPhoto] = useState(0);
+
+  const load = useCallback(async () => {
+    const r = await fetchTurf(id);
+    if (r.data) setTurf(r.data);
+    setError(r.error);
+  }, [id]);
+
+  useEffect(() => {
+    let live = true;
+    fetchTurf(id).then((r) => {
+      if (!live) return;
+      if (r.data) setTurf(r.data);
+      setError(r.error);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  const name = turf?.name ?? card?.name ?? 'Turf';
+  const width = Math.min(Dimensions.get('window').width, MaxContentWidth);
+  const images = turf?.images ?? card?.images ?? [];
+  const hours = hoursLines(turf?.opening_hours ?? null);
+  const away = km(card?.distanceKm);
+
+  const action = (label: string, onPress: () => void, primary: boolean) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.action, primary ? { backgroundColor: Brand.primary } : { backgroundColor: theme.backgroundSelected }, pressed && { opacity: 0.7 }]}>
+      <Text style={[styles.actionText, { color: primary ? '#fff' : theme.text }]}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={[styles.flex, { backgroundColor: theme.background }]}>
+      <Stack.Screen options={{ title: name }} />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {images.length ? (
+          <View>
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / width))}>
+              {images.slice(0, 8).map((u) => (
+                <Image key={u} source={u} style={{ width, height: PHOTO_H }} contentFit="cover" transition={150} />
+              ))}
+            </ScrollView>
+            {images.length > 1 ? (
+              <View style={styles.dots}>
+                {images.slice(0, 8).map((u, i) => (
+                  <View key={u} style={[styles.dot, { backgroundColor: i === photo ? '#fff' : 'rgba(255,255,255,0.5)' }]} />
+                ))}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View style={styles.inner}>
+          <View style={styles.head}>
+            <ThemedText style={styles.title}>{name}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {turf?.address ?? card?.address ?? [card?.area, cityLabel(card?.city)].filter(Boolean).join(', ')}
+            </ThemedText>
+            <View style={styles.meta}>
+              {away ? (
+                <ThemedText type="small" style={{ color: theme.primary }}>
+                  {away}
+                </ThemedText>
+              ) : null}
+              {(turf?.rating ?? card?.rating) ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  ★ {(turf?.rating ?? card?.rating)!.toFixed(1)}
+                  {(turf?.total_reviews ?? card?.total_reviews) ? ` (${turf?.total_reviews ?? card?.total_reviews} Google reviews)` : ''}
+                </ThemedText>
+              ) : null}
+            </View>
+          </View>
+
+          {!turf && !error ? <Loading /> : null}
+          {error && !turf ? <Notice title="Could not load this turf" body={error} onRetry={load} /> : null}
+
+          {turf ? (
+            <>
+              {turf.sports?.length || turf.has_floodlights ? (
+                <View style={styles.chips}>
+                  {turf.sports?.map((s) => (
+                    <View key={s} style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
+                      <ThemedText type="small">{s}</ThemedText>
+                    </View>
+                  ))}
+                  {turf.has_floodlights ? (
+                    <View style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
+                      <ThemedText type="small">Floodlights</ThemedText>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+              <PriceTable t={turf} />
+              {hours.length ? (
+                <Card>
+                  <ThemedText type="smallBold">Hours</ThemedText>
+                  {hours.map((l) => (
+                    <ThemedText key={l} type="small">
+                      {l}
+                    </ThemedText>
+                  ))}
+                </Card>
+              ) : null}
+              {turf.amenities.length ? (
+                <Card>
+                  <ThemedText type="smallBold">Amenities</ThemedText>
+                  <ThemedText type="small">{turf.amenities.join(' · ')}</ThemedText>
+                </Card>
+              ) : null}
+              {turf.description ? (
+                <Card>
+                  <ThemedText type="smallBold">About</ThemedText>
+                  <ThemedText type="small">{turf.description}</ThemedText>
+                </Card>
+              ) : null}
+              {!turf.call && !turf.whatsapp ? (
+                <Notice title="No phone number yet" body="TapTurf does not have a number for this turf. Directions still work." />
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
+        <View style={styles.barInner}>
+          {turf?.call ? action('Call', () => call(turf.call!).catch(() => {}), true) : null}
+          {turf?.whatsapp ? action('WhatsApp', () => whatsapp(turf.whatsapp!, name).catch(() => {}), !turf.call) : null}
+          {turf || card ? action('Directions', () => directions((turf ?? card)!).catch(() => {}), !turf?.call && !turf?.whatsapp) : null}
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  scroll: { paddingBottom: Spacing.six },
+  inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
+  head: { gap: 2 },
+  title: { fontSize: 26, lineHeight: 32, fontWeight: 700 },
+  meta: { flexDirection: 'row', gap: Spacing.three, marginTop: 2 },
+  dots: { position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 28 },
+  th: { flex: 1.2 },
+  td: { flex: 1, textAlign: 'right' },
+  bar: { borderTopWidth: StyleSheet.hairlineWidth },
+  barInner: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.three, paddingBottom: Spacing.two, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  action: { flex: 1, borderRadius: Radius.pill, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontSize: 16, fontWeight: 700 },
+});
