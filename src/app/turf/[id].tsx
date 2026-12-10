@@ -106,7 +106,7 @@ export default function TurfScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: name }} />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
         {images.length ? (
           <View>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / width))}>

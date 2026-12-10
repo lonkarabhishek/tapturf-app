@@ -179,3 +179,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The organiser's desk is unchanged: there a tap still puts the player on the block.
 - Medal coins moved to `src/components/medal.tsx`, shared with Me.
 - Tested in a browser with a stand-in auction only: tapturf.in now answers this sandbox's scripted requests with a Vercel bot check, so the real auction could not be read from here.
+
+### Fix: page tops hidden under the header (iPhone)
+
+- On iOS the stack header is see-through and pages ran under it, so their first lines were hidden (seen on Auctions). `src/components/screen.tsx` now tells a pushed page (one with a header, from HeaderHeightContext) to take the header's height as its scroll inset (`contentInsetAdjustmentBehavior="automatic"`) and drops its own status-bar padding; tab pages keep clearing the status bar themselves. The turf page's scroll view gets the same inset.
+- Cannot be seen in the browser check (the web header is solid); check on the iPhone.
