@@ -35,6 +35,7 @@ import {
   type Profile,
 } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
+import { MedalCoin } from '@/components/medal';
 import { MEDALS } from '@/shared/profile/medals';
 
 /**
@@ -271,20 +272,6 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
   );
 }
 
-const TONE: Record<string, [string, string]> = {
-  bronze: ['#E0A36B', '#9C5B25'],
-  silver: ['#E9EDF1', '#9AA3AD'],
-  gold: ['#FFE08A', '#D49A12'],
-  teal: ['#5FE3D5', '#00877C'],
-  coral: ['#FFB199', '#E5484D'],
-  violet: ['#C7B2FF', '#6E4BD8'],
-  sky: ['#9FD8FF', '#2F80D1'],
-};
-const GLYPH: Record<string, string> = {
-  flag: '🚩', ball: '⚽', boot: '👟', trophy: '🏆', crown: '👑', megaphone: '📣', people: '👥', pin: '📍', compass: '🧭', plane: '✈️', target: '🎯', pen: '✍️',
-  binoculars: '🔭', star: '⭐', flame: '🔥', calendar: '📅', tally: '🧮', tv: '📺', sheet: '📋', newspaper: '📰', coins: '🪙', clover: '🍀', clipboard: '📝',
-  podium: '🥇', radio: '📻', bag: '🎒', shirt: '👕',
-};
 const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
 const sportIcon = (s: string | null) => SPORT_ICON[(s ?? '').toLowerCase()] ?? '🎯';
 const LIVE_RED = '#E5484D';
@@ -356,9 +343,7 @@ function Medals({ ids }: { ids: string[] }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.medalRow}>
         {medals.map((m) => (
           <View key={m.id} style={styles.medal} accessibilityLabel={`${m.name}: ${m.blurb}`}>
-            <LinearGradient colors={TONE[m.art.tone] ?? TONE.teal} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[styles.coin, m.art.shape === 'shield' && styles.coinShield, m.art.shape === 'hex' && styles.coinHex]}>
-              <ThemedText style={styles.coinGlyph}>{GLYPH[m.art.glyph] ?? '🏅'}</ThemedText>
-            </LinearGradient>
+            <MedalCoin id={m.id} size={60} />
             <ThemedText style={styles.medalName} numberOfLines={2}>
               {m.name}
             </ThemedText>

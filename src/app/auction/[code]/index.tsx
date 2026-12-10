@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 
+import { PlayerCard, useAuctionTags } from '@/components/player-card';
 import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -37,6 +38,8 @@ export default function AuctionWatchScreen() {
   const [list, setList] = useState<List>('upcoming');
   const [mine, setMine] = useState<{ desk: boolean; owner: boolean }>({ desk: false, owner: false });
   const [refreshing, setRefreshing] = useState(false);
+  const tags = useAuctionTags(ok ? code : '', a?.players.length ?? 0);
+  const [card, setCard] = useState<number | null>(null);
 
   useEffect(() => {
     if (!ok) return;
@@ -115,7 +118,7 @@ export default function AuctionWatchScreen() {
             value={list}
             onChange={setList}
           />
-          <Card>{shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} />) : <ThemedText type="small">No players here yet.</ThemedText>}</Card>
+          <Card>{shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <ThemedText type="small">No players here yet.</ThemedText>}</Card>
         </>
       ) : null}
 
@@ -128,7 +131,7 @@ export default function AuctionWatchScreen() {
                 <ThemedText type="smallBold">
                   {team.name} · {squad.length} players · spent {money(spent, a.settings.unit)}
                 </ThemedText>
-                {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} />) : <ThemedText type="small">No players yet.</ThemedText>}
+                {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <ThemedText type="small">No players yet.</ThemedText>}
               </Card>
             );
           })
@@ -147,6 +150,7 @@ export default function AuctionWatchScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {"Team owners: open your team's bid link (the organiser sends it) from the Auctions page to bid from this phone."}
       </ThemedText>
+      <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
     </Screen>
   );
 }

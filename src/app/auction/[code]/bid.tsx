@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { PlayerCard, useAuctionTags } from '@/components/player-card';
 import { Block, Dot, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -48,6 +49,8 @@ export default function OwnerBidScreen() {
   const [sending, setSending] = useState<number | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
   const [custom, setCustom] = useState('');
+  const tags = useAuctionTags(ok ? code : '', a?.players.length ?? 0);
+  const [card, setCard] = useState<number | null>(null);
 
   // The token: from the link that opened this screen, else the one saved on this phone.
   useEffect(() => {
@@ -221,10 +224,11 @@ export default function OwnerBidScreen() {
 
       <Card>
         <ThemedText type="smallBold">Your squad</ThemedText>
-        {squadOf(a, me.id).length ? squadOf(a, me.id).map((p) => <PlayerLine key={p.id} a={a} p={p} />) : <ThemedText type="small">No players yet.</ThemedText>}
+        {squadOf(a, me.id).length ? squadOf(a, me.id).map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <ThemedText type="small">No players yet.</ThemedText>}
       </Card>
       <Teams a={a} highlight={me.id} />
       <Feed a={a} />
+      <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
     </Screen>
   );
 }

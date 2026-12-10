@@ -172,3 +172,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Awards (`src/lib/home.ts`): TapTurf keeps winners as typed names, so "You" means the name equals your profile name. Checked on real tournaments: none has named a winner yet, so the section stays hidden for now.
 - Me: past games are folded into one "Past games" row instead of shown upfront.
 - Sport names stored with underscores ("box_cricket") now read "Box cricket".
+
+### Auction player cards
+
+- Tapping a player in an auction's Players or Squads list (follow page) or in your squad (team owner's bid page) opens their card (`src/components/player-card.tsx`), as the website's components/auction/PlayerCard.tsx: big photo, role and set, where they stand (on the block, sold to a team for a price, pre-selected, unsold, still to come), the note and matches, runs and wickets, and for a player tagged with a public TapTurf profile their best medal, medal count and a Profile link (opens tapturf.in/u/<username>). Tags come from GET /api/auction/<code>/tags, read once and every 5 minutes.
+- The organiser's desk is unchanged: there a tap still puts the player on the block.
+- Medal coins moved to `src/components/medal.tsx`, shared with Me.
+- Tested in a browser with a stand-in auction only: tapturf.in now answers this sandbox's scripted requests with a Vercel bot check, so the real auction could not be read from here.

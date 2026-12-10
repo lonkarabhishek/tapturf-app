@@ -20,16 +20,16 @@ export function Dot({ color, size = 10 }: { color: string; size?: number }) {
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
 }
 
-function Photo({ a, p, size }: { a: Auction; p: Player; size: number }) {
+export function Photo({ a, p, size, radius }: { a: Auction; p: Player; size: number; radius?: number }) {
   const theme = useTheme();
   if (!p.photo) {
     return (
-      <View style={[styles.initials, { width: size, height: size, borderRadius: size / 2, backgroundColor: theme.backgroundSelected }]}>
+      <View style={[styles.initials, { width: size, height: size, borderRadius: radius ?? size / 2, backgroundColor: theme.backgroundSelected }]}>
         <ThemedText style={{ fontSize: size * 0.38, fontWeight: 800 }}>{p.name.slice(0, 1).toUpperCase()}</ThemedText>
       </View>
     );
   }
-  return <Image source={{ uri: imageUrl(a.code, 'p', p.id, p.photo) }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
+  return <Image source={{ uri: imageUrl(a.code, 'p', p.id, p.photo) }} style={{ width: size, height: size, borderRadius: radius ?? size / 2 }} contentFit="cover" />;
 }
 
 const statLine = (p: Player) =>
@@ -144,10 +144,13 @@ export function Teams({ a, highlight }: { a: Auction; highlight?: number | null 
   );
 }
 
-export function PlayerLine({ a, p }: { a: Auction; p: Player }) {
+export function PlayerLine({ a, p, onOpen }: { a: Auction; p: Player; onOpen?: (p: Player) => void }) {
   const t = teamOf(a, p.team);
+  const Row = onOpen ? Pressable : View;
   return (
-    <View style={styles.playerRow}>
+    <Row
+      {...(onOpen ? { onPress: () => onOpen(p), accessibilityRole: 'button' as const, accessibilityLabel: `${p.name}, open their card` } : {})}
+      style={styles.playerRow}>
       <Photo a={a} p={p} size={32} />
       <View style={styles.flex}>
         <ThemedText type="small" numberOfLines={1}>
@@ -159,7 +162,8 @@ export function PlayerLine({ a, p }: { a: Auction; p: Player }) {
         </ThemedText>
       </View>
       {p.status === 'sold' ? <ThemedText type="smallBold">{money(p.price, a.settings.unit)}</ThemedText> : null}
-    </View>
+      {onOpen ? <ThemedText style={styles.chev}>›</ThemedText> : null}
+    </Row>
   );
 }
 
@@ -193,6 +197,7 @@ export function Feed({ a, max = 8 }: { a: Auction; max?: number }) {
 }
 
 const styles = StyleSheet.create({
+  chev: { fontSize: 22, lineHeight: 24, opacity: 0.4 },
   center: { alignItems: 'center', gap: Spacing.one },
   centerText: { textAlign: 'center' },
   big: { fontSize: 24, lineHeight: 30, fontWeight: 800, textAlign: 'center' },
