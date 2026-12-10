@@ -121,3 +121,38 @@ export function skillWords(skill: string | null): string {
   if (!skill) return '';
   return skill.toLowerCase() === 'all' ? 'All levels' : skill[0].toUpperCase() + skill.slice(1);
 }
+
+/** India's day n days from this one (n may be negative). */
+export function addDaysIST(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** How far back the calendar goes. */
+export const PAST_DAYS = 365;
+
+const PAST_COLUMNS = 'id, title, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, venue_name, venue_area, venue_city';
+
+/** Games on TapTurf from a year ago up to yesterday (the calendar's earlier days), newest first, cancelled ones left out. */
+export async function fetchPastGames(): Promise<{ data: GameRow[]; error: string | null }> {
+  const db = supabase();
+  const today = todayIST();
+  const { data, error } = await db
+    .from('games')
+    .select(PAST_COLUMNS)
+    .gte('date', addDaysIST(today, -PAST_DAYS))
+    .lt('date', today)
+    .neq('status', 'cancelled')
+    .order('date', { ascending: false })
+    .limit(200);
+  if (error || !data) return { data: [], error: error?.message ?? 'Could not load past games.' };
+  const rows = data as unknown as GameRow[];
+  const turfIds = [...new Set(rows.map((g) => g.turf_id).filter((x): x is string => !!x))];
+  if (turfIds.length) {
+    const { data: turfs } = await db.from('turfs').select('id, name, area, city').in('id', turfIds);
+    const byId = new Map((turfs ?? []).map((t: { id: string; name: string; area: string | null; city: string | null }) => [t.id, t]));
+    for (const g of rows) if (g.turf_id && byId.has(g.turf_id)) g.turf = byId.get(g.turf_id)!;
+  }
+  return { data: rows, error: null };
+}

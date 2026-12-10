@@ -49,6 +49,8 @@ export type HomeAuction = {
   unit: 'rupees' | 'points';
   /** The auction day, India's: YYYY-MM-DD or YYYY-MM-DDTHH:MM; null when none is set. */
   at: string | null;
+  /** Last change (ms), for a finished auction with no day set. */
+  updatedAt: number;
 };
 export type HomeLive = { code: string; tool: string; status: 'live' | 'done'; updatedAt: number; title: string; sport: string | null };
 export type HomeTournament = { code: string; name: string; fixtures: number; played: number; liveNow: number };
@@ -140,6 +142,7 @@ function toAuction(raw: unknown): HomeAuction | null {
     sold: num(o.sold),
     waiting: num(o.waiting),
     unit: o.unit === 'points' ? 'points' : 'rupees',
+    updatedAt: num(o.updatedAt),
     at: typeof o.at === 'string' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?/.test(o.at) ? o.at.slice(0, 16) : null,
     player: p && str(p.name) ? { name: str(p.name, 40), status: str(p.status, 10), price: typeof p.price === 'number' ? p.price : null, team: str(p.team, 40) || null } : null,
     owner: w && str(w.team) ? { team: str(w.team, 40), left: num(w.left), squad: num(w.squad) } : null,
@@ -211,7 +214,7 @@ type GameDb = Omit<MyGame, 'venue' | 'hosting'> & { turf_id: string | null; venu
 export async function fetchMyGames(userId: string): Promise<{ data: MyGame[]; error: string | null }> {
   const db = supabase();
   const [hosted, joinedIds] = await Promise.all([
-    db.from('games').select(GAME_COLUMNS).eq('creator_id', userId).order('date', { ascending: false }).limit(60),
+    db.from('games').select(GAME_COLUMNS).eq('creator_id', userId).order('date', { ascending: false }).limit(200),
     db.from('game_participants').select('game_id').eq('user_id', userId).limit(200),
   ]);
   if (hosted.error) return { data: [], error: hosted.error.message };

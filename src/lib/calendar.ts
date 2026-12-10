@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
 import { api } from '@/lib/api';
-import { fetchOpenGames, ownTitle, todayIST } from '@/lib/games';
+import { addDaysIST, fetchOpenGames, fetchPastGames, ownTitle, PAST_DAYS, todayIST } from '@/lib/games';
 import { fetchGamesByIds, fetchHome, fetchMyGames, fetchMyRequests, fetchProfile, gameOver, type MyGame } from '@/lib/me';
 import { fetchLiveBrowse } from '@/lib/live';
 import { fetchTournament } from '@/lib/tournament';
@@ -16,7 +16,7 @@ import { resolve } from '@/shared/tournament/standings';
  * Everything coming up on TapTurf in one list, for the Calendar tab: open
  * games, tournament matches with a day, auctions with an auction day, and
  * matches live right now. All from public reads the other tabs already
- * make. Days and times are India's (TapTurf's own), turned into instants
+ * make, from a year back (Show earlier) on. Days and times are India's (TapTurf's own), turned into instants
  * with +05:30 so a phone set to another zone still shows the right moment.
  */
 
@@ -34,6 +34,8 @@ export type CalEvent = {
   note: string | null;
   /** Happening now (a live match or auction): shown as "Live now", not a time. */
   liveNow?: boolean;
+  /** Before today: shown under Show earlier, dimmed. Set for every item by sortEvents. */
+  past?: boolean;
   /** Where tapping it goes in the app. */
   href: { pathname: string; params: Record<string, string> };
   /** The page on tapturf.in, for the calendar entry. */
@@ -44,15 +46,20 @@ const SITE = 'https://www.tapturf.in';
 const ist = (day: string, time: string) => Date.parse(`${day}T${time.slice(0, 5)}:00+05:30`);
 const HOUR = 3_600_000;
 const cap = (s: string | null | undefined) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+/** India's day an instant falls on. */
+const dayOfMs = (ms: number) => new Date(ms + 5.5 * HOUR).toISOString().slice(0, 10);
 
 export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: string[] }> {
   const failed: string[] = [];
   const today = todayIST();
-  const [games, live, auctions] = await Promise.all([fetchOpenGames(), fetchLiveBrowse(), api<unknown>('/api/auction/browse')]);
+  const from = addDaysIST(today, -PAST_DAYS);
+  const [open, pastGames, live, auctions] = await Promise.all([fetchOpenGames(), fetchPastGames(), fetchLiveBrowse(), api<unknown>('/api/auction/browse')]);
+  const games = { data: [...pastGames.data, ...filterNonExpiredGames(open.data)], error: open.error };
+  if (pastGames.error) failed.push('past games');
   const events: CalEvent[] = [];
 
   if (games.error) failed.push('games');
-  for (const g of filterNonExpiredGames(games.data)) {
+  for (const g of games.data) {
     const start = g.start_time ? ist(g.date, g.start_time) : null;
     const end = g.end_time && start != null ? ist(g.date, g.end_time) : start != null ? start + 2 * HOUR : null;
     const venue = g.turf?.name ?? g.venue_name ?? null;
@@ -90,7 +97,7 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
         url: `${SITE}/live/${m.code}`,
       });
     }
-    const t = await tournamentEvents(live.body.tournaments.slice(0, 8), today);
+    const t = await tournamentEvents(live.body.tournaments.slice(0, 8), from);
     events.push(...t.events);
     failed.push(...t.failed);
   }
@@ -98,12 +105,11 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
   const list = auctions.ok ? readAuctionBrowse(auctions.body)?.list : null;
   if (!list) failed.push('auctions');
   for (const a of list ?? []) {
-    if (a.status === 'done') continue;
     const at = a.at ? atParts(a.at) : null;
-    // Running now: today, as "Live now". Paused (often for days) or not started: on its auction day, if it has one ahead.
+    // Running now: today, as "Live now". Finished: on its auction day, or the day it last changed. Paused or not started: on its auction day.
     const running = a.status === 'live' && !a.paused;
-    const day = running ? today : at?.day;
-    if (!day || day < today) continue;
+    const day = running ? today : a.status === 'done' ? (at?.day ?? dayOfMs(a.updated)) : at?.day;
+    if (!day || day < from || (a.status !== 'done' && !running && day < today)) continue;
     const start = running ? null : at?.time ? ist(at.day, at.time) : null;
     events.push({
       key: `a:${a.code}`,
@@ -114,7 +120,7 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
       end: start != null ? start + 3 * HOUR : null,
       liveNow: running,
       place: null,
-      note: [a.status === 'live' && a.paused ? 'Paused' : null, `${a.teams} teams · ${a.players} ${a.players === 1 ? "player" : "players"}`, a.host ? `by ${a.host.name}` : null].filter(Boolean).join(' · '),
+      note: [a.status === 'live' && a.paused ? 'Paused' : a.status === 'done' ? 'Finished' : null, `${a.teams} teams · ${a.players} ${a.players === 1 ? "player" : "players"}`, a.host ? `by ${a.host.name}` : null].filter(Boolean).join(' · '),
       href: { pathname: '/auction/[code]', params: { code: a.code } },
       url: `${SITE}/auction/${a.code}`,
     });
@@ -124,8 +130,8 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
   return { events, failed };
 }
 
-/** Each tournament's matches with a day from today on (its own read, as its page makes it). */
-async function tournamentEvents(list: readonly { code: string; name: string }[], today: string): Promise<{ events: CalEvent[]; failed: string[] }> {
+/** Each tournament's matches with a day from `from` on (played ones with their result) (its own read, as its page makes it). */
+async function tournamentEvents(list: readonly { code: string; name: string }[], from: string): Promise<{ events: CalEvent[]; failed: string[] }> {
   const events: CalEvent[] = [];
   const failed: string[] = [];
   const reads = await Promise.all(list.map((t) => fetchTournament(t.code)));
@@ -146,7 +152,7 @@ async function tournamentEvents(list: readonly { code: string; name: string }[],
     const venue = t.settings.venue ? [t.settings.venue.name, t.settings.venue.area].filter(Boolean).join(', ') : null;
     for (const x of res.fixtures) {
       const f = x.fixture;
-      if (!f.day || f.day < today || x.state === 'done') continue;
+      if (!f.day || f.day < from) continue;
       const start = f.time ? ist(f.day, f.time) : null;
       const overs = t.settings.overs ?? 10;
       events.push({
@@ -158,7 +164,7 @@ async function tournamentEvents(list: readonly { code: string; name: string }[],
         end: start != null ? start + Math.max(1, Math.round((overs * 2 * 4) / 60)) * HOUR : null,
         place: venue,
         liveNow: x.state === 'live',
-        note: `${t.name} · ${fixtureTitle(f, t.fixtures, t.settings.playoffs)}`,
+        note: [t.name, fixtureTitle(f, t.fixtures, t.settings.playoffs), x.state === 'done' ? (x.text ?? 'Played') : null].filter(Boolean).join(' · '),
         href: { pathname: '/tournament/[code]', params: { code: t.code } },
         url: `${SITE}/tournament/${t.code}`,
       });
@@ -169,6 +175,8 @@ async function tournamentEvents(list: readonly { code: string; name: string }[],
 
 /** By day; on a day, what is live now first, then whole-day items, then by time. */
 function sortEvents(events: CalEvent[]) {
+  const today = todayIST();
+  for (const e of events) e.past = e.day < today;
   const rank = (e: CalEvent) => (e.liveNow ? -2 : e.start ?? -1);
   events.sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : rank(x) - rank(y) || x.title.localeCompare(y.title)));
 }
@@ -211,7 +219,12 @@ export async function loadMyCalendar(): Promise<MyCalendar> {
 
   if (games.error) failed.push('your games');
   const have = new Set(games.data.map((g) => g.id));
-  for (const g of games.data) if (!gameOver(g)) events.push(myGameEvent(g, g.hosting ? 'Hosting' : 'Playing'));
+  const from = addDaysIST(today, -PAST_DAYS);
+  for (const g of games.data) {
+    if (g.date < from) continue;
+    if (!gameOver(g)) events.push(myGameEvent(g, g.hosting ? 'Hosting' : 'Playing'));
+    else events.push(myGameEvent(g, g.status === 'cancelled' ? 'Cancelled' : g.hosting ? 'You hosted' : 'You played'));
+  }
 
   if (!mine.ok) failed.push('your requests');
   const waiting = mine.ok ? [...new Set(mine.data.filter((r) => r.status === 'pending' && !have.has(r.game_id)).map((r) => r.game_id))] : [];
@@ -221,11 +234,10 @@ export async function loadMyCalendar(): Promise<MyCalendar> {
   else {
     const h = home.data;
     for (const a of h.auctions) {
-      if (a.status === 'done') continue;
       const at = a.at ? atParts(a.at) : null;
       const running = a.status === 'live' && !a.paused;
-      const day = running ? today : at?.day;
-      if (!day || day < today) continue;
+      const day = running ? today : a.status === 'done' ? (at?.day ?? (a.updatedAt ? dayOfMs(a.updatedAt) : null)) : at?.day;
+      if (!day || day < from || (a.status !== 'done' && !running && day < today)) continue;
       const start = running ? null : at?.time ? ist(at.day, at.time) : null;
       const role = [a.organiser ? 'You run it' : null, a.owner ? `${a.owner.team} owner` : null, a.player ? 'You are a player' : null].filter(Boolean).join(', ');
       events.push({
@@ -237,26 +249,29 @@ export async function loadMyCalendar(): Promise<MyCalendar> {
         end: start != null ? start + 3 * HOUR : null,
         liveNow: running,
         place: null,
-        note: [a.status === 'live' && a.paused ? 'Paused' : null, role, `${a.teams} teams · ${a.players} ${a.players === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · '),
+        note: [a.status === 'live' && a.paused ? 'Paused' : a.status === 'done' ? 'Finished' : null, role, `${a.teams} teams · ${a.players} ${a.players === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · '),
         href: { pathname: '/auction/[code]', params: { code: a.code } },
         url: `${SITE}/auction/${a.code}`,
       });
     }
-    const t = await tournamentEvents(h.tournaments.slice(0, 8), today);
+    const t = await tournamentEvents(h.tournaments.slice(0, 8), from);
     events.push(...t.events);
     failed.push(...t.failed);
     const seen = new Set<string>();
-    for (const [l, why] of [...h.live.map((l) => [l, 'You are scoring'] as const), ...h.tagged.map((l) => [l, 'You are tagged'] as const)]) {
-      if (l.status !== 'live' || seen.has(l.code)) continue;
+    for (const [l, why] of [...h.live.map((l) => [l, l.status === 'live' ? 'You are scoring' : 'You scored'] as const), ...h.tagged.map((l) => [l, l.status === 'live' ? 'You are tagged' : 'You were tagged'] as const)]) {
+      if (seen.has(l.code)) continue;
+      const live = l.status === 'live';
+      const day = live ? today : l.updatedAt ? dayOfMs(l.updatedAt) : null;
+      if (!day || day < from) continue;
       seen.add(l.code);
       events.push({
         key: `l:${l.code}`,
         kind: 'live',
         title: l.title,
-        day: today,
-        start: null,
+        day,
+        start: live ? null : l.updatedAt,
         end: null,
-        liveNow: true,
+        liveNow: live,
         place: null,
         note: [why, cap(l.sport)].filter(Boolean).join(' · '),
         href: { pathname: '/live/[code]', params: { code: l.code } },

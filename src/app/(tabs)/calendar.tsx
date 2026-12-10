@@ -44,6 +44,7 @@ const timeFmt = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour:
 /** "5–7 PM", "11 AM–1 PM", as a phone calendar writes a range. */
 function range(e: CalEvent) {
   if (e.liveNow) return 'Live now';
+  if (e.past && e.kind === 'live' && e.start != null) return `Finished ${timeFmt(e.start)}`;
   if (e.start == null) return 'All day';
   const a = timeFmt(e.start);
   if (e.end == null) return a;
@@ -66,7 +67,7 @@ function EventBlock({ e, onPress }: { e: CalEvent; onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${KIND_WORD[e.kind]}: ${e.title}, ${range(e)}`}
-      style={({ pressed }) => [styles.block, filled ? { backgroundColor: color } : { borderColor: color, borderWidth: 1.5, backgroundColor: theme.background }, pressed && { opacity: 0.7 }]}>
+      style={({ pressed }) => [styles.block, e.past && styles.past, filled ? { backgroundColor: color } : { borderColor: color, borderWidth: 1.5, backgroundColor: theme.background }, pressed && { opacity: 0.7 }]}>
       <ThemedText style={[styles.blockTitle, { color: filled ? '#fff' : color }]} numberOfLines={1}>
         {e.title}
       </ThemedText>
@@ -196,11 +197,15 @@ export default function CalendarScreen() {
   );
 
   const today = todayIST();
-  const days = useMemo(() => {
+  const [earlier, setEarlier] = useState(false);
+  const all = useMemo(() => {
     const m = new Map<string, CalEvent[]>();
     for (const e of events ?? []) if (filter === 'all' || e.kind === filter) m.set(e.day, [...(m.get(e.day) ?? []), e]);
     return [...m.entries()];
   }, [events, filter]);
+  // The past year waits behind Show earlier, so the list still opens on today.
+  const pastCount = all.reduce((n, [day, list]) => (day < today ? n + list.length : n), 0);
+  const days = earlier ? all : all.filter(([day]) => day >= today);
 
   return (
     <Screen
@@ -273,6 +278,16 @@ export default function CalendarScreen() {
       </ScrollView>
 
       {!events ? <Loading /> : null}
+      {events && pastCount > 0 ? (
+        <Pressable
+          onPress={() => setEarlier((v) => !v)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.earlier, { borderColor: theme.backgroundSelected }, pressed && { opacity: 0.7 }]}>
+          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            {earlier ? 'Hide earlier' : `Show earlier (${pastCount} in the last 12 months)`}
+          </ThemedText>
+        </Pressable>
+      ) : null}
       {events && !days.length && !refused ? (
         scope === 'mine' ? (
           <Notice title="Nothing of yours coming up" body="Join a game from the Games tab, or tap Everything to see what is on across TapTurf." />
@@ -339,6 +354,8 @@ const styles = StyleSheet.create({
   dayNum: { fontSize: 22, lineHeight: 28, fontWeight: 600 },
   events: { flex: 1, gap: Spacing.two },
   eventWrap: { gap: Spacing.two },
+  past: { opacity: 0.6 },
+  earlier: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 10, alignItems: 'center' },
   block: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, minHeight: 52, justifyContent: 'center' },
   blockTitle: { fontSize: 16, lineHeight: 21, fontWeight: 600 },
   blockSub: { fontSize: 14, lineHeight: 19 },

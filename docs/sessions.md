@@ -131,3 +131,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Signed out: Everything, with a Sign in card at the top.
 - Auction titles no longer say "auction" twice; public game titles drop the repeated "Cricket Game".
 - Tested in a browser against stand-in servers only. Not tested with a real account (Google sign-in still has to come back to the app).
+
+### Calendar: the last 12 months
+
+- Both views now go back a year, behind a "Show earlier (N in the last 12 months)" button above today, so the Calendar still opens on today. Past items are dimmed.
+- Mine: games you hosted or played (and cancelled ones, marked), finished auctions (on their auction day, or the day they last changed), tournament matches with their results, and matches you scored or were tagged in (on the day they finished).
+- Everything: past games on TapTurf (`fetchPastGames`, up to 200, cancelled left out), played tournament matches with results, and finished auctions.
+- Tested: Everything against real public reads (79 past items back to December 2025); Mine against stand-in servers only.
