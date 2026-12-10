@@ -4,6 +4,7 @@ import { Linking, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { JoinPanel } from '@/components/join-panel';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -17,7 +18,7 @@ import { clockWords, dayWords } from '@/shared/games/when';
 const cap = (s: string | null | undefined) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const firstName = (n: string | null | undefined) => (n ? n.trim().split(/\s+/)[0] : '');
 
-/** The game's page: what, when, where, who is in, the host's updates. Asking to join needs sign-in, so it opens tapturf.in for now. */
+/** The game's page: what, when, where, who is in, the host's updates. Asking to join is JoinPanel (sign-in first). */
 export default function GameScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -65,7 +66,7 @@ export default function GameScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen options={{ title: game ? `${cap(game.sport)} game` : 'Game' }} />
+      <Stack.Screen options={{ title: 'Game' }} />
       {!game && !error ? <Loading /> : null}
       {error && !game ? <Notice title="Could not load this game" body={error} onRetry={refresh} /> : null}
       {game ? (
@@ -170,17 +171,10 @@ export default function GameScreen() {
           {closed ? (
             <Notice title="Joining is closed" body="This game is no longer taking players." />
           ) : (
-            <>
-              <View style={styles.row}>
-                <Button label="Ask to join on tapturf.in" onPress={() => Linking.openURL(link).catch(() => {})} />
-              </View>
-              <ThemedText type="small" themeColor="textSecondary">
-                Joining needs a TapTurf sign-in, which comes to the app soon. Until then, the button opens this game on the website.
-              </ThemedText>
-            </>
+            <JoinPanel gameId={id} full={left === 0} link={link} onChange={() => void refresh()} />
           )}
           <View style={styles.row}>
-            <Button label="Share game" variant="secondary" onPress={() => Share.share({ message: `${game.title || `${cap(game.sport)} game`} on TapTurf: ${link}` }).catch(() => {})} />
+            <Button label="Share game" variant="secondary" onPress={() => Share.share({ message: `${ownTitle(game.title, game.sport) ?? `${cap(game.sport) || 'Pickup'} game`} on TapTurf: ${link}` }).catch(() => {})} />
           </View>
         </>
       ) : null}

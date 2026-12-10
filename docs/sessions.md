@@ -146,3 +146,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Live is a full page at `/live` (`src/app/live/index.tsx`), opened from Home.
 - Me (`src/app/(tabs)/me.tsx`): a welcome card when signed out (what you get, Sign in with Google; the return address now only shows if sign-in fails), one even row of section tabs with count badges.
 - The game page and Me no longer repeat the sport ("Cricket · All" over "Cricket Game").
+
+### Polish pass 2: Ask to join in the app
+
+- The game page's "Ask to join on tapturf.in" (with "sign-in comes soon") is replaced by `src/components/join-panel.tsx`: signed out, Sign in to ask to join; signed in, an optional note and Ask to join (POST /api/games/<id>/requests, the website's route), then Request sent with Take back, You're in, or The host said no. A host sees Open requests (Me). A full game says so.
+- `src/lib/api.ts` now passes the API's refusal reason through, so refusals read as the website words them ("This game is full.").
+- The game page's header says "Game" instead of repeating the big title.
+- Tested in a browser against stand-in servers only (ask, take back, ask again). Not tested on real games: it would send real requests to real hosts.
