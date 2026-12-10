@@ -23,6 +23,8 @@ export type LiveState =
   | { kind: 'on'; link: LiveLink; synced: boolean; problem: string | null };
 
 const LINK_KEY = 'tapturf_app_live_link_v1';
+/** One saved link per tool: cricket match ids start with m, boards with b. */
+const keyFor = (matchId: string) => `${LINK_KEY}_${matchId.charAt(0)}`;
 
 /** The rev for a local edit: its time, but always past the last one (website nextRev). */
 const nextRev = (rev: number, now: number) => Math.max(now, rev + 1);
@@ -74,8 +76,10 @@ export function liveLinkUrl(code: string): string {
  * Keeps a match's live link in step with it. match: the scorer's current
  * match (any JSON the website's engine made), or null when there is none.
  * urgentKey: changes when an innings or the match ends, to send at once.
+ * stamp: what to send for the match, made right before each send (a board
+ * gets sentAt, the phone's clock, as the website's scoreboard does).
  */
-export function useLiveLink(match: { id: string } | null, urgentKey: string) {
+export function useLiveLink(match: { id: string } | null, urgentKey: string, stamp?: (m: { id: string }) => unknown) {
   const [link, setLink] = useState<LiveLink | null>(null);
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -87,25 +91,35 @@ export function useLiveLink(match: { id: string } | null, urgentKey: string) {
   const busy = useRef(false);
   const lastStart = useRef(0);
   const fails = useRef(0);
+  const stampRef = useRef(stamp);
+  useEffect(() => {
+    stampRef.current = stamp;
+  }, [stamp]);
   // The latest send, for timers set inside send itself.
   const sendRef = useRef<() => void>(() => {});
 
   const save = useCallback((l: LiveLink | null) => {
+    const old = linkRef.current;
     linkRef.current = l;
     setLink(l);
-    writeKey(LINK_KEY, l ? JSON.stringify(l) : '');
+    const id = l?.matchId ?? old?.matchId;
+    if (id) writeKey(keyFor(id), l ? JSON.stringify(l) : '');
   }, []);
 
-  // The link saved for this match, after the app was closed.
+  // The link saved for this match, once the match is read back after the app was closed.
+  const matchId = match?.id ?? null;
   useEffect(() => {
+    if (!matchId || linkRef.current?.matchId === matchId) return;
     let live = true;
-    readKey(LINK_KEY).then((raw) => {
+    readKey(keyFor(matchId)).then((raw) => {
       if (!live || !raw) return;
       try {
         const l = JSON.parse(raw) as LiveLink;
-        if (l && LIVE_CODE_RE.test(l.code) && matchRef.current && l.matchId === matchRef.current.id) {
+        if (l && LIVE_CODE_RE.test(l.code) && l.matchId === matchId) {
           linkRef.current = l;
           setLink(l);
+          // Edits made while it was not sent: send them now.
+          if (l.rev > l.sentRev && !l.closed) setTimeout(() => sendRef.current(), 0);
         }
       } catch {
         /* an old or broken record: no link */
@@ -114,7 +128,7 @@ export function useLiveLink(match: { id: string } | null, urgentKey: string) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [matchId]);
 
   const send = useCallback(async () => {
     timer.current = null;
@@ -125,7 +139,7 @@ export function useLiveLink(match: { id: string } | null, urgentKey: string) {
     setInFlight(true);
     lastStart.current = clock();
     const sent = l.rev;
-    const r = await call('PUT', `/api/live/${l.code}`, { secret: l.secret, match: m, rev: sent }, true);
+    const r = await call('PUT', `/api/live/${l.code}`, { secret: l.secret, match: stampRef.current ? stampRef.current(m) : m, rev: sent }, true);
     busy.current = false;
     setInFlight(false);
     const cur = linkRef.current;

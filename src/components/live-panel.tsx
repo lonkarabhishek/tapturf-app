@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { returnUrl, signInWithGoogle, signOut } from '@/lib/auth';
+import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
+
+/**
+ * "Live on tapturf.in" for the cricket scorer and the sport scoreboards:
+ * Go live (Google sign-in first when needed), then the link, whether
+ * followers have the latest, Share link and Stop live.
+ */
+
+/** Ask for Google sign-in, saying plainly why it did not work. True when signed in. */
+async function askSignIn(): Promise<boolean> {
+  const r = await signInWithGoogle();
+  if ('ok' in r) return true;
+  if ('cancelled' in r || 'notBack' in r) {
+    Alert.alert(
+      'Sign-in did not come back',
+      `If Google sent you to the tapturf.in website, Supabase does not allow this app's return address yet. Add it under Authentication, URL Configuration, Redirect URLs:\n\n${returnUrl()}`,
+    );
+    return false;
+  }
+  Alert.alert('Could not sign in', r.error);
+  return false;
+}
+
+export function LivePanel({ live, signedInAs, what }: { live: ReturnType<typeof useLiveLink>; signedInAs: string | null; what: string }) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const s = live.state;
+
+  const goLive = async () => {
+    setBusy(true);
+    try {
+      if (!signedInAs && !(await askSignIn())) return;
+      const r = await live.start();
+      if (r === 'login') {
+        Alert.alert('Sign-in not accepted', 'TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account so it has a TapTurf account, then try again.');
+      } else if (r !== 'ok') {
+        Alert.alert('Could not go live', r);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signInAgain = async () => {
+    if (await askSignIn()) live.retry();
+  };
+
+  if (s.kind !== 'on') {
+    return (
+      <Card>
+        <ThemedText type="smallBold">Live on tapturf.in</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {what} Needs Google sign-in.
+        </ThemedText>
+        <View style={styles.row}>
+          <Button label={s.kind === 'starting' || busy ? 'Starting...' : 'Go live'} onPress={goLive} disabled={s.kind === 'starting' || busy} />
+        </View>
+        {!signedInAs ? (
+          <ThemedText type="small" themeColor="textSecondary" selectable>
+            Sign-in return address: {returnUrl()}
+          </ThemedText>
+        ) : null}
+        {signedInAs ? (
+          <Pressable onPress={() => signOut()} accessibilityRole="button">
+            <ThemedText type="small" themeColor="textSecondary">
+              Signed in as {signedInAs} · Sign out
+            </ThemedText>
+          </Pressable>
+        ) : null}
+      </Card>
+    );
+  }
+
+  const url = liveLinkUrl(s.link.code);
+  return (
+    <Card>
+      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        Live · {url.replace(/^https:\/\/(www\.)?/, '')}
+      </ThemedText>
+      <ThemedText type="small" style={{ color: s.problem ? theme.accent : theme.textSecondary }}>
+        {s.link.closed ? 'Closed.' : (s.problem ?? (s.synced ? 'Followers have the latest score.' : 'Sending...'))}
+      </ThemedText>
+      <View style={styles.row}>
+        <Button label="Share link" variant="secondary" onPress={() => Share.share({ message: `Follow the match live: ${url}` }).catch(() => {})} />
+        <Button
+          label="Stop live"
+          variant="secondary"
+          onPress={() =>
+            Alert.alert('Stop the live link?', 'Followers will see the match has stopped. Scoring carries on here.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Stop', style: 'destructive', onPress: () => void live.stop() },
+            ])
+          }
+        />
+      </View>
+      {s.problem && s.problem.startsWith('Sign in') ? (
+        <View style={styles.row}>
+          <Button label="Sign in again" onPress={signInAgain} />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: Spacing.two },
+});

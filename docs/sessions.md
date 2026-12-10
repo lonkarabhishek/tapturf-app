@@ -77,3 +77,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Works out the table with the website's own code (src/shared/tournament, copied from lib/tournament at 9f93c54).
 - Checked in the browser with two real tournaments (TapTurf Tri-Series, finished; Intellinum Premier League, upcoming).
 - Not yet: making or running a tournament from the app (organisers use tapturf.in); awards and the activity log.
+
+### Live scoring for sport scoreboards; sign-in help
+- Sport scoreboards (football, badminton and the rest) get Go live too: each point goes to a tapturf.in live link, the board stamped with sentAt at send so followers' clocks tick, as the website's Live Scoreboard does.
+- The live panel is shared (src/components/live-panel.tsx). When Google sign-in does not come back to the app it says why and shows the exact return address to add in Supabase (Authentication, URL Configuration, Redirect URLs). Owner reported: sign-in ends on the website, so that address is not allowed yet.
+- Fix: a live link is reloaded after the app restarts (it was read before the match was, so it was lost); one saved link per tool.
+- Checked in the browser against stand-in servers (nothing sent to tapturf.in): new link, PUT with sign-in and sentAt, a resend after a goal, link back after reload.

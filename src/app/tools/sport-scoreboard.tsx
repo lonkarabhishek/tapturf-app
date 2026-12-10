@@ -10,6 +10,9 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { LivePanel } from '@/components/live-panel';
+import { useSession } from '@/lib/auth';
+import { useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
 import { applyBoard, boardShareText, checkBoard, deriveBoard, newBoard, padFor, sanitizeBoard, SPORT_ENGINES, SPORT_LIST, undoBoard } from '@/shared/board/index';
 import { clockLabel, guardMs, padParts, stamp, timeUp } from '@/shared/board/pad';
@@ -21,6 +24,8 @@ const KEEP_AWAKE_TAG = 'sport-scoreboard';
 
 /** The wall clock of a tap (called only from tap handlers). */
 const wallNow = () => Date.now();
+/** The copy sent to a live link carries the phone's clock at send, so followers' clocks tick from it (website LiveScoreboard). */
+const forLive = (b: { id: string }) => ({ ...b, sentAt: wallNow() });
 
 const optionOn = (rules: AnyRules, option: RulePreset<AnyRules>['options'][number]) =>
   Object.entries(option.rules).every(([k, v]) => (rules as Record<string, unknown>)[k] === v);
@@ -148,7 +153,13 @@ export default function SportScoreboardScreen() {
     };
   }, [board, view?.status]);
 
+  const session = useSession();
+  const signedInAs = session ? (session.user.email ?? session.user.user_metadata?.full_name ?? 'Google') : null;
+  const liveLink = useLiveLink(board ?? null, view?.status ?? '', forLive);
+
   const save = (b: Board | null) => {
+    // A cleared match takes its live link down with it.
+    if (!b && liveLink.state.kind === 'on') void liveLink.stop().then((ok) => (ok ? null : liveLink.forget()));
     setBoard(b);
     setNow(wallNow());
     writeKey(BOARD_KEY, b ? JSON.stringify(b) : '');
@@ -266,6 +277,8 @@ export default function SportScoreboardScreen() {
         <Button label="Share score" variant="secondary" onPress={() => Share.share({ message: boardShareText(view, { now: wallNow() }) }).catch(() => {})} />
         <Button label="New match" variant="secondary" onPress={newMatch} />
       </View>
+
+      <LivePanel live={liveLink} signedInAs={signedInAs} what="Send every point to a link anyone can follow." />
 
       {view.timeline.length ? (
         <Card>

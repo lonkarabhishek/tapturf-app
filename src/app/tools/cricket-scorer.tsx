@@ -11,8 +11,9 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { signInWithGoogle, signOut, useSession } from '@/lib/auth';
-import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
+import { LivePanel } from '@/components/live-panel';
+import { useSession } from '@/lib/auth';
+import { useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
 import {
   allowedWicketKinds,
@@ -215,95 +216,6 @@ function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra:
   );
 }
 
-/** Ask for Google sign-in, saying plainly why it did not work. True when signed in. */
-async function askSignIn(): Promise<boolean> {
-  const r = await signInWithGoogle();
-  if ('ok' in r) return true;
-  if ('cancelled' in r) return false;
-  if ('notBack' in r) {
-    Alert.alert('Sign-in did not come back', 'Google sign-in finished in the browser but did not return to the app. TapTurf has to allow this app as a sign-in return address first.');
-    return false;
-  }
-  Alert.alert('Could not sign in', r.error);
-  return false;
-}
-
-function LivePanel({ live, signedInAs }: { live: ReturnType<typeof useLiveLink>; signedInAs: string | null }) {
-  const theme = useTheme();
-  const [busy, setBusy] = useState(false);
-  const s = live.state;
-
-  const goLive = async () => {
-    setBusy(true);
-    try {
-      if (!signedInAs && !(await askSignIn())) return;
-      const r = await live.start();
-      if (r === 'login') {
-        Alert.alert('Sign-in not accepted', 'TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account so it has a TapTurf account, then try again.');
-      } else if (r !== 'ok') {
-        Alert.alert('Could not go live', r);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const signInAgain = async () => {
-    if (await askSignIn()) live.retry();
-  };
-
-  if (s.kind !== 'on') {
-    return (
-      <Card>
-        <ThemedText type="smallBold">Live on tapturf.in</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Send every ball to a link anyone can follow. Needs Google sign-in.
-        </ThemedText>
-        <View style={styles.row}>
-          <Button label={s.kind === 'starting' || busy ? 'Starting...' : 'Go live'} onPress={goLive} disabled={s.kind === 'starting' || busy} />
-        </View>
-        {signedInAs ? (
-          <Pressable onPress={() => signOut()} accessibilityRole="button">
-            <ThemedText type="small" themeColor="textSecondary">
-              Signed in as {signedInAs} · Sign out
-            </ThemedText>
-          </Pressable>
-        ) : null}
-      </Card>
-    );
-  }
-
-  const url = liveLinkUrl(s.link.code);
-  return (
-    <Card>
-      <ThemedText type="smallBold" style={{ color: theme.primary }}>
-        Live · {url.replace(/^https:\/\/(www\.)?/, '')}
-      </ThemedText>
-      <ThemedText type="small" style={{ color: s.problem ? theme.accent : theme.textSecondary }}>
-        {s.link.closed ? 'Closed.' : (s.problem ?? (s.synced ? 'Followers have the latest ball.' : 'Sending...'))}
-      </ThemedText>
-      <View style={styles.row}>
-        <Button label="Share link" variant="secondary" onPress={() => Share.share({ message: `Follow the match live: ${url}` }).catch(() => {})} />
-        <Button
-          label="Stop live"
-          variant="secondary"
-          onPress={() =>
-            Alert.alert('Stop the live link?', 'Followers will see the match has stopped. Scoring carries on here.', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Stop', style: 'destructive', onPress: () => void live.stop() },
-            ])
-          }
-        />
-      </View>
-      {s.problem && s.problem.startsWith('Sign in') ? (
-        <View style={styles.row}>
-          <Button label="Sign in again" onPress={signInAgain} />
-        </View>
-      ) : null}
-    </Card>
-  );
-}
-
 export default function CricketScorerScreen() {
   const theme = useTheme();
   const [match, setMatch] = useState<Match | null | undefined>(undefined);
@@ -479,7 +391,7 @@ export default function CricketScorerScreen() {
         </Pressable>
       ) : null}
 
-      <LivePanel live={liveLink} signedInAs={signedInAs} />
+      <LivePanel live={liveLink} signedInAs={signedInAs} what="Send every ball to a link anyone can follow." />
 
       {[...view.innings].reverse().map((i) => (
         <InningsCard key={i.index} inn={i} />
