@@ -59,3 +59,8 @@ Done:
 - Sport scoreboards: football, basketball, volleyball, badminton, pickleball, tennis, table tennis, padel, other. Setup with the engine's own presets, the engine's pad for each side, running clock, serve marker, undo, timeline, share score, saved on the phone, screen kept on. Ending, abandoning or a retirement asks to confirm.
 
 Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing rules mid-match, setting the clock by hand.
+
+### Cricket scorer (local)
+- New tool: Cricket scorer. Score a match ball by ball on the phone with the website's cricket engine (copied into src/shared/cricket). Setup, striker/non-striker/bowler pickers, extras, wickets, undo, swap strike, end innings, share score, scorecards. Saved on the phone so it survives closing the app.
+- Not yet: syncing a scored match to tapturf.in (needs sign-in, which needs a development build).
+- Checked in the browser: played 5 balls with a wide and a bowled wicket; totals and bowler figures match by hand (14/1).

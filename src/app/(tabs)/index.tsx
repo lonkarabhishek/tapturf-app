@@ -13,7 +13,7 @@ type Tool = { title: string; body: string; href?: Href };
 const TOOLS: Tool[] = [
   { title: 'Cricket toss', body: 'Call heads or tails and flip the coin.', href: '/tools/cricket-toss' },
   { title: 'Umpire counter', body: 'Count balls, overs, wickets and extras, with undo.', href: '/tools/umpire-counter' },
-  { title: 'Live cricket scorer', body: 'Score ball by ball and share a live link.' },
+  { title: 'Cricket scorer', body: 'Score ball by ball on your phone.', href: '/tools/cricket-scorer' },
   { title: 'Turf session', body: 'Run a turf slot with a running result.' },
   { title: 'Sport scoreboards', body: 'Football, badminton, pickleball and more.', href: '/tools/sport-scoreboard' },
   { title: 'NRR calculator', body: 'Net run rate for a points table.', href: '/tools/nrr-calculator' },
