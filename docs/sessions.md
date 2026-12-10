@@ -71,3 +71,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Google sign-in through the website's Supabase project (PKCE, session kept on the phone).
 - Not verified end to end: Supabase must list the app's return address as an allowed redirect URL, and I cannot see that list. Checked: the Go live button opens Google sign-in; tapturf.in answers 401 login to an unsigned request.
 - Website rule: the Google account must already have a TapTurf account (log in once on tapturf.in).
+
+### Tournaments (follow)
+- Live tab lists the tournaments tapturf.in's Live page lists; a tournament screen shows the name, format, dates, venue, champion, a points table (P W L Pts NRR) and the matches by day or round, with live scores and results. Matches scored live open their scorecard. Share sends the tapturf.in link.
+- Works out the table with the website's own code (src/shared/tournament, copied from lib/tournament at 9f93c54).
+- Checked in the browser with two real tournaments (TapTurf Tri-Series, finished; Intellinum Premier League, upcoming).
+- Not yet: making or running a tournament from the app (organisers use tapturf.in); awards and the activity log.

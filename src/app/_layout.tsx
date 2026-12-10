@@ -29,6 +29,7 @@ export default function RootLayout() {
         <Stack.Screen name="tools/cricket-scorer" options={{ title: 'Cricket scorer' }} />
         <Stack.Screen name="turf/[id]" options={{ title: 'Turf' }} />
         <Stack.Screen name="live/[code]" options={{ title: 'Live score' }} />
+        <Stack.Screen name="tournament/[code]" options={{ title: 'Tournament' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
       </Stack>
     </ThemeProvider>

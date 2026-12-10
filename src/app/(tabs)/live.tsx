@@ -8,6 +8,8 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { BrowseTournament } from '@/lib/tournament';
+import { dayLabel, timeLabel } from '@/shared/tournament/format';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 
 function MatchCard({ m }: { m: LiveMatch }) {
@@ -25,6 +27,24 @@ function MatchCard({ m }: { m: LiveMatch }) {
         {m.teamA} vs {m.teamB}
       </ThemedText>
       {m.line ? <ThemedText type="small">{m.line}</ThemedText> : null}
+    </Card>
+  );
+}
+
+function TournamentCard({ t }: { t: BrowseTournament }) {
+  const next = t.next ? `Next: ${t.next.home} vs ${t.next.away}${t.next.day ? ` · ${dayLabel(t.next.day)}` : ''}${t.next.time ? ` ${timeLabel(t.next.time)}` : ''}` : null;
+  return (
+    <Card onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: t.code } })} accessibilityLabel={t.name}>
+      <ThemedText type="smallBold">{t.name}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {t.live.length ? `${t.live.length} live now · ` : ''}
+        {t.played} of {t.total} played{t.venue ? ` · ${t.venue.name}${t.venue.area ? `, ${t.venue.area}` : ''}` : ''}
+      </ThemedText>
+      {next ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {next}
+        </ThemedText>
+      ) : null}
     </Card>
   );
 }
@@ -73,6 +93,14 @@ export default function LiveScreen() {
         <>
           <ThemedText type="smallBold">Live now</ThemedText>
           {data.live.length ? data.live.map((m) => <MatchCard key={m.code} m={m} />) : <Notice title="Nothing live right now" body="Pull down to check again." />}
+          {data.tournaments.length ? (
+            <>
+              <ThemedText type="smallBold">Tournaments</ThemedText>
+              {data.tournaments.map((t) => (
+                <TournamentCard key={t.code} t={t} />
+              ))}
+            </>
+          ) : null}
           <ThemedText type="smallBold">Recent results</ThemedText>
           {data.results.length ? data.results.map((m) => <MatchCard key={m.code} m={m} />) : <Notice title="No results this week" />}
         </>
