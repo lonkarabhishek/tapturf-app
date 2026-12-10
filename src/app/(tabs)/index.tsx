@@ -19,7 +19,7 @@ const TOOLS: Tool[] = [
   { title: 'NRR calculator', body: 'Net run rate for a points table.', href: '/tools/nrr-calculator' },
   { title: 'Team generator', body: 'Split players into fair teams.', href: '/tools/team-generator' },
   { title: 'Expense splitter', body: 'Split the turf cost and see who pays whom.', href: '/tools/expense-splitter' },
-  { title: 'Scorecard maker', body: 'Make a result card to share.' },
+  { title: 'Scorecard maker', body: 'Make a result card to share.', href: '/tools/scorecard-maker' },
   { title: 'Arcade', body: 'Smash the window.' },
 ];
 

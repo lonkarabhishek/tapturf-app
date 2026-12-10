@@ -83,3 +83,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The live panel is shared (src/components/live-panel.tsx). When Google sign-in does not come back to the app it says why and shows the exact return address to add in Supabase (Authentication, URL Configuration, Redirect URLs). Owner reported: sign-in ends on the website, so that address is not allowed yet.
 - Fix: a live link is reloaded after the app restarts (it was read before the match was, so it was lost); one saved link per tool.
 - Checked in the browser against stand-in servers (nothing sent to tapturf.in): new link, PUT with sign-in and sentAt, a resend after a goal, link back after reload.
+
+### Scorecard maker
+- New tool, as the website's: two scores, who batted first, the result worked out with the website's describeResult (or typed), optional player of the match, top scorer, best bowler and venue, and a square result card in the website's design. Share picture saves the card as a 1080 px PNG (react-native-view-shot) and opens the share sheet (expo-sharing); Share as text too.
+- Checked in the browser (120/5 vs 118/8 gives "Lions won by 2 runs"); iPhone bundle builds. The picture capture itself only runs on a phone: not tested here.

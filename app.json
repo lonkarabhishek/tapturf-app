@@ -40,7 +40,8 @@
         {
           "locationWhenInUsePermission": "TapTurf uses your location to show the turfs nearest to you. It is not stored."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
