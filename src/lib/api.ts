@@ -19,7 +19,7 @@ export function setTokenSource(source: GetToken) {
   getToken = source;
 }
 
-export type ApiResult<T> = { ok: true; status: number; body: T } | { ok: false; status: number; error: string; reason?: string };
+export type ApiResult<T> = { ok: true; status: number; body: T } | { ok: false; status: number; error: string; reason?: string; field?: string };
 
 const TIMEOUT_MS = 15_000;
 
@@ -48,7 +48,14 @@ export async function api<T>(path: string, init: RequestInit & { auth?: boolean 
     if (!res.ok) {
       const msg = (body as { error?: unknown } | null)?.error;
       const reason = (body as { reason?: unknown } | null)?.reason;
-      return { ok: false, status: res.status, error: typeof msg === 'string' ? msg : `Request failed (${res.status})`, ...(typeof reason === 'string' ? { reason } : {}) };
+      const field = (body as { field?: unknown } | null)?.field;
+      return {
+        ok: false,
+        status: res.status,
+        error: typeof msg === 'string' ? msg : `Request failed (${res.status})`,
+        ...(typeof reason === 'string' ? { reason } : {}),
+        ...(typeof field === 'string' ? { field } : {}),
+      };
     }
     return { ok: true, status: res.status, body: body as T };
   } catch (e) {

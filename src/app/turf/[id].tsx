@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -187,6 +187,12 @@ export default function TurfScreen() {
                   <ThemedText type="small">{turf.description}</ThemedText>
                 </Card>
               ) : null}
+              <Card onPress={() => router.push({ pathname: '/game/new', params: { turfId: id, turfName: turf.name } })} accessibilityLabel="Host a game here">
+                <ThemedText type="smallBold">⚽  Host a game here</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Put up a game at this turf and let players ask to join.
+                </ThemedText>
+              </Card>
               {!turf.call && !turf.whatsapp ? (
                 <Notice title="No phone number yet" body="TapTurf does not have a number for this turf. Directions still work." />
               ) : null}

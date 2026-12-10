@@ -248,6 +248,12 @@ export default function GamesScreen() {
 
   return (
     <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh}>
+      <Pressable
+        onPress={() => router.push('/game/new')}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.host, { backgroundColor: theme.primary }, pressed && { opacity: 0.85 }]}>
+        <ThemedText style={styles.hostText}>＋  Host a game</ThemedText>
+      </Pressable>
       {!games && !error ? <Loading /> : null}
       {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
       {games && games.length ? (
@@ -396,6 +402,8 @@ export default function GamesScreen() {
 }
 
 const styles = StyleSheet.create({
+  host: { borderRadius: Radius.pill, paddingVertical: 12, alignItems: 'center' },
+  hostText: { color: '#fff', fontWeight: 800, fontSize: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   center2: { alignItems: 'center' },

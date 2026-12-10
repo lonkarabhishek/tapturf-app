@@ -1,0 +1,110 @@
+import { api } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
+
+/**
+ * Hosting a game, as the website's create flow does it (components/game/
+ * CreateGameFlow.tsx, lib/games/payload.ts parseCreate): POST /api/games
+ * with the sign-in, at a TapTurf turf (turf_id) or a venue the host types
+ * in, never both. The server checks every field again.
+ */
+
+export const HOST_SPORTS = [
+  { name: 'Cricket', icon: '🏏', max: 22 },
+  { name: 'Box Cricket', icon: '🏏', max: 12 },
+  { name: 'Football', icon: '⚽', max: 14 },
+  { name: '5v5 Football', icon: '⚽', max: 10 },
+  { name: 'Basketball', icon: '🏀', max: 10 },
+  { name: 'Tennis', icon: '🎾', max: 4 },
+  { name: 'Pickleball', icon: '🏓', max: 4 },
+  { name: 'Badminton', icon: '🏸', max: 4 },
+] as const;
+
+export type Skill = 'all' | 'beginner' | 'intermediate' | 'advanced';
+export const MAX_PLAYERS = 50;
+export const MAX_PRICE = 10_000;
+export const NOTES_MAX = 500;
+
+export type TurfPick = { id: string; name: string; area: string | null; city: string | null };
+export type TypedVenue = { name: string; address: string; area: string; city: string };
+
+export type HostGame = {
+  sport: string;
+  skill: Skill;
+  maxPlayers: number;
+  date: string;
+  start: string;
+  end: string;
+  price: number;
+  notes: string;
+  booked: boolean;
+  place: { turf: TurfPick } | { venue: TypedVenue };
+};
+
+/** TapTurf turfs by name or address, as the website's turf search (active ones, at most 20). */
+export async function searchTurfs(query: string): Promise<TurfPick[]> {
+  const q = query.replace(/[%_\\(),"'.*]/g, '').trim();
+  if (q.length < 2) return [];
+  const { data } = await supabase().from('turfs').select('id, name, area, city').eq('is_active', true).or(`name.ilike.%${q}%,address.ilike.%${q}%`).order('name').limit(20);
+  return (data ?? []) as TurfPick[];
+}
+
+const FIELD_WORDS: Record<string, string> = {
+  date: 'Pick a day from today to a year ahead.',
+  start_time: 'Pick a start time.',
+  end_time: 'Pick an end time.',
+  max_players: `Players must be 2 to ${MAX_PLAYERS}.`,
+  price_per_player: `Price must be ₹0 to ₹${MAX_PRICE.toLocaleString('en-IN')}.`,
+  description: `Notes can be at most ${NOTES_MAX} characters.`,
+  turf_id: 'Pick the turf again.',
+  venue_name: 'Check the venue name: 2 to 80 characters, no phone numbers, emails or links.',
+  venue_address: 'Check the address: 5 to 200 characters, no phone numbers, emails or links.',
+  venue_area: 'Check the area: no phone numbers, emails or links.',
+  venue_city: 'Check the city.',
+  sport: 'Pick a sport.',
+};
+
+const REASON_WORDS: Record<string, string> = {
+  venue_off: 'TapTurf does not take typed venues yet. Pick a TapTurf turf.',
+  venue: 'That turf cannot take games right now. Pick another.',
+};
+
+/** Posts the game. ok: its id. */
+export async function hostGame(g: HostGame): Promise<{ ok: true; id: string } | { ok: false; login: boolean; error: string }> {
+  const place =
+    'turf' in g.place
+      ? { turf_id: g.place.turf.id }
+      : {
+          venue_name: g.place.venue.name.trim(),
+          venue_address: g.place.venue.address.trim(),
+          ...(g.place.venue.area.trim() ? { venue_area: g.place.venue.area.trim() } : {}),
+          venue_city: g.place.venue.city.trim(),
+        };
+  const body = {
+    ...place,
+    sport: g.sport,
+    skill_level: g.skill,
+    max_players: g.maxPlayers,
+    date: g.date,
+    start_time: g.start,
+    end_time: g.end,
+    price_per_player: g.price,
+    description: g.notes.trim() || null,
+    turf_booked: g.booked,
+    host_phone: '',
+  };
+  const r = await api<{ r?: string; game?: { id?: unknown } }>('/api/games', { method: 'POST', body: JSON.stringify(body), auth: true });
+  if (r.ok) {
+    const id = r.body?.game?.id;
+    return typeof id === 'string' ? { ok: true, id } : { ok: false, login: false, error: 'The game was made, but TapTurf did not say which. Check the Me tab.' };
+  }
+  if (r.status === 401) return { ok: false, login: true, error: 'Sign in again to host a game.' };
+  const field = r.field;
+  return { ok: false, login: false, error: (field && FIELD_WORDS[field]) || (r.reason && REASON_WORDS[r.reason]) || (r.error && r.error.length > 12 ? r.error : 'TapTurf could not save the game. Check the details and try again.') };
+}
+
+/** "HH:MM" plus minutes, kept within the day (at most 23:59). */
+export function addMinutes(t: string, mins: number): string {
+  const [h, m] = t.split(':').map(Number);
+  const total = Math.min(23 * 60 + 59, h * 60 + m + mins);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}

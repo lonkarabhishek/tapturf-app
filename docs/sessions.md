@@ -218,3 +218,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 
 ### Fix: pull-to-refresh ball under the notch
 - On the tab pages the ball was placed at the very top of the screen (an absolute child ignores the safe-area padding), so it sat behind the notch / Dynamic Island. It now starts below the safe area (useSafeAreaInsets) and moves down with the pull, staying in the middle of the gap.
+
+### Host a game
+- New screen src/app/game/new.tsx (the website's /game/create): sport (the website's 8, each with its default player count), where (a TapTurf turf found by name or address, or nearby when location is already allowed; or a venue typed in with name, address, area, city), day (next 14 days), start time (every half hour, past times hidden today), length, players 2 to 50, level, price each, "turf already booked", notes. Needs sign-in; sends POST /api/games with the same body the website sends (src/lib/host.ts), the host's WhatsApp number left empty. Opens the new game afterwards.
+- Opened from a "Host a game" button on Games and "Host a game here" on each turf page (turf filled in).
+- Not in the app yet: repeating games, adding already-confirmed friends, the host's WhatsApp number.
+- Checked: tsc, lint, iOS and web bundles; web test with stand-ins captured the exact body and Bearer header; nothing real was written.
