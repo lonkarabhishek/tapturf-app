@@ -1,56 +1,44 @@
-# Welcome to your Expo app 👋
+# TapTurf app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The TapTurf mobile app for Android and iOS: one Expo (React Native) codebase.
+Plan: "TapTurf mobile app: version 1 plan" (Claude Doc).
 
-## Get started
+Release 1 scope: tools, live scoring, games, turfs near me with a Call button.
+No payments and no push notifications yet.
 
-1. Install dependencies
+## How it talks to TapTurf
 
-   ```bash
-   npm install
-   ```
+The app is a client of the website's backend, the same way the website is:
 
-2. Start the app
+- **tapturf.in API** (`src/lib/api.ts`): `https://www.tapturf.in/api/...`, JSON,
+  and `Authorization: Bearer <token>` once sign-in exists.
+- **Supabase** (`src/lib/supabase.ts`): project `tapturf db`, public anon key,
+  for public reads only (games, as the website's `lib/queries/games.ts`).
+- No service key or other secret is ever in the app. Both values in
+  `src/config.ts` are already public in the website's browser code.
 
-   ```bash
-   npx expo start
-   ```
+This repo never changes the website, its database or its Vercel projects.
 
-In the output, you'll find options to open the app in a
+## Layout
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- `src/app/` routes (Expo Router). `(tabs)/` holds Tools, Live, Games, Turfs.
+- `src/lib/` data and logic. `src/components/` shared UI.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Daily testing in Expo Go
 
-## Get a fresh project
+Each session ends with `eas update --branch main`. Open it on a phone
+signed in to the `abhis_stuff` Expo account in Expo Go:
+expo.dev → project `tapturf` → Updates → latest update on branch `main` → Preview (scan the QR code with the phone).
 
-When you're ready, run:
+## Commands
 
 ```bash
-npm run reset-project
+npm install
+npx expo start                      # local dev server
+npx tsc --noEmit && npx expo lint   # checks
+npx eas-cli@latest update --branch main --message "..."   # publish
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Sessions
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+See `docs/sessions.md`.

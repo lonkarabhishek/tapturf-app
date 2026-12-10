@@ -1,0 +1,41 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+
+import { Brand, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+  loading?: boolean;
+};
+
+/** A pill button, like the website's. */
+export function Button({ label, onPress, variant = 'primary', disabled, loading }: Props) {
+  const theme = useTheme();
+  const primary = variant === 'primary';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!(disabled || loading) }}
+      style={({ pressed }) => [
+        styles.button,
+        primary ? { backgroundColor: theme.primary } : { backgroundColor: theme.backgroundSelected },
+        (pressed || disabled) && { opacity: 0.6 },
+      ]}>
+      {loading ? (
+        <ActivityIndicator color={primary ? Brand.onPrimary : theme.primary} />
+      ) : (
+        <Text style={[styles.label, { color: primary ? Brand.onPrimary : theme.text }]}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { borderRadius: Radius.pill, paddingVertical: 14, paddingHorizontal: Spacing.four, alignItems: 'center', justifyContent: 'center', minHeight: 50, flex: 1 },
+  label: { fontSize: 16, fontWeight: 700 },
+});
