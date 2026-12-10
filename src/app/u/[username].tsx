@@ -3,12 +3,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
+import { WebView, type WebViewNavigation } from 'react-native-webview';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { MEDAL_BY_ID, MedalCoin, TONE } from '@/components/medal';
 import { Loading, Notice } from '@/components/notice';
+import { TennisBall } from '@/components/tennis-ball';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -16,7 +18,66 @@ import { fetchPublicProfile, joined, profileUrl, type PublicProfile } from '@/li
 import { shortDay } from '@/lib/passport';
 
 /**
- * A player's public profile in the app: photo, name, verified tick,
+ * A player's full profile, in the app: the website's own /u/<username> page
+ * (every number, medal and cricket stat; the website works those out on its
+ * server with a key the app must not hold), shown in an app screen with the
+ * website's top bar, bottom bar, footer and Ask button hidden. Links that
+ * leave the profile open in the browser sheet. If the page cannot load (or
+ * on web, which has no WebView), the app's own summary shows instead.
+ */
+
+// Hides the website's own navigation inside the app: the sticky top bar, the bottom bar and Ask button (data-bottom-bar) and the footer.
+const HIDE_SITE_CHROME = `(function(){var s=document.createElement('style');s.textContent='body>div header.sticky,header.sticky,[data-bottom-bar],footer{display:none!important}main{padding-bottom:24px!important}';(document.head||document.documentElement).appendChild(s);})();true;`;
+
+const isProfileUrl = (url: string) => /^https:\/\/(www\.)?tapturf\.in\/u\/[A-Za-z0-9_]+\/?(\?.*)?(#.*)?$/.test(url);
+
+export default function ProfileScreen() {
+  const params = useLocalSearchParams<{ username: string }>();
+  const username = String(params.username ?? '');
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  if (Platform.OS === 'web' || failed || !USERNAME_OK.test(username)) return <ProfileSummary />;
+
+  const onRequest = (r: WebViewNavigation) => {
+    // Frames inside the page, the profile itself, and Vercel's own visitor check stay in the app.
+    if ((r as WebViewNavigation & { isTopFrame?: boolean }).isTopFrame === false) return true;
+    if (isProfileUrl(r.url) || r.url === 'about:blank' || /^https:\/\/(www\.)?tapturf\.in\/\.well-known\/vercel\//.test(r.url)) return true;
+    if (/^https?:\/\//.test(r.url)) void WebBrowser.openBrowserAsync(r.url);
+    return false;
+  };
+
+  return (
+    <View style={styles.webWrap}>
+      <Stack.Screen options={{ title: 'Profile' }} />
+      <WebView
+        source={{ uri: profileUrl(username) }}
+        style={styles.web}
+        injectedJavaScriptBeforeContentLoaded={HIDE_SITE_CHROME}
+        injectedJavaScript={HIDE_SITE_CHROME}
+        onShouldStartLoadWithRequest={onRequest}
+        onLoadEnd={() => setLoading(false)}
+        onError={() => setFailed(true)}
+        onHttpError={(e) => {
+          if (e.nativeEvent.statusCode >= 500) setFailed(true);
+        }}
+        pullToRefreshEnabled
+        allowsBackForwardNavigationGestures={false}
+        setSupportMultipleWindows={false}
+      />
+      {loading ? (
+        <View style={styles.webLoading} pointerEvents="none">
+          <TennisBall size={30} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const USERNAME_OK = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
+
+/**
+ * The app's own summary of a public profile: photo, name, verified tick,
  * @username and when they joined (profile_get), dressed in their top
  * medal's colours when the page that opened it knew it (the Turfers list,
  * an auction player card). From the Turfers list it also says how many
@@ -33,7 +94,7 @@ const num = (v: string | undefined) => {
   return Number.isInteger(n) && n > 0 ? n : 0;
 };
 
-export default function ProfileScreen() {
+function ProfileSummary() {
   const params = useLocalSearchParams<{ username: string; medal?: string; medals?: string; together?: string; last?: string }>();
   const username = String(params.username ?? '');
   const medal = params.medal && MEDAL_BY_ID.has(params.medal) ? MEDAL_BY_ID.get(params.medal)! : null;
@@ -167,6 +228,9 @@ function Hero({ p, tone, medalId }: { p: PublicProfile; tone: [string, string] |
 }
 
 const styles = StyleSheet.create({
+  webWrap: { flex: 1 },
+  web: { flex: 1 },
+  webLoading: { ...StyleSheet.absoluteFill, alignItems: 'center', paddingTop: 120 },
   hero: { borderRadius: 24, paddingVertical: Spacing.five, paddingHorizontal: Spacing.four, alignItems: 'center', gap: 4 },
   ring: { padding: 4, borderRadius: 64, backgroundColor: 'rgba(255,255,255,0.35)', marginBottom: Spacing.two },
   photo: { width: 112, height: 112, borderRadius: 56 },

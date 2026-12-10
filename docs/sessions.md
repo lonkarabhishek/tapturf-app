@@ -204,3 +204,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - New page src/app/u/[username].tsx: a player's public profile (photo, name, verified tick, @username, joined month) read from the profile_get database function with the public key, as the website does. Dressed in their top medal's colours when known, with "You played N games together" from the Turfers list. "Full profile on TapTurf" opens the website for numbers, every medal and cricket stats (those are worked out on the website's server, not readable from the app without changing the website). Share profile.
 - Opened from: Turfers list, auction player cards, and your own @username on the Me tab.
 - Checked: tsc, lint, iOS and web bundles, web test with stand-ins (profile found, profile missing).
+
+### Full profile inside the app
+- Why not native: the website builds the full profile (numbers, every medal, cricket stats) on its server; looking up whose games are whose needs profile_owner, which takes a server-only key the app must never hold. A fully native page would need a small public JSON route on the website (a website change, not done).
+- So /u/<username> now shows the website's own profile page in a WebView (react-native-webview, added with expo install), with the site's top bar, bottom bar, Ask button and footer hidden by injected CSS. Links that leave the profile open in the browser sheet. If the page fails to load (and on web) the app's own summary shows.
+- Checked: tsc, lint, iOS, Android and web bundles, web fallback test. The WebView itself was not seen (tapturf.in is blocked from this sandbox); check on the phones.
