@@ -28,6 +28,19 @@ export default function ToolsScreen() {
   const theme = useTheme();
   return (
     <Screen title="Tools" subtitle="Free tools for your game. No sign-in needed.">
+      <Card onPress={() => router.push('/me')} accessibilityLabel="Me: your page">
+        <View style={styles.row}>
+          <ThemedText type="smallBold" style={styles.flex}>
+            Me
+          </ThemedText>
+          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            Open
+          </ThemedText>
+        </View>
+        <ThemedText type="small" themeColor="textSecondary">
+          Your games, requests, live matches, auctions and alerts. Google sign-in.
+        </ThemedText>
+      </Card>
       {TOOLS.map((t) => (
         <Card key={t.title} onPress={t.href ? () => router.push(t.href!) : undefined} accessibilityLabel={t.title}>
           <View style={styles.row}>

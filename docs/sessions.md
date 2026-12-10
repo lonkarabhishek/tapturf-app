@@ -113,3 +113,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Tap an item: Open (the game, tournament, auction or live page), Add to Google Calendar (Google's own "new event" page, filled in: title, time, place, and the tapturf.in link), Add to phone calendar (the phone's own new-event screen, filled in; nothing is saved until the person saves; expo-calendar legacy dialog, which Expo Go supports).
 - Durations TapTurf does not record are estimates: a game without an end time 2 hours, a tournament match about 8 minutes an over, an auction 3 hours.
 - Checked in the browser with real data (33 items over the coming weeks). The Google link could not be opened here (calendar.google.com is not allowed in this environment), and the phone calendar only runs on a phone: neither is tested.
+
+### User dashboard (Me)
+
+- New Me screen (`src/app/me.tsx`, data in `src/lib/me.ts`), opened from the first card on the Tools tab. It mirrors the website's /dashboard: profile card (photo, name, username, streak, games played, Turfers, sports, best medals), then Games (upcoming and recent, hosting or playing), Requests (accept or decline players waiting on you, take back your own), Matches (live matches you score or are tagged in, tournaments, auctions, turfs you contacted) and Alerts (with Mark all read). Sign out at the bottom.
+- Reads the same routes the website uses: /api/account/me, /api/me/played, /api/me/home, /api/game-requests, /api/notifications, and the games and game_participants tables with the anon key. The profile's phone and email are never shown.
+- Tested in a browser against stand-in servers only: all tabs render, Accept, Take back and Mark all read send the right calls. Not tested with a real account: Google sign-in still does not return to the app until the Supabase redirect URLs are added.
+- Not in the app yet: editing the profile, the passport, turf booking requests.
