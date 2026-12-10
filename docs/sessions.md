@@ -31,3 +31,14 @@ Done:
 - The turf page reads one row of the public turfs table with the anon key. The plan's backend item 3 (a cached `/api/turf/[slug]` route) would replace this later.
 
 Not yet: saved turfs, filters by sport.
+
+## 2026-12-10 (continued): follow a live match
+
+Done:
+- Live list cards open the match: `GET /api/live/<code>` (CDN-served), rebuilt through the website's own whitelist (`sanitizeLive`) and drawn from the website's engines (`derive` for cricket, `deriveBoard` for other sports), copied unchanged into `src/shared/`.
+- Cricket: score, chase or result, batters at the crease and bowler, this over, awards, both scorecards, ball by ball.
+- Other sports: big score (current game points for racquet sports), sets, scorers, stats.
+- Updates on pull-down, not by itself: the website lets a signed-out follower see the score but keeps it updating only after a login. Auto-refresh comes with sign-in.
+
+Tested: a real finished cricket match, and a badminton board built with the engine (no public board was live to test with).
+Not yet: watcher count (Supabase Realtime presence), view counts, tournament banner, opening tapturf.in/live links in the app.

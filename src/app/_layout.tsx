@@ -26,6 +26,7 @@ export default function RootLayout() {
         <Stack.Screen name="tools/team-generator" options={{ title: 'Team generator' }} />
         <Stack.Screen name="tools/expense-splitter" options={{ title: 'Expense splitter' }} />
         <Stack.Screen name="turf/[id]" options={{ title: 'Turf' }} />
+        <Stack.Screen name="live/[code]" options={{ title: 'Live score' }} />
       </Stack>
     </ThemeProvider>
   );

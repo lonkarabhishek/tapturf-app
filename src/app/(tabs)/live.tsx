@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
@@ -10,12 +10,11 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 
-/** Following a match opens in the app in a later session; for now the list only. */
 function MatchCard({ m }: { m: LiveMatch }) {
   const theme = useTheme();
   const live = m.status === 'live';
   return (
-    <Card>
+    <Card onPress={() => router.push({ pathname: '/live/[code]', params: { code: m.code } })} accessibilityLabel={`${m.teamA} vs ${m.teamB}`}>
       <View style={styles.row}>
         {live ? <View style={[styles.dot, { backgroundColor: theme.accent }]} /> : null}
         <ThemedText type="small" themeColor="textSecondary" style={styles.flex} numberOfLines={1}>
