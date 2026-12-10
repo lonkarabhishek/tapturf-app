@@ -51,3 +51,11 @@ Done:
 - Asking to join needs sign-in, so "Ask to join on tapturf.in" opens the game on the website for now.
 
 Not yet: join requests in the app (needs sign-in), sport and skill filters, hiding games whose start time has passed today (the website's filterNonExpiredGames).
+
+## 2026-12-10 (continued): games list fix, sport scoreboards
+
+Done:
+- Games list drops a game 30 minutes after it starts (the website's rule, `src/shared/games/expiry.ts`), and has sport filter chips.
+- Sport scoreboards: football, basketball, volleyball, badminton, pickleball, tennis, table tennis, padel, other. Setup with the engine's own presets, the engine's pad for each side, running clock, serve marker, undo, timeline, share score, saved on the phone, screen kept on. Ending, abandoning or a retirement asks to confirm.
+
+Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing rules mid-match, setting the clock by hand.

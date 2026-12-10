@@ -15,7 +15,7 @@ const TOOLS: Tool[] = [
   { title: 'Umpire counter', body: 'Count balls, overs, wickets and extras, with undo.', href: '/tools/umpire-counter' },
   { title: 'Live cricket scorer', body: 'Score ball by ball and share a live link.' },
   { title: 'Turf session', body: 'Run a turf slot with a running result.' },
-  { title: 'Sport scoreboards', body: 'Football, badminton, pickleball and more.' },
+  { title: 'Sport scoreboards', body: 'Football, badminton, pickleball and more.', href: '/tools/sport-scoreboard' },
   { title: 'NRR calculator', body: 'Net run rate for a points table.', href: '/tools/nrr-calculator' },
   { title: 'Team generator', body: 'Split players into fair teams.', href: '/tools/team-generator' },
   { title: 'Expense splitter', body: 'Split the turf cost and see who pays whom.', href: '/tools/expense-splitter' },
