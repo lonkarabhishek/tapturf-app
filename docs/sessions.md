@@ -138,3 +138,11 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Mine: games you hosted or played (and cancelled ones, marked), finished auctions (on their auction day, or the day they last changed), tournament matches with their results, and matches you scored or were tagged in (on the day they finished).
 - Everything: past games on TapTurf (`fetchPastGames`, up to 200, cancelled left out), played tournament matches with results, and finished auctions.
 - Tested: Everything against real public reads (79 past items back to December 2025); Mine against stand-in servers only.
+
+### Polish pass 1: Me in the tab bar, a real Home
+
+- Tabs are now Home, Games, Calendar, Turfs, Me (five, the most a phone's tab bar holds; the website's phone nav is Home, Turfs, Games, Host, Me).
+- Home (`src/app/(tabs)/index.tsx`): greeting, a Live now strip (swipe sideways; See all opens the full Live page), and the tools as a two-column grid with icons; tools not built yet sit last, dimmed.
+- Live is a full page at `/live` (`src/app/live/index.tsx`), opened from Home.
+- Me (`src/app/(tabs)/me.tsx`): a welcome card when signed out (what you get, Sign in with Google; the return address now only shows if sign-in fails), one even row of section tabs with count badges.
+- The game page and Me no longer repeat the sport ("Cricket · All" over "Cricket Game").

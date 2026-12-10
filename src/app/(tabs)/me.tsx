@@ -11,7 +11,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { returnUrl, signOut, useSession } from '@/lib/auth';
+import { signOut, useSession } from '@/lib/auth';
 import {
   ago,
   answerRequest,
@@ -33,6 +33,7 @@ import {
   type Played,
   type Profile,
 } from '@/lib/me';
+import { ownTitle } from '@/lib/games';
 import { MEDALS } from '@/shared/profile/medals';
 
 /**
@@ -185,7 +186,7 @@ export default function MeScreen() {
   const d = state.data;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen title="Me" refreshing={refreshing} onRefresh={() => void refresh()}>
       <ProfileCard profile={d.profile} played={d.played} />
       <Tabs tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
@@ -214,31 +215,52 @@ function counts(d: Data): Record<Tab, number> {
   return { games: upcoming, requests: d.incoming.filter((r) => r.status === 'pending').length + d.mine.filter((r) => r.status === 'pending').length, matches: live, alerts: d.unread };
 }
 
+const PERKS = ['Games you host and play in', 'Requests to answer, and alerts', 'Your live matches, tournaments and auctions', 'Your own calendar'];
+
 function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
+  const theme = useTheme();
   const [busy, setBusy] = useState(false);
   return (
     <Card>
-      <ThemedText type="smallBold">{signedInButRefused ? 'TapTurf did not accept this sign-in' : 'Sign in to see your page'}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {signedInButRefused
-          ? 'Log in once on tapturf.in with the same Google account so it has a TapTurf account, then pull down here or sign in again.'
-          : 'Sign in with the Google account you use on tapturf.in. Phone sign-in comes later.'}
+      <View style={[styles.welcomeIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <ThemedText style={styles.welcomeEmoji}>👋</ThemedText>
+      </View>
+      <ThemedText type="subtitle" style={styles.welcomeTitle}>
+        {signedInButRefused ? 'TapTurf did not accept this sign-in' : 'Your TapTurf, in one place'}
       </ThemedText>
-      <Button
-        label={signedInButRefused ? 'Sign in again' : 'Sign in with Google'}
-        loading={busy}
-        onPress={async () => {
-          setBusy(true);
-          try {
-            if (signedInButRefused) await signOut();
-            await askSignIn();
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-      <ThemedText type="small" themeColor="textSecondary">
-        {`Sign-in return address: ${returnUrl()}`}
+      {signedInButRefused ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Log in once on tapturf.in with the same Google account so it has a TapTurf account, then pull down here or sign in again.
+        </ThemedText>
+      ) : (
+        <View style={styles.perks}>
+          {PERKS.map((p) => (
+            <View key={p} style={styles.perk}>
+              <ThemedText style={{ color: theme.primary }}>✓</ThemedText>
+              <ThemedText type="small" style={styles.flex}>
+                {p}
+              </ThemedText>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={styles.buttons}>
+        <Button
+          label={signedInButRefused ? 'Sign in again' : 'Sign in with Google'}
+          loading={busy}
+          onPress={async () => {
+            setBusy(true);
+            try {
+              if (signedInButRefused) await signOut();
+              await askSignIn();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </View>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+        Use the Google account you use on tapturf.in. Phone sign-in comes later.
       </ThemedText>
     </Card>
   );
@@ -307,19 +329,26 @@ function Num({ n, label }: { n: number; label: string }) {
 function Tabs({ tab, setTab, counts: n }: { tab: Tab; setTab: (t: Tab) => void; counts: Record<Tab, number> }) {
   const theme = useTheme();
   return (
-    <View style={styles.chips} accessibilityRole="tablist">
+    <View style={[styles.segment, { backgroundColor: theme.backgroundElement }]} accessibilityRole="tablist">
       {TABS.map((t) => {
         const on = t.key === tab;
+        const count = n[t.key];
         return (
           <Pressable
             key={t.key}
             onPress={() => setTab(t.key)}
             accessibilityRole="tab"
+            accessibilityLabel={count ? `${t.label}, ${count}` : t.label}
             accessibilityState={{ selected: on }}
-            style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-            <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-              {n[t.key] > 0 ? `${t.label} · ${n[t.key] > 99 ? '99+' : n[t.key]}` : t.label}
+            style={[styles.segmentItem, on && { backgroundColor: theme.primary }]}>
+            <ThemedText type="small" numberOfLines={1} style={{ color: on ? '#fff' : theme.text, fontWeight: on ? 700 : 500 }}>
+              {t.label}
             </ThemedText>
+            {count > 0 ? (
+              <View style={[styles.badge, { backgroundColor: theme.accent }]}>
+                <ThemedText style={[styles.badgeText, { color: '#fff' }]}>{count > 99 ? '99+' : String(count)}</ThemedText>
+              </View>
+            ) : null}
           </Pressable>
         );
       })}
@@ -382,7 +411,7 @@ function GamesTab({ d }: { d: Data }) {
   const line = (g: MyGame) => (
     <Line
       key={g.id}
-      title={g.title || `${cap(g.sport)} game`}
+      title={ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}
       body={gameBody(g)}
       tag={g.status === 'cancelled' ? 'Cancelled' : g.hosting ? 'Hosting' : 'Playing'}
       tagColor={g.status === 'cancelled' ? undefined : g.hosting ? theme.primary : undefined}
@@ -415,7 +444,7 @@ function RequestsTab({ d, reload }: { d: Data; reload: () => Promise<void> }) {
 
   const gameName = (id: string) => {
     const g = games.get(id) ?? d.asked.get(id);
-    return g ? `${g.title || `${cap(g.sport)} game`}, ${dayWords(g.date)}` : 'A game';
+    return g ? `${ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}, ${dayWords(g.date)}` : 'A game';
   };
 
   return (
@@ -627,8 +656,16 @@ const styles = StyleSheet.create({
   initial: { color: '#fff', fontSize: 28, lineHeight: 34, fontWeight: 700 },
   numbers: { flexDirection: 'row', gap: Spacing.two },
   num: { flex: 1, alignItems: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  segment: { flexDirection: 'row', borderRadius: Radius.pill, padding: 3, marginTop: Spacing.one },
+  segmentItem: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, paddingVertical: 9, paddingHorizontal: 2 },
+  badge: { position: 'absolute', top: -4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: 800 },
+  welcomeIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  welcomeEmoji: { fontSize: 28, lineHeight: 36 },
+  welcomeTitle: { textAlign: 'center', fontSize: 22, lineHeight: 28 },
+  perks: { gap: Spacing.two, marginVertical: Spacing.two },
+  perk: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
+  center: { textAlign: 'center' },
   section: { gap: Spacing.two },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tag: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 2 },

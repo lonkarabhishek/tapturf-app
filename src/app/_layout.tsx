@@ -28,6 +28,7 @@ export default function RootLayout() {
         <Stack.Screen name="tools/sport-scoreboard" options={{ title: 'Scoreboard' }} />
         <Stack.Screen name="tools/cricket-scorer" options={{ title: 'Cricket scorer' }} />
         <Stack.Screen name="turf/[id]" options={{ title: 'Turf' }} />
+        <Stack.Screen name="live/index" options={{ title: 'Live' }} />
         <Stack.Screen name="live/[code]" options={{ title: 'Live score' }} />
         <Stack.Screen name="tournament/[code]" options={{ title: 'Tournament' }} />
         <Stack.Screen name="tools/scorecard-maker" options={{ title: 'Scorecard maker' }} />
@@ -38,7 +39,6 @@ export default function RootLayout() {
         <Stack.Screen name="auction/[code]/register" options={{ title: 'Register' }} />
         <Stack.Screen name="auction/[code]/manage" options={{ title: 'Run auction' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
-        <Stack.Screen name="me" options={{ title: 'Me' }} />
       </Stack>
     </ThemeProvider>
   );

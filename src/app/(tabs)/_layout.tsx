@@ -4,8 +4,9 @@ import { useColorScheme } from 'react-native';
 import { Colors } from '@/constants/theme';
 
 /**
- * Release 1 tabs: Tools, Live, Games, Calendar, Turfs. Compete (tournaments, auctions)
- * joins in Release 2; Me comes with sign-in, behind the avatar.
+ * Five tabs, the most a phone's tab bar holds, as the website's phone nav
+ * (Home, Turfs, Games, Me): Home (live now and the tools), Games,
+ * Calendar, Turfs, Me. The full Live page opens from Home.
  */
 export default function TabsLayout() {
   const c = Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -16,12 +17,8 @@ export default function TabsLayout() {
       tintColor={c.primary}
       labelStyle={{ selected: { color: c.primary } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Tools</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver" md="construction" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="live">
-        <NativeTabs.Trigger.Label>Live</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="dot.radiowaves.left.and.right" md="live_tv" />
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="house" md="home" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="games">
         <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
@@ -34,6 +31,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="turfs">
         <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="mappin.and.ellipse" md="location_on" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="me">
+        <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

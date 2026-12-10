@@ -12,7 +12,7 @@ import type { BrowseTournament } from '@/lib/tournament';
 import { dayLabel, timeLabel } from '@/shared/tournament/format';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 
-function MatchCard({ m }: { m: LiveMatch }) {
+export function MatchCard({ m }: { m: LiveMatch }) {
   const theme = useTheme();
   const live = m.status === 'live';
   return (
@@ -86,7 +86,7 @@ export default function LiveScreen() {
   };
 
   return (
-    <Screen title="Live" subtitle="Matches being scored on TapTurf now, and the last week's results." refreshing={refreshing} onRefresh={refresh}>
+    <Screen subtitle="Matches being scored on TapTurf now, and the last week's results." refreshing={refreshing} onRefresh={refresh}>
       {!data && !error ? <Loading /> : null}
       {error && !data ? <Notice title="Could not load live matches" body={error} onRetry={load} /> : null}
       {data ? (

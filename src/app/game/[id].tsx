@@ -9,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchGame, type GameDetail, type Player } from '@/lib/games';
+import { fetchGame, ownTitle, skillWords, type GameDetail, type Player } from '@/lib/games';
 import { cityLabel, directions } from '@/lib/turfs';
 import { updatesList, updateWhen } from '@/shared/games/updates';
 import { clockWords, dayWords } from '@/shared/games/when';
@@ -72,9 +72,9 @@ export default function GameScreen() {
         <>
           <View style={styles.head}>
             <ThemedText type="small" themeColor="textSecondary">
-              {[cap(game.sport), cap(game.skill_level)].filter(Boolean).join(' · ')}
+              {[ownTitle(game.title, game.sport) ? cap(game.sport) : null, skillWords(game.skill_level)].filter(Boolean).join(' · ')}
             </ThemedText>
-            <ThemedText style={styles.title}>{game.title || `${cap(game.sport)} game`}</ThemedText>
+            <ThemedText style={styles.title}>{ownTitle(game.title, game.sport) ?? `${cap(game.sport) || 'Pickup'} game`}</ThemedText>
             {game.host_name ? (
               <ThemedText type="small" themeColor="textSecondary">
                 Hosted by {firstName(game.host_name)}
