@@ -68,6 +68,76 @@ async function call(method: string, path: string, body: unknown, auth: boolean):
   }
 }
 
+// ── Links this phone started ────────────────────────────────────────────
+// Every live link's secret, kept on this phone (code -> secret), so the
+// organiser can delete a live score from its page even after starting a new
+// match. Only this phone has them: TapTurf keeps a hash, never the secret.
+
+const SECRETS_KEY = 'tapturf_app_live_secrets_v1';
+const SECRET_RE = /^[0-9a-f]{64}$/;
+const MAX_SECRETS = 200;
+
+async function readSecrets(): Promise<Record<string, string>> {
+  try {
+    const o = JSON.parse((await readKey(SECRETS_KEY)) || '{}') as unknown;
+    return o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function rememberSecret(code: string, secret: string): Promise<void> {
+  const all = await readSecrets();
+  if (all[code] === secret) return;
+  delete all[code];
+  all[code] = secret;
+  const keys = Object.keys(all);
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_SECRETS))) delete all[k];
+  await writeKey(SECRETS_KEY, JSON.stringify(all));
+}
+
+/** The secret for a live link this phone started, or null (someone else's, or started before this phone kept them). */
+export async function ownedSecret(code: string): Promise<string | null> {
+  if (!LIVE_CODE_RE.test(code)) return null;
+  const kept = (await readSecrets())[code];
+  if (kept && SECRET_RE.test(kept)) return kept;
+  // The link each tool has open now (saved before this list existed).
+  for (const k of [keyFor('m'), keyFor('b')]) {
+    try {
+      const l = JSON.parse((await readKey(k)) || 'null') as LiveLink | null;
+      if (l && l.code === code && SECRET_RE.test(l.secret)) return l.secret;
+    } catch {
+      /* an old or broken record */
+    }
+  }
+  return null;
+}
+
+/**
+ * Delete a live score this phone started: TapTurf clears the match and
+ * followers see it has ended. 'ok' also when it was already gone.
+ */
+export async function deleteLive(code: string, secret: string): Promise<'ok' | string> {
+  const r = await call('DELETE', `/api/live/${code}`, { secret }, false);
+  const err = r.body.error;
+  if (!((r.status >= 200 && r.status < 300) || err === 'gone')) {
+    if (err === 'slow') return 'Too many tries. Wait a minute and try again.';
+    return PROBLEMS[String(err)] ?? PROBLEMS.unavailable.replace(' Retrying.', ' Try again.');
+  }
+  const all = await readSecrets();
+  delete all[code];
+  await writeKey(SECRETS_KEY, JSON.stringify(all));
+  for (const k of [keyFor('m'), keyFor('b')]) {
+    try {
+      const l = JSON.parse((await readKey(k)) || 'null') as LiveLink | null;
+      if (l && l.code === code) await writeKey(k, '');
+    } catch {
+      /* nothing to clear */
+    }
+  }
+  return 'ok';
+}
+
 export function liveLinkUrl(code: string): string {
   return liveUrl('https://www.tapturf.in', code);
 }
@@ -104,6 +174,7 @@ export function useLiveLink(match: { id: string } | null, urgentKey: string, sta
     setLink(l);
     const id = l?.matchId ?? old?.matchId;
     if (id) writeKey(keyFor(id), l ? JSON.stringify(l) : '');
+    if (l && (!old || old.code !== l.code)) void rememberSecret(l.code, l.secret);
   }, []);
 
   // The link saved for this match, once the match is read back after the app was closed.

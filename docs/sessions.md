@@ -189,3 +189,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The loading circle is now a bouncing, spinning tennis ball (src/components/tennis-ball.tsx), on loading screens and inside busy buttons. The pull-to-refresh spinner is the phone's own and stays.
 - The Games, Turfers and Medals tiles on Home open a new page (src/app/passport.tsx, reading GET /api/me/passport): Games (numbers, sports, turfs played at, cities), Turfers (people played with; tap one with a public profile to open it; WhatsApp numbers are never read), Medals (earned with dates, and still to earn with progress bars).
 - Checked: tsc, lint, web and iOS bundles, web test with stand-in data (no real reads or writes).
+
+### No "Register as a player" button; organisers delete live scores
+- The auction page no longer has "Register as a player". Players register only through the link the organiser shares (Run auction > Share registration link). Opening that link from the Auctions page still works.
+- A live score page shows "Delete live score" (with a confirm) on the phone that started it. TapTurf only lets the phone holding the link's secret stop it, so the app now keeps the secret of every live link this phone starts (src/lib/liveSend.ts ownedSecret, deleteLive). Links started before this update can be deleted only if they are the one a scorer tool still has open.
+- Checked: tsc, lint, web and iOS bundles; web test: the button shows for the owner phone only. On web the confirm box cannot be pressed, so the delete call itself was not run in a test.

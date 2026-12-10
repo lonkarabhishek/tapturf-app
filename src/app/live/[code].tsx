@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { deleteLive, ownedSecret } from '@/lib/liveSend';
 import { fetchFollowed, isLiveBoard, validCode, type Followed } from '@/lib/follow';
 import { deriveBoard } from '@/shared/board/index';
 import type { Board, BoardView } from '@/shared/board/types';
@@ -170,6 +171,41 @@ export default function FollowScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const ok = validCode(code);
+  // This phone started it: the organiser can delete it from here.
+  const [secret, setSecret] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!ok) return;
+    let live = true;
+    ownedSecret(code).then((s) => live && setSecret(s));
+    return () => {
+      live = false;
+    };
+  }, [ok, code]);
+
+  const askDelete = () => {
+    if (!secret) return;
+    Alert.alert('Delete this live score?', 'The score is removed from TapTurf and anyone following the link sees it has ended. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          setDeleting(true);
+          const r = await deleteLive(code, secret);
+          setDeleting(false);
+          if (r !== 'ok') {
+            Alert.alert('Could not delete', r);
+            return;
+          }
+          setSecret(null);
+          if (router.canGoBack()) router.back();
+          else apply(await fetchFollowed(code));
+        },
+      },
+    ]);
+  };
 
   const apply = useCallback((r: Awaited<ReturnType<typeof fetchFollowed>>) => {
     if (r.ok) {
@@ -229,6 +265,16 @@ export default function FollowScreen() {
           <Button label="Share link" variant="secondary" onPress={() => Share.share({ message: link }).catch(() => {})} />
         </View>
       ) : null}
+      {ok && secret && data && data.status !== 'stopped' && data.status !== 'expired' ? (
+        <View style={styles.owner}>
+          <ThemedText type="small" themeColor="textSecondary">
+            You started this live score on this phone.
+          </ThemedText>
+          <View style={styles.row}>
+            <Button label="Delete live score" variant="danger" loading={deleting} onPress={askDelete} />
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -242,4 +288,5 @@ const styles = StyleSheet.create({
   sideName: { textAlign: 'center' },
   boardScore: { fontSize: 44, lineHeight: 52, fontWeight: 800 },
   row: { flexDirection: 'row' },
+  owner: { gap: Spacing.two, marginTop: Spacing.two },
 });

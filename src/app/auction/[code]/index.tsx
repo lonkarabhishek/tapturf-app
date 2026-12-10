@@ -142,9 +142,6 @@ export default function AuctionWatchScreen() {
         {mine.owner ? (
           <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} />
         ) : null}
-        {a.settings.registration && a.status !== 'done' && a.status !== 'removed' ? (
-          <Button label="Register as a player" variant="secondary" onPress={() => router.push({ pathname: '/auction/[code]/register', params: { code } })} />
-        ) : null}
         <Button label="Share" variant="secondary" onPress={() => Share.share({ message: `${a.name} on TapTurf: ${auctionUrl(code)}` }).catch(() => {})} />
       </View>
       <ThemedText type="small" themeColor="textSecondary">

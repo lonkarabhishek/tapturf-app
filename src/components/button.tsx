@@ -7,12 +7,15 @@ import { useTheme } from '@/hooks/use-theme';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   loading?: boolean;
 };
 
-/** A pill button, like the website's. */
+/** The red for an action that removes something. */
+const DANGER = '#E5484D';
+
+/** A pill button, like the website's. danger: a red label, for removing things. */
 export function Button({ label, onPress, variant = 'primary', disabled, loading }: Props) {
   const theme = useTheme();
   const primary = variant === 'primary';
@@ -30,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
       {loading ? (
         <TennisBall size={20} bounce={false} />
       ) : (
-        <Text style={[styles.label, { color: primary ? Brand.onPrimary : theme.text }]}>{label}</Text>
+        <Text style={[styles.label, { color: primary ? Brand.onPrimary : variant === 'danger' ? DANGER : theme.text }]}>{label}</Text>
       )}
     </Pressable>
   );
