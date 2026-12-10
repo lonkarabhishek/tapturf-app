@@ -21,6 +21,10 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTintColor: c.primary, headerTitleStyle: { color: c.text }, headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="tools/cricket-toss" options={{ title: 'Cricket toss' }} />
+        <Stack.Screen name="tools/umpire-counter" options={{ title: 'Umpire counter' }} />
+        <Stack.Screen name="tools/nrr-calculator" options={{ title: 'NRR calculator' }} />
+        <Stack.Screen name="tools/team-generator" options={{ title: 'Team generator' }} />
+        <Stack.Screen name="tools/expense-splitter" options={{ title: 'Expense splitter' }} />
       </Stack>
     </ThemeProvider>
   );

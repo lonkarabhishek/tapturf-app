@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -7,18 +7,18 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type Tool = { title: string; body: string; href?: '/tools/cricket-toss' };
+type Tool = { title: string; body: string; href?: Href };
 
-/** The website's free tools, in the order of its tools hub. Only the toss is built so far. */
+/** The website's free tools, in the order of its tools hub. Those without an href are not built yet. */
 const TOOLS: Tool[] = [
   { title: 'Cricket toss', body: 'Call heads or tails and flip the coin.', href: '/tools/cricket-toss' },
-  { title: 'Umpire counter', body: 'Count balls and overs.' },
+  { title: 'Umpire counter', body: 'Count balls, overs, wickets and extras, with undo.', href: '/tools/umpire-counter' },
   { title: 'Live cricket scorer', body: 'Score ball by ball and share a live link.' },
   { title: 'Turf session', body: 'Run a turf slot with a running result.' },
   { title: 'Sport scoreboards', body: 'Football, badminton, pickleball and more.' },
-  { title: 'NRR calculator', body: 'Net run rate for a points table.' },
-  { title: 'Team generator', body: 'Split players into fair teams.' },
-  { title: 'Expense splitter', body: 'Split the turf cost.' },
+  { title: 'NRR calculator', body: 'Net run rate for a points table.', href: '/tools/nrr-calculator' },
+  { title: 'Team generator', body: 'Split players into fair teams.', href: '/tools/team-generator' },
+  { title: 'Expense splitter', body: 'Split the turf cost and see who pays whom.', href: '/tools/expense-splitter' },
   { title: 'Scorecard maker', body: 'Make a result card to share.' },
   { title: 'Arcade', body: 'Smash the window.' },
 ];

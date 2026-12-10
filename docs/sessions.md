@@ -12,3 +12,12 @@ Done:
 Not done / decisions:
 - Sign-in waits for a development build (Expo Go cannot run native Firebase phone OTP or native Google sign-in).
 - Shared lib/ code is not copied yet; the toss uses its own fair coin.
+
+## 2026-12-10 (continued): simple tools
+
+Done:
+- Umpire counter (taps, undo, rules, free hit, activity log, share, haptics, keep screen on, saved on the phone).
+- NRR calculator, team generator (random or balanced with ratings), expense splitter (who pays whom, share, saved draft).
+- The logic is the website's own code, copied unchanged into `src/shared/` (umpire, overs, NRR, teams, expenses).
+
+Not yet: live cricket scorer, turf session, sport scoreboards, scorecard maker, arcade.
