@@ -1,7 +1,7 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useContext, useState, type ReactNode } from 'react';
 import { Animated, Platform, RefreshControl, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
@@ -24,6 +24,7 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh }: Pro
   // A tab's page has no header: it clears the status bar itself.
   const header = useContext(HeaderHeightContext) ?? 0;
   const pushed = header > 0;
+  const insets = useSafeAreaInsets();
   // Pull to refresh shows a tennis ball. iOS: the system spinner is hidden and the ball is drawn in its place,
   // growing as the page is pulled and bouncing while it refreshes. Android cannot hide its spinner, so it is
   // painted as a ball: a felt-yellow circle with a white seam going round.
@@ -39,13 +40,15 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh }: Pro
           pointerEvents="none"
           style={[
             styles.pullBall,
-            { top: header },
+            // Below the header on a pushed page; below the notch / Dynamic Island on a tab (an absolute child ignores the safe-area padding).
+            { top: pushed ? header : insets.top },
             refreshing
               ? null
               : {
                   opacity: pull.interpolate({ inputRange: [8, 50], outputRange: [0, 1], extrapolate: 'clamp' }),
                   transform: [
-                    { translateY: pull.interpolate({ inputRange: [0, 120], outputRange: [-10, 30], extrapolate: 'clamp' }) },
+                    // Stays in the middle of the gap the pull opens.
+                    { translateY: pull.interpolate({ inputRange: [0, 160], outputRange: [-24, 56], extrapolate: 'clamp' }) },
                     { scale: pull.interpolate({ inputRange: [8, 70], outputRange: [0.4, 1], extrapolate: 'clamp' }) },
                   ],
                 },

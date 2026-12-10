@@ -215,3 +215,6 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Near me asks for location on tap; then Within 5 / 10 / 25 / 50 km, nearest first in each day, distance on each card. Games at a venue without a map pin cannot be placed: a line says how many are hidden. The choice is remembered (Near me comes back only if location is already allowed).
 - The list now reads up to 200 open games (was 50) so a city has its games. Location helpers moved to src/lib/location.ts (shared with Turfs).
 - Checked: tsc, lint, iOS and web bundles, web test with stand-in games and a set location.
+
+### Fix: pull-to-refresh ball under the notch
+- On the tab pages the ball was placed at the very top of the screen (an absolute child ignores the safe-area padding), so it sat behind the notch / Dynamic Island. It now starts below the safe area (useSafeAreaInsets) and moves down with the pull, staying in the middle of the gap.
