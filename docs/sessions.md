@@ -209,3 +209,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Why not native: the website builds the full profile (numbers, every medal, cricket stats) on its server; looking up whose games are whose needs profile_owner, which takes a server-only key the app must never hold. A fully native page would need a small public JSON route on the website (a website change, not done).
 - So /u/<username> now shows the website's own profile page in a WebView (react-native-webview, added with expo install), with the site's top bar, bottom bar, Ask button and footer hidden by injected CSS. Links that leave the profile open in the browser sheet. If the page fails to load (and on web) the app's own summary shows.
 - Checked: tsc, lint, iOS, Android and web bundles, web fallback test. The WebView itself was not seen (tapturf.in is blocked from this sandbox); check on the phones.
+
+### Games: city and near-me filters
+- A place row on Games: Near me, All cities, and a chip per city that has games (with counts, most first). City comes from the game's turf, else the venue city typed in, matched to TapTurf's city list (Bengaluru counts as Bangalore, and so on).
+- Near me asks for location on tap; then Within 5 / 10 / 25 / 50 km, nearest first in each day, distance on each card. Games at a venue without a map pin cannot be placed: a line says how many are hidden. The choice is remembered (Near me comes back only if location is already allowed).
+- The list now reads up to 200 open games (was 50) so a city has its games. Location helpers moved to src/lib/location.ts (shared with Turfs).
+- Checked: tsc, lint, iOS and web bundles, web test with stand-in games and a set location.

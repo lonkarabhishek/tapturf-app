@@ -1,4 +1,3 @@
-import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
 import { fetchNearTurfs, remember, type NearAnswer } from '@/lib/turfs';
 import { CITIES, type City } from '@/shared/cities';
@@ -18,20 +18,6 @@ import { CITIES, type City } from '@/shared/cities';
 const CITY_KEY = 'tapturf_near_city_v1';
 
 type Source = { kind: 'gps'; lat: number; lng: number } | { kind: 'city'; city: City };
-
-/** Where the phone is, or null when it cannot say. Asks for permission only when `ask` is set (after a tap). */
-async function whereAmI(ask: boolean): Promise<{ lat: number; lng: number } | 'denied' | null> {
-  let perm = await Location.getForegroundPermissionsAsync();
-  if (!perm.granted && ask && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
-  if (!perm.granted) return ask ? 'denied' : null;
-  try {
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    return { lat: pos.coords.latitude, lng: pos.coords.longitude };
-  } catch {
-    const last = await Location.getLastKnownPositionAsync();
-    return last ? { lat: last.coords.latitude, lng: last.coords.longitude } : null;
-  }
-}
 
 export default function TurfsScreen() {
   const theme = useTheme();

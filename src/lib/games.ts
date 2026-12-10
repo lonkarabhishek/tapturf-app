@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { CITIES } from '@/shared/cities';
 
 /**
  * Open games, read straight from Supabase with the anon key, as the
@@ -23,7 +24,7 @@ export type GameRow = {
   venue_name: string | null;
   venue_area: string | null;
   venue_city: string | null;
-  turf?: { name: string; area: string | null; city: string | null } | null;
+  turf?: { name: string; area: string | null; city: string | null; lat?: number | null; lng?: number | null } | null;
 };
 
 const COLUMNS =
@@ -43,14 +44,15 @@ export async function fetchOpenGames(): Promise<{ data: GameRow[]; error: string
     .gte('date', todayIST())
     .order('date', { ascending: true })
     .order('start_time', { ascending: true })
-    .limit(50);
+    .limit(200);
   if (error || !data) return { data: [], error: error?.message ?? 'Could not load games.' };
 
   const rows = data as unknown as GameRow[];
   const turfIds = [...new Set(rows.map((g) => g.turf_id).filter((x): x is string => !!x))];
   if (turfIds.length) {
-    const { data: turfs } = await db.from('turfs').select('id, name, area, city').in('id', turfIds);
-    const byId = new Map((turfs ?? []).map((t: { id: string; name: string; area: string | null; city: string | null }) => [t.id, t]));
+    // The turf's place too: the city filter and the distance from the phone.
+    const { data: turfs } = await db.from('turfs').select('id, name, area, city, lat, lng').in('id', turfIds);
+    const byId = new Map((turfs ?? []).map((t: { id: string; name: string; area: string | null; city: string | null; lat: number | null; lng: number | null }) => [t.id, t]));
     for (const g of rows) if (g.turf_id && byId.has(g.turf_id)) g.turf = byId.get(g.turf_id)!;
   }
   return { data: rows, error: null };
@@ -155,4 +157,29 @@ export async function fetchPastGames(): Promise<{ data: GameRow[]; error: string
     for (const g of rows) if (g.turf_id && byId.has(g.turf_id)) g.turf = byId.get(g.turf_id)!;
   }
   return { data: rows, error: null };
+}
+
+// ── Where a game is ─────────────────────────────────────────────────────
+
+
+const CITY_ALIASES: Record<string, string> = { bengaluru: 'bangalore', gurugram: 'gurgaon', aurangabad: 'sambhajinagar', newdelhi: 'delhi', trivandrum: 'thiruvananthapuram', cochin: 'kochi', calicut: 'kozhikode', vizag: 'visakhapatnam', trichy: 'tiruchirappalli', bombay: 'mumbai', madras: 'chennai', calcutta: 'kolkata', baroda: 'vadodara' };
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+const CITY_BY_KEY = new Map(CITIES.flatMap((c) => [[c.id, c] as const, [squash(c.label), c] as const]));
+
+/** The game's city (its turf's, else the venue typed in), matched to TapTurf's city list where it can be. */
+export function gameCity(g: GameRow): { id: string; label: string } | null {
+  const raw = (g.turf?.city ?? g.venue_city ?? '').trim();
+  if (!raw) return null;
+  const key = squash(raw);
+  const known = CITY_BY_KEY.get(CITY_ALIASES[key] ?? key);
+  if (known) return { id: known.id, label: known.label };
+  const label = raw.replace(/_/g, ' ').replace(/\s+/g, ' ');
+  return key ? { id: key, label: label[0].toUpperCase() + label.slice(1) } : null;
+}
+
+/** Where the game's turf is on the map, when it is a TapTurf turf with a pin. */
+export function gamePoint(g: GameRow): { lat: number; lng: number } | null {
+  const lat = Number(g.turf?.lat);
+  const lng = Number(g.turf?.lng);
+  return g.turf?.lat != null && g.turf?.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : null;
 }
