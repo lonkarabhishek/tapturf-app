@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { TextField } from '@/components/inputs';
+import { MyTurfs } from '@/components/my-turfs';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -121,6 +122,7 @@ export default function TurfsScreen() {
 
   return (
     <Screen title="Turfs" subtitle="Turfs near you, with a Call button." refreshing={refreshing} onRefresh={source && !choosing ? refresh : undefined}>
+      {!choosing ? <MyTurfs /> : null}
       {starting ? <Loading /> : null}
       {!starting && (!source || choosing) ? chooser : null}
       {source && !choosing ? (

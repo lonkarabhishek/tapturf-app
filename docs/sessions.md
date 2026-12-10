@@ -224,3 +224,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Opened from a "Host a game" button on Games and "Host a game here" on each turf page (turf filled in).
 - Not in the app yet: repeating games, adding already-confirmed friends, the host's WhatsApp number.
 - Checked: tsc, lint, iOS and web bundles; web test with stand-ins captured the exact body and Bearer header; nothing real was written.
+
+### Favourite and recently viewed turfs
+- A heart in each turf page's header saves it; the Turfs tab shows "Your favourites" and "Recently viewed" (last 12, with Clear) as photo tiles. Kept on this phone only, like the website's (lib/myTurfs/store.ts): no account, nothing sent. src/lib/myTurfs.ts, src/components/my-turfs.tsx.
+- Checked: tsc, lint, iOS and web bundles, web test with a stand-in turf.

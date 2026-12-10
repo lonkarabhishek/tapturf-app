@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { call, cityLabel, directions, fetchTurf, km, rememberedTurf, rupees, whatsapp, type TurfDetail } from '@/lib/turfs';
+import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 
 const PHOTO_H = 230;
 
@@ -93,6 +95,14 @@ export default function TurfScreen() {
   const images = turf?.images ?? card?.images ?? [];
   const hours = hoursLines(turf?.opening_hours ?? null);
   const away = km(card?.distanceKm);
+  const mine = useMyTurfs();
+  const fav = !!mine?.favs.some((f) => f.id === id);
+  // What a saved tile shows, kept on this phone (lib/myTurfs.ts).
+  const tile = turf ? { id, name: turf.name, place: [turf.area, cityLabel(turf.city)].filter(Boolean).join(', '), photo: turf.images?.[0] ?? null } : null;
+  const tileKey = tile ? JSON.stringify(tile) : '';
+  useEffect(() => {
+    if (tileKey) void noteViewed(JSON.parse(tileKey));
+  }, [tileKey]);
 
   const action = (label: string, onPress: () => void, primary: boolean) => (
     <Pressable
@@ -105,7 +115,25 @@ export default function TurfScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
-      <Stack.Screen options={{ title: name }} />
+      <Stack.Screen
+        options={{
+          title: name,
+          headerRight: tile
+            ? () => (
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync().catch(() => {});
+                    void toggleFav(tile);
+                  }}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={fav ? `${name} is in your favourites. Tap to take it out` : `Add ${name} to your favourites`}>
+                  <Text style={styles.heart}>{fav ? '❤️' : '🤍'}</Text>
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
         {images.length ? (
           <View>
@@ -214,6 +242,7 @@ export default function TurfScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  heart: { fontSize: 22, paddingHorizontal: 4 },
   scroll: { paddingBottom: Spacing.six },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   head: { gap: 2 },
