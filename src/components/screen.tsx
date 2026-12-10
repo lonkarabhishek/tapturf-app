@@ -1,8 +1,9 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useContext, useState, type ReactNode } from 'react';
+import { Animated, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,12 +24,51 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh }: Pro
   // A tab's page has no header: it clears the status bar itself.
   const header = useContext(HeaderHeightContext) ?? 0;
   const pushed = header > 0;
+  // Pull to refresh shows a tennis ball. iOS: the system spinner is hidden and the ball is drawn in its place,
+  // growing as the page is pulled and bouncing while it refreshes. Android cannot hide its spinner, so it is
+  // painted as a ball: a felt-yellow circle with a white seam going round.
+  const ownBall = Platform.OS === 'ios' && !!onRefresh;
+  const [scrollY] = useState(() => new Animated.Value(0));
+  // How far past the top the page is pulled (at rest a pushed page sits at minus the header's height).
+  const pull = Animated.multiply(Animated.add(scrollY, header), -1);
+  const onScroll = ownBall ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined;
   return (
     <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: theme.background }]}>
-      <ScrollView
+      {ownBall ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.pullBall,
+            { top: header },
+            refreshing
+              ? null
+              : {
+                  opacity: pull.interpolate({ inputRange: [8, 50], outputRange: [0, 1], extrapolate: 'clamp' }),
+                  transform: [
+                    { translateY: pull.interpolate({ inputRange: [0, 120], outputRange: [-10, 30], extrapolate: 'clamp' }) },
+                    { scale: pull.interpolate({ inputRange: [8, 70], outputRange: [0.4, 1], extrapolate: 'clamp' }) },
+                  ],
+                },
+          ]}>
+          <TennisBall size={26} bounce={!!refreshing} />
+        </Animated.View>
+      ) : null}
+      <Animated.ScrollView
         contentInsetAdjustmentBehavior={pushed ? 'automatic' : 'never'}
         contentContainerStyle={styles.content}
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.primary} /> : undefined}>
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={!!refreshing}
+              onRefresh={onRefresh}
+              tintColor={ownBall ? 'transparent' : theme.primary}
+              colors={['#FFFFFF']}
+              progressBackgroundColor="#C9E52F"
+            />
+          ) : undefined
+        }>
         <View style={styles.inner}>
           {title ? <ThemedText style={styles.title}>{title}</ThemedText> : null}
           {subtitle ? (
@@ -38,13 +78,14 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh }: Pro
           ) : null}
           {children}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  pullBall: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingTop: 6, zIndex: 1 },
   content: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.six * 2 },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.three },
   title: { fontSize: 32, lineHeight: 40, fontWeight: 700 },

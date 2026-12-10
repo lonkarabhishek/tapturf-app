@@ -194,3 +194,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The auction page no longer has "Register as a player". Players register only through the link the organiser shares (Run auction > Share registration link). Opening that link from the Auctions page still works.
 - A live score page shows "Delete live score" (with a confirm) on the phone that started it. TapTurf only lets the phone holding the link's secret stop it, so the app now keeps the secret of every live link this phone starts (src/lib/liveSend.ts ownedSecret, deleteLive). Links started before this update can be deleted only if they are the one a scorer tool still has open.
 - Checked: tsc, lint, web and iOS bundles; web test: the button shows for the owner phone only. On web the confirm box cannot be pressed, so the delete call itself was not run in a test.
+
+### Tennis ball pull to refresh
+- iPhone: the system pull-to-refresh spinner is hidden (transparent tint) and a tennis ball is drawn in its place (src/components/screen.tsx): it fades in and grows as the page is pulled, and bounces while refreshing.
+- Android cannot hide its spinner, so it is coloured as a ball: a yellow circle with a white arc going round.
+- Checked: tsc, lint, iOS, Android and web bundles. Pull to refresh does not exist on web, so the look was not seen here; it needs checking on the phones.
