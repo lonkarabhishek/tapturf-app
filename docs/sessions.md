@@ -233,3 +233,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Each turf page lists its open games still to come ("Games here", up to 5, spots left) above "Host a game here". Sport tags are capitalised.
 - Home's empty "Next 2 days" offers "Host one ›" next to "Find a game ›".
 - Checked: tsc, lint, iOS and web bundles, web test with a stand-in turf and game.
+
+### Host tools on your own game
+- The host's panel on a game page now has "Post an update" (1 to 300 characters; POST /api/games/<id>/updates, players and waiting requests are told, the page refreshes) and "Call off this game" (confirm, POST /api/games/<id>/cancel). A called-off game says so.
+- Not in the app yet: editing a game, deleting one, taking an update back.
+- Checked: tsc, lint, iOS and web bundles; web test with stand-ins recorded exactly the update text and the cancel call.

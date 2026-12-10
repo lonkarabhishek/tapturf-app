@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { askToJoin, readJoin, type JoinState } from '@/lib/join';
+import { callOff, postUpdate, UPDATE_CHARS } from '@/lib/host';
 import { withdrawRequest } from '@/lib/me';
 
 function confirm(title: string, body: string, yes: string): Promise<boolean> {
@@ -73,19 +74,7 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
 
   if (!state) return null;
 
-  if (state.kind === 'host') {
-    return (
-      <Card>
-        <ThemedText type="smallBold">You are hosting this game</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Players who ask to join show up in Me, under Requests.
-        </ThemedText>
-        <View style={styles.row}>
-          <Button label="Open requests" variant="secondary" onPress={() => router.push('/me')} />
-        </View>
-      </Card>
-    );
-  }
+  if (state.kind === 'host') return <HostPanel gameId={gameId} onChange={onChange} />;
 
   if (state.kind === 'login' || state.kind === 'error') {
     return (
@@ -176,3 +165,64 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginTop: Spacing.two },
 });
+
+/** The host's own tools: requests, post an update to the players, call the game off. */
+function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void }) {
+  const theme = useTheme();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState<'update' | 'cancel' | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+
+  const send = async () => {
+    setBusy('update');
+    setSaid(null);
+    const r = await postUpdate(gameId, text);
+    setBusy(null);
+    if (r.ok) {
+      setText('');
+      setSaid(r.notified ? `Posted. ${r.notified} ${r.notified === 1 ? 'player was' : 'players were'} told.` : 'Posted.');
+      onChange?.();
+    } else setSaid(r.error);
+  };
+
+  const cancel = async () => {
+    if (!(await confirm('Call off this game?', 'Everyone in it and everyone waiting is told. This cannot be undone.', 'Call off'))) return;
+    setBusy('cancel');
+    const r = await callOff(gameId);
+    setBusy(null);
+    if (r.ok) onChange?.();
+    else setSaid(r.error);
+  };
+
+  return (
+    <Card>
+      <ThemedText type="smallBold">You are hosting this game</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Players who ask to join show up in Me, under Requests.
+      </ThemedText>
+      <View style={styles.row}>
+        <Button label="Open requests" variant="secondary" onPress={() => router.push('/me')} />
+      </View>
+      <TextField
+        label="Post an update"
+        value={text}
+        onChangeText={setText}
+        placeholder="Bring a white tee. We start 10 minutes late."
+        maxLength={UPDATE_CHARS}
+        multiline
+        hint={`Your players and anyone waiting are told. ${text.length}/${UPDATE_CHARS}`}
+      />
+      <View style={styles.row}>
+        <Button label="Post update" onPress={() => void send()} loading={busy === 'update'} disabled={!text.trim() || busy !== null} />
+      </View>
+      {said ? (
+        <ThemedText type="small" style={{ color: theme.primary }}>
+          {said}
+        </ThemedText>
+      ) : null}
+      <View style={styles.row}>
+        <Button label="Call off this game" variant="danger" onPress={() => void cancel()} loading={busy === 'cancel'} disabled={busy !== null} />
+      </View>
+    </Card>
+  );
+}

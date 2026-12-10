@@ -169,7 +169,10 @@ export default function GameScreen() {
           ) : null}
 
           {closed ? (
-            <Notice title="Joining is closed" body="This game is no longer taking players." />
+            <Notice
+              title={game?.status === 'cancelled' ? 'This game was called off' : 'Joining is closed'}
+              body={game?.status === 'cancelled' ? 'The host called it off. Everyone in it was told.' : 'This game is no longer taking players.'}
+            />
           ) : (
             <JoinPanel gameId={id} full={left === 0} link={link} onChange={() => void refresh()} />
           )}

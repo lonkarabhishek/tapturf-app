@@ -108,3 +108,32 @@ export function addMinutes(t: string, mins: number): string {
   const total = Math.min(23 * 60 + 59, h * 60 + m + mins);
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
+
+// ── The host's own game ─────────────────────────────────────────────────
+
+export const UPDATE_CHARS = 300;
+
+const REFUSAL_WORDS: Record<string, string> = {
+  not_host: 'Only the host can do this.',
+  gone: 'This game is not on TapTurf any more.',
+  closed: 'This game is over or called off already.',
+  updates_off: 'TapTurf does not take updates yet.',
+  updates_full: 'This game has 20 updates, the most it can have.',
+};
+
+const why = (r: { status: number; error: string; reason?: string }) =>
+  r.status === 401 ? 'Sign in again first.' : (r.reason && REFUSAL_WORDS[r.reason]) || REFUSAL_WORDS[r.error] || (r.error.length > 12 ? r.error : 'TapTurf could not do that. Try again.');
+
+/** Post an update to the game (its players and waiting requests are told). */
+export async function postUpdate(gameId: string, text: string): Promise<{ ok: true; notified: number } | { ok: false; error: string }> {
+  const t = text.trim();
+  if (!t || t.length > UPDATE_CHARS) return { ok: false, error: `An update is 1 to ${UPDATE_CHARS} characters.` };
+  const r = await api<{ notified?: number }>(`/api/games/${encodeURIComponent(gameId)}/updates`, { method: 'POST', body: JSON.stringify({ text: t }), auth: true });
+  return r.ok ? { ok: true, notified: typeof r.body?.notified === 'number' ? r.body.notified : 0 } : { ok: false, error: why(r) };
+}
+
+/** Call the game off (its players are told). */
+export async function callOff(gameId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await api(`/api/games/${encodeURIComponent(gameId)}/cancel`, { method: 'POST', body: '{}', auth: true });
+  return r.ok ? { ok: true } : { ok: false, error: why(r) };
+}
