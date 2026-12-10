@@ -101,3 +101,23 @@ export async function fetchGame(id: string): Promise<{ game: GameDetail | null; 
   }
   return { game, players, error: null };
 }
+
+/**
+ * The host's own title, or null when it only repeats the sport: a game
+ * made without a title is saved as "Cricket Game", which a card that
+ * already names the sport would say twice.
+ */
+export function ownTitle(title: string | null, sport: string | null): string | null {
+  const t = (title ?? '').trim();
+  if (!t) return null;
+  const words = (s: string) => s.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const sp = words(sport ?? '');
+  const plain = words(t).replace(/\s+(game|match)$/, '');
+  return plain === sp || plain === 'game' ? null : t;
+}
+
+/** "Advanced", "All levels" (the website saves "all" for any level). */
+export function skillWords(skill: string | null): string {
+  if (!skill) return '';
+  return skill.toLowerCase() === 'all' ? 'All levels' : skill[0].toUpperCase() + skill.slice(1);
+}

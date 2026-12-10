@@ -8,7 +8,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchOpenGames, todayIST, type GameRow } from '@/lib/games';
+import { fetchOpenGames, ownTitle, skillWords, todayIST, type GameRow } from '@/lib/games';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 
 const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -50,8 +50,10 @@ function GameCard({ g }: { g: GameRow }) {
   const time = clock(g.start_time);
   const end = clock(g.end_time);
   const sport = (g.sport ?? '').toLowerCase();
+  const title = ownTitle(g.title, g.sport);
+  const sportLine = `${SPORT_ICON[sport] ?? '🎯'} ${cap(g.sport) || 'Game'}`;
   return (
-    <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${g.title || `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
+    <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${title ?? `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
       <View style={styles.cardRow}>
         <View style={[styles.timeBox, { backgroundColor: theme.backgroundSelected }]}>
           <ThemedText style={styles.timeText}>{time ?? 'Any'}</ThemedText>
@@ -62,12 +64,25 @@ function GameCard({ g }: { g: GameRow }) {
           ) : null}
         </View>
         <View style={styles.body}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {[`${SPORT_ICON[sport] ?? '🎯'} ${cap(g.sport) || 'Game'}`, cap(g.skill_level)].filter(Boolean).join(' · ')}
-          </ThemedText>
-          <ThemedText type="smallBold" numberOfLines={2}>
-            {g.title || `${cap(g.sport)} game`}
-          </ThemedText>
+          {title ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                {[sportLine, skillWords(g.skill_level)].filter(Boolean).join(' · ')}
+              </ThemedText>
+              <ThemedText type="smallBold" numberOfLines={2}>
+                {title}
+              </ThemedText>
+            </>
+          ) : (
+            <ThemedText type="smallBold" numberOfLines={2}>
+              {sportLine}
+              {g.skill_level ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {`  ·  ${skillWords(g.skill_level)}`}
+                </ThemedText>
+              ) : null}
+            </ThemedText>
+          )}
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
             📍 {[venue, area].filter(Boolean).join(', ')}
           </ThemedText>

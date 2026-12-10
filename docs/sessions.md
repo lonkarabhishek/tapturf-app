@@ -120,3 +120,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Reads the same routes the website uses: /api/account/me, /api/me/played, /api/me/home, /api/game-requests, /api/notifications, and the games and game_participants tables with the anon key. The profile's phone and email are never shown.
 - Tested in a browser against stand-in servers only: all tabs render, Accept, Take back and Mark all read send the right calls. Not tested with a real account: Google sign-in still does not return to the app until the Supabase redirect URLs are added.
 - Not in the app yet: editing the profile, the passport, turf booking requests.
+
+### Games list: no repeated names
+
+- A game saved without its own title is stored as "Cricket Game", so cards said the sport twice. The card now shows the host's title only when it says more than the sport (`ownTitle` in `src/lib/games.ts`); otherwise the sport is the headline, with the level beside it. "all" now reads "All levels".
