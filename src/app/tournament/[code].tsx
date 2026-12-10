@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
+import { tournamentSecret } from '@/lib/tournamentHost';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
 import { formatLabel, qualifyWord, resolve, type Resolved } from '@/shared/tournament/standings';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
@@ -69,7 +70,17 @@ function TableLine({ cells, bold, dim }: { cells: string[]; bold?: boolean; dim?
 
 export default function TournamentScreen() {
   const theme = useTheme();
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, new: fresh } = useLocalSearchParams<{ code: string; new?: string }>();
+  const [host, setHost] = useState<'host' | 'manager' | 'scorer' | null>(null);
+
+  useEffect(() => {
+    if (!validTournamentCode(code)) return;
+    let on = true;
+    void tournamentSecret(code).then((e) => on && setHost(e ? (e.role ?? 'host') : null));
+    return () => {
+      on = false;
+    };
+  }, [code]);
   const [data, setData] = useState<TournamentGetResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -147,6 +158,20 @@ export default function TournamentScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen options={{ title: 'Tournament' }} />
+      {fresh === '1' ? (
+        <Card>
+          <ThemedText type="smallBold">🎉 Your tournament is live</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Share the link so teams can follow the table and the fixtures. It is kept with your account and on this phone.
+          </ThemedText>
+          <Button label="Share the link" onPress={() => Share.share({ message: `${t.name} on TapTurf: ${url}` }).catch(() => {})} />
+        </Card>
+      ) : null}
+      {host && fresh !== '1' ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {host === 'host' ? 'You organise this tournament.' : `You help run this tournament (${host}).`} Entering results and editing fixtures from the app is coming next; until then, use tapturf.in.
+        </ThemedText>
+      ) : null}
       <Card style={styles.center}>
         <ThemedText type="subtitle" style={styles.centerText}>
           {t.name}

@@ -32,6 +32,7 @@ const TOOLS: Tool[] = [
   { title: 'Umpire counter', body: 'Balls, overs, wickets', icon: '🔢', href: '/tools/umpire-counter' },
   { title: 'Team generator', body: 'Fair teams in a tap', icon: '👥', href: '/tools/team-generator' },
   { title: 'Expense splitter', body: 'Who pays whom', icon: '💸', href: '/tools/expense-splitter' },
+  { title: 'Host a tournament', body: 'League, playoffs or a series, live', icon: '🏆', href: '/tournament/new' },
   { title: 'Auctions', body: 'Follow, bid or run one', icon: '🔨', href: '/auctions' },
   { title: 'Scorecard maker', body: 'A result card to share', icon: '🖼️', href: '/tools/scorecard-maker' },
   { title: 'NRR calculator', body: 'Net run rate', icon: '📈', href: '/tools/nrr-calculator' },

@@ -1,8 +1,7 @@
 // Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/tournament/types.ts at 9f93c54. Keep in step with it.
 import type { Innings, PointsConfig, ResultChoice } from "../cricket/nrr";
 import type { Awards } from "./awards";
-/** The activity log is not shown in the app yet (website lib/tournament/activity.ts). */
-type ActivityWire = unknown;
+import type { ActivityWire } from "./activity";
 
 /**
  * Live tournaments (/tournament/<code>): the contract shared by the

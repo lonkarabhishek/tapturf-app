@@ -31,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="live/index" options={{ title: 'Live' }} />
         <Stack.Screen name="live/[code]" options={{ title: 'Live score' }} />
         <Stack.Screen name="tournament/[code]" options={{ title: 'Tournament' }} />
+        <Stack.Screen name="tournament/new" options={{ title: 'Host a tournament' }} />
         <Stack.Screen name="tools/scorecard-maker" options={{ title: 'Scorecard maker' }} />
         <Stack.Screen name="auctions" options={{ title: 'Auctions' }} />
         <Stack.Screen name="auction/new" options={{ title: 'New auction' }} />
