@@ -184,3 +184,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 
 - On iOS the stack header is see-through and pages ran under it, so their first lines were hidden (seen on Auctions). `src/components/screen.tsx` now tells a pushed page (one with a header, from HeaderHeightContext) to take the header's height as its scroll inset (`contentInsetAdjustmentBehavior="automatic"`) and drops its own status-bar padding; tab pages keep clearing the status bar themselves. The turf page's scroll view gets the same inset.
 - Cannot be seen in the browser check (the web header is solid); check on the iPhone.
+
+### Tennis ball loader and tappable Home numbers
+- The loading circle is now a bouncing, spinning tennis ball (src/components/tennis-ball.tsx), on loading screens and inside busy buttons. The pull-to-refresh spinner is the phone's own and stays.
+- The Games, Turfers and Medals tiles on Home open a new page (src/app/passport.tsx, reading GET /api/me/passport): Games (numbers, sports, turfs played at, cities), Turfers (people played with; tap one with a public profile to open it; WhatsApp numbers are never read), Medals (earned with dates, and still to earn with progress bars).
+- Checked: tsc, lint, web and iOS bundles, web test with stand-in data (no real reads or writes).

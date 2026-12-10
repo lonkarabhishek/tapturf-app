@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { TennisBall } from '@/components/tennis-ball';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -27,7 +28,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
         (pressed || disabled) && { opacity: 0.6 },
       ]}>
       {loading ? (
-        <ActivityIndicator color={primary ? Brand.onPrimary : theme.primary} />
+        <TennisBall size={20} bounce={false} />
       ) : (
         <Text style={[styles.label, { color: primary ? Brand.onPrimary : theme.text }]}>{label}</Text>
       )}

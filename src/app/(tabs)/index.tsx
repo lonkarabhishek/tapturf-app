@@ -174,11 +174,12 @@ function StatTile({ n, label, icon, onPress }: { n: number | string; label: stri
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${n} ${label}`}
       style={({ pressed }) => [styles.statTile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
       <ThemedText style={styles.statIcon}>{icon}</ThemedText>
       <ThemedText style={styles.statNum}>{String(n)}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-        {label}
+        {onPress ? `${label} ›` : label}
       </ThemedText>
     </Pressable>
   );
@@ -404,9 +405,9 @@ export default function HomeScreen() {
           <SectionHead title="Your form" right="Me ›" onRight={() => router.push('/me')} />
           <StreakCard played={d.played} />
           <View style={styles.statsRow}>
-            <StatTile icon="⚽" n={d.played.games} label={d.played.games === 1 ? 'Game' : 'Games'} />
-            <StatTile icon="🤝" n={d.played.people} label="Turfers" />
-            <StatTile icon="🏅" n={d.played.medals.length} label="Medals" onPress={() => router.push('/me')} />
+            <StatTile icon="⚽" n={d.played.games} label={d.played.games === 1 ? 'Game' : 'Games'} onPress={() => router.push({ pathname: '/passport', params: { tab: 'games' } })} />
+            <StatTile icon="🤝" n={d.played.people} label="Turfers" onPress={() => router.push({ pathname: '/passport', params: { tab: 'turfers' } })} />
+            <StatTile icon="🏅" n={d.played.medals.length} label="Medals" onPress={() => router.push({ pathname: '/passport', params: { tab: 'medals' } })} />
           </View>
         </View>
       ) : null}

@@ -1,16 +1,15 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 
 export function Loading() {
-  const theme = useTheme();
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={theme.primary} />
+      <TennisBall size={30} />
     </View>
   );
 }
