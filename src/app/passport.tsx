@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -220,7 +219,13 @@ function TurfersTab({ people }: { people: Person[] }) {
 function PersonRow({ p }: { p: Person }) {
   const theme = useTheme();
   const line = [`${times(p.together)} together`, p.last ? `last ${shortDay(p.last)}` : ''].filter(Boolean).join(' · ');
-  const open = p.username ? () => void WebBrowser.openBrowserAsync(`https://www.tapturf.in/u/${encodeURIComponent(p.username ?? '')}`) : undefined;
+  const open = p.username
+    ? () =>
+        router.push({
+          pathname: '/u/[username]',
+          params: { username: p.username ?? '', together: String(p.together), ...(p.last ? { last: p.last } : {}), ...(p.medal ? { medal: p.medal } : {}) },
+        })
+    : undefined;
   return (
     <Card onPress={open} accessibilityLabel={`${p.name}, ${line}${open ? ', open profile' : ''}`} style={styles.row}>
       <View>

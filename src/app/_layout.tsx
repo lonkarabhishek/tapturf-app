@@ -39,6 +39,7 @@ export default function RootLayout() {
         <Stack.Screen name="auction/[code]/register" options={{ title: 'Register' }} />
         <Stack.Screen name="auction/[code]/manage" options={{ title: 'Run auction' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
+        <Stack.Screen name="u/[username]" options={{ title: 'Profile' }} />
         <Stack.Screen name="passport" options={{ title: 'Your games' }} />
       </Stack>
     </ThemeProvider>

@@ -1,5 +1,5 @@
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -127,7 +127,10 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
 
           {tag ? (
             <Pressable
-              onPress={() => void WebBrowser.openBrowserAsync(`https://www.tapturf.in/u/${encodeURIComponent(tag.u)}`)}
+              onPress={() => {
+                onClose();
+                router.push({ pathname: '/u/[username]', params: { username: tag.u, ...(tag.medal ? { medal: tag.medal, medals: String(tag.medals) } : {}) } });
+              }}
               accessibilityRole="link"
               style={({ pressed }) => [styles.profile, { borderColor: theme.border, backgroundColor: theme.backgroundElement }, pressed && { opacity: 0.8 }]}>
               {medal ? (

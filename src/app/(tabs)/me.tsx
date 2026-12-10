@@ -301,7 +301,17 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
           </View>
         ) : null}
       </View>
-      {profile.username ? <ThemedText style={styles.handle}>{`@${profile.username}`}</ThemedText> : null}
+      {profile.username ? (
+        <Pressable
+          onPress={() =>
+            router.push({ pathname: '/u/[username]', params: { username: profile.username ?? '', ...(played?.medals[0] ? { medal: played.medals[0], medals: String(played.medals.length) } : {}) } })
+          }
+          accessibilityRole="link"
+          accessibilityLabel={`@${profile.username}, view your public profile`}
+          hitSlop={8}>
+          <ThemedText style={styles.handle}>{`@${profile.username}  ·  View profile ›`}</ThemedText>
+        </Pressable>
+      ) : null}
       {streak >= 2 ? (
         <View style={styles.streak}>
           <ThemedText style={styles.streakText}>{`🔥  ${streak}-week streak`}</ThemedText>

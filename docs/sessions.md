@@ -199,3 +199,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - iPhone: the system pull-to-refresh spinner is hidden (transparent tint) and a tennis ball is drawn in its place (src/components/screen.tsx): it fades in and grows as the page is pulled, and bounces while refreshing.
 - Android cannot hide its spinner, so it is coloured as a ball: a yellow circle with a white arc going round.
 - Checked: tsc, lint, iOS, Android and web bundles. Pull to refresh does not exist on web, so the look was not seen here; it needs checking on the phones.
+
+### Profiles in the app
+- New page src/app/u/[username].tsx: a player's public profile (photo, name, verified tick, @username, joined month) read from the profile_get database function with the public key, as the website does. Dressed in their top medal's colours when known, with "You played N games together" from the Turfers list. "Full profile on TapTurf" opens the website for numbers, every medal and cricket stats (those are worked out on the website's server, not readable from the app without changing the website). Share profile.
+- Opened from: Turfers list, auction player cards, and your own @username on the Me tab.
+- Checked: tsc, lint, iOS and web bundles, web test with stand-ins (profile found, profile missing).
