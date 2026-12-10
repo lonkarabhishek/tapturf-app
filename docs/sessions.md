@@ -238,3 +238,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The host's panel on a game page now has "Post an update" (1 to 300 characters; POST /api/games/<id>/updates, players and waiting requests are told, the page refreshes) and "Call off this game" (confirm, POST /api/games/<id>/cancel). A called-off game says so.
 - Not in the app yet: editing a game, deleting one, taking an update back.
 - Checked: tsc, lint, iOS and web bundles; web test with stand-ins recorded exactly the update text and the cancel call.
+
+### Auction room restyled like the website
+- The auction page now has the website's arena look (src/components/auction-arena.tsx, from app/globals.css .auction-arena and components/auction/ui.tsx): deep navy with a gold glow, glassy panels, a Live pill, big stat tiles, gold pill tabs.
+- The player on the block: photo with a glow in the leading team's colour, uppercase lot label, gold glowing bid that pops on each new bid, a countdown ring (react-native-svg, added with expo install; orange under 10 s, red and pulsing in the last 5), a "Leading" bar tinted in the team's colour with its round mark, "Next bid from". When the hammer falls, a SOLD stamp in gold on the team's colour (or UNSOLD) for 5.5 seconds, as the website's useMoment.
+- Teams: round marks (logo or letters), LEADING pill, a purse-used bar in the team colour, players and what each can still bid. Latest: coloured dots, team names in their colours, gold sale amounts. Players and squads lists in the same style.
+- The bid and run-auction pages use the same stage, teams and feed panels.
+- Checked: tsc, lint, iOS, Android and web bundles; web screenshots with a stand-in auction (bid leading, no bid yet, SOLD moment, squads).

@@ -1,15 +1,13 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { PlayerCard, useAuctionTags } from '@/components/player-card';
 import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
+import { ArenaTabs, AU, Label, LivePill, Panel } from '@/components/auction-arena';
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { Segmented } from '@/components/inputs';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
-import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { deskSecret, ownerToken } from '@/lib/auctionStore';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
@@ -76,6 +74,7 @@ export default function AuctionWatchScreen() {
 
   return (
     <Screen
+      arena
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
@@ -84,20 +83,28 @@ export default function AuctionWatchScreen() {
       }}>
       <Stack.Screen options={{ title: 'Auction' }} />
       <View style={styles.head}>
-        <ThemedText type="subtitle">{a.name}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {a.teams.length} teams · {t.players} players · {t.sold + t.pre} in squads{when ? ` · ${when}` : ''}
-          {a.tournament ? ` · ${a.tournament.name}` : ''}
-        </ThemedText>
-        {offline ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            Offline: showing the last score seen.
-          </ThemedText>
+        <View style={styles.headRow}>
+          <LivePill
+            word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
+            color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.live) : AU.gold}
+          />
+          <SoundButton on={sound.on} toggle={sound.toggle} />
+        </View>
+        <Text style={styles.title}>{a.name}</Text>
+        <View style={styles.statsRow}>
+          <Stat n={a.teams.length} label="Teams" />
+          <Stat n={t.players} label="Players" />
+          <Stat n={t.sold + t.pre} label="In squads" gold />
+        </View>
+        {when || a.tournament ? (
+          <Text style={styles.meta}>
+            {[when, a.tournament?.name].filter(Boolean).join(' · ')}
+          </Text>
         ) : null}
+        {offline ? <Text style={styles.meta}>Offline: showing the last update seen.</Text> : null}
       </View>
 
-      <Segmented options={TABS} value={tab} onChange={setTab} />
-      <SoundButton on={sound.on} toggle={sound.toggle} />
+      <ArenaTabs options={TABS} value={tab} onChange={setTab} />
 
       {tab === 'now' ? (
         <>
@@ -109,7 +116,7 @@ export default function AuctionWatchScreen() {
 
       {tab === 'players' ? (
         <>
-          <Segmented
+          <ArenaTabs
             options={[
               { value: 'upcoming', label: `Upcoming ${t.upcoming}` },
               { value: 'sold', label: `Sold ${t.sold + t.pre}` },
@@ -118,7 +125,11 @@ export default function AuctionWatchScreen() {
             value={list}
             onChange={setList}
           />
-          <Card>{shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <ThemedText type="small">No players here yet.</ThemedText>}</Card>
+          <Panel>
+            <View style={styles.listPad}>
+              {shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players here yet.</Text>}
+            </View>
+          </Panel>
         </>
       ) : null}
 
@@ -127,12 +138,22 @@ export default function AuctionWatchScreen() {
             const squad = squadOf(a, team.id);
             const spent = squad.reduce((s, p) => s + (p.price ?? 0), 0);
             return (
-              <Card key={team.id}>
-                <ThemedText type="smallBold">
-                  {team.name} · {squad.length} players · spent {money(spent, a.settings.unit)}
-                </ThemedText>
-                {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <ThemedText type="small">No players yet.</ThemedText>}
-              </Card>
+              <Panel key={team.id} glow={team.color}>
+                <View style={[styles.squadHead, { backgroundColor: `${team.color}22` }]}>
+                  <View style={[styles.squadStripe, { backgroundColor: team.color }]} />
+                  <View style={styles.flex}>
+                    <Text style={styles.squadName} numberOfLines={1}>
+                      {team.name}
+                    </Text>
+                    <Label>
+                      {squad.length} players · spent {money(spent, a.settings.unit)}
+                    </Label>
+                  </View>
+                </View>
+                <View style={styles.listPad}>
+                  {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}
+                </View>
+              </Panel>
             );
           })
         : null}
@@ -144,15 +165,33 @@ export default function AuctionWatchScreen() {
         ) : null}
         <Button label="Share" variant="secondary" onPress={() => Share.share({ message: `${a.name} on TapTurf: ${auctionUrl(code)}` }).catch(() => {})} />
       </View>
-      <ThemedText type="small" themeColor="textSecondary">
-        {"Team owners: open your team's bid link (the organiser sends it) from the Auctions page to bid from this phone."}
-      </ThemedText>
+      <Text style={styles.meta}>{"Team owners: open your team's bid link (the organiser sends it) from the Auctions page to bid from this phone."}</Text>
       <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
     </Screen>
   );
 }
 
+function Stat({ n, label, gold }: { n: number; label: string; gold?: boolean }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statN, gold ? { color: AU.goldLight } : null]}>{n}</Text>
+      <Label>{label}</Label>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  head: { gap: Spacing.one },
+  head: { gap: Spacing.two },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { color: AU.ink, fontSize: 30, lineHeight: 34, fontWeight: '900', letterSpacing: -0.8 },
+  meta: { color: AU.dim, fontSize: 13, lineHeight: 19 },
+  statsRow: { flexDirection: 'row', gap: Spacing.two },
+  stat: { flex: 1, borderRadius: 14, borderWidth: 1, borderColor: AU.line, backgroundColor: 'rgba(255,255,255,0.05)', paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
+  statN: { color: AU.ink, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  listPad: { padding: 14, gap: 2 },
+  flex: { flex: 1 },
+  squadHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingRight: 14 },
+  squadStripe: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
+  squadName: { color: AU.ink, fontSize: 17, fontWeight: '800' },
   actions: { gap: Spacing.two },
 });

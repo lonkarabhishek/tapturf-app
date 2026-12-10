@@ -3,6 +3,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import { Animated, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArenaBackdrop } from '@/components/auction-arena';
 import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -14,10 +15,12 @@ type Props = {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** The auction room's look: navy with a gold glow, always dark. */
+  arena?: boolean;
 };
 
 /** A tab's page: safe area, a big title, and scrolling content. */
-export function Screen({ title, subtitle, children, refreshing, onRefresh }: Props) {
+export function Screen({ title, subtitle, children, refreshing, onRefresh, arena }: Props) {
   const theme = useTheme();
   // A page pushed on the stack has a header above it. On iOS that header is see-through and the page runs under it,
   // so the scroll view takes the header's height as its inset (automatic); the header already clears the status bar.
@@ -34,7 +37,8 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh }: Pro
   const pull = Animated.multiply(Animated.add(scrollY, header), -1);
   const onScroll = ownBall ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined;
   return (
-    <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: arena ? '#05070f' : theme.background }]}>
+      {arena ? <ArenaBackdrop /> : null}
       {ownBall ? (
         <Animated.View
           pointerEvents="none"
@@ -66,7 +70,7 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh }: Pro
             <RefreshControl
               refreshing={!!refreshing}
               onRefresh={onRefresh}
-              tintColor={ownBall ? 'transparent' : theme.primary}
+              tintColor={ownBall ? 'transparent' : arena ? '#f5c451' : theme.primary}
               colors={['#FFFFFF']}
               progressBackgroundColor="#C9E52F"
             />

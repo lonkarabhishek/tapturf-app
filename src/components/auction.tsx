@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Card } from '@/components/card';
+import { Amount, AU, BigAmount, ClockRing, inkOn, Ink, Label, Panel, TeamMark } from '@/components/auction-arena';
+
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Spacing } from '@/constants/theme';
 import { imageUrl } from '@/lib/auctionApi';
-import { clockLeft, money, teamMoney } from '@/shared/auction/rules';
+import { clockLeft, lotNext, money, soldWords, teamMoney, totals } from '@/shared/auction/rules';
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
 
 /** Shared pieces of the auction screens: the player on the block, the teams' purses, a player line. */
@@ -21,12 +23,11 @@ export function Dot({ color, size = 10 }: { color: string; size?: number }) {
 }
 
 export function Photo({ a, p, size, radius }: { a: Auction; p: Player; size: number; radius?: number }) {
-  const theme = useTheme();
   if (!p.photo) {
     return (
-      <View style={[styles.initials, { width: size, height: size, borderRadius: radius ?? size / 2, backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText style={{ fontSize: size * 0.38, fontWeight: 800 }}>{p.name.slice(0, 1).toUpperCase()}</ThemedText>
-      </View>
+      <LinearGradient colors={['#1e293b', '#0f172a']} style={[styles.initials, { width: size, height: size, borderRadius: radius ?? size / 2 }]}>
+        <Text style={{ fontSize: size * 0.38, fontWeight: '800', color: AU.soft }}>{p.name.slice(0, 1).toUpperCase()}</Text>
+      </LinearGradient>
     );
   }
   return <Image source={{ uri: imageUrl(a.code, 'p', p.id, p.photo) }} style={{ width: size, height: size, borderRadius: radius ?? size / 2 }} contentFit="cover" />;
@@ -43,104 +44,236 @@ export const secs = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** What is happening now: the player on the block with the bid and the clock, the last hammer, or what comes next. */
+/** How long a hammer's moment (SOLD / UNSOLD) holds the stage, as the website's useMoment. */
+const MOMENT_MS = 5_500;
+
+/** What is happening now (website Stage): the player on the block, the hammer's moment, or what the room waits for. */
 export function Block({ a, now }: { a: Auction; now: number }) {
-  const theme = useTheme();
-  const unit = a.settings.unit;
+  const moment = a.last && a.status === 'live' && now - a.last.at >= 0 && now - a.last.at < MOMENT_MS ? a.last : null;
+  if (moment) return <Moment a={a} />;
   const lot = a.lot;
   const p = lot ? playerOf(a, lot.player) : null;
-  if (lot && p) {
-    const lead = teamOf(a, lot.team);
-    const left = clockLeft(lot, a.paused, now);
-    return (
-      <Card style={styles.center}>
-        <ThemedText type="small" themeColor="textSecondary">
-          On the block · Lot {lot.no}
-          {p.set ? ` · ${p.set}` : ''}
-        </ThemedText>
-        <Photo a={a} p={p} size={84} />
-        <ThemedText style={styles.big}>{p.name}</ThemedText>
-        {statLine(p) ? (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-            {statLine(p)}
-          </ThemedText>
-        ) : null}
-        <ThemedText type="small" themeColor="textSecondary">
-          Base {money(p.base, unit)}
-        </ThemedText>
-        <ThemedText style={[styles.bid, { color: lead ? theme.primary : theme.text }]}>{lot.bid != null ? money(lot.bid, unit) : 'No bid yet'}</ThemedText>
-        {lead ? (
-          <View style={styles.row}>
-            <Dot color={lead.color} />
-            <ThemedText type="smallBold">{lead.name}</ThemedText>
-          </View>
-        ) : null}
-        {a.paused ? (
-          <ThemedText type="smallBold" style={{ color: theme.accent }}>
-            Paused
-          </ThemedText>
-        ) : left != null ? (
-          <ThemedText style={[styles.clock, { color: left < 5000 ? theme.accent : theme.text }]}>{secs(left)}</ThemedText>
-        ) : null}
-      </Card>
-    );
-  }
-  const last = a.last;
-  const lp = last ? playerOf(a, last.player) : null;
-  const lt = last ? teamOf(a, last.team) : null;
-  const nextIn = a.status === 'live' && !a.paused && a.nextAt ? Math.max(0, a.nextAt - now) : null;
+  if (lot && p) return <OnBlock a={a} now={now} />;
+  return <Waiting a={a} now={now} />;
+}
+
+function OnBlock({ a, now }: { a: Auction; now: number }) {
+  const lot = a.lot!;
+  const p = playerOf(a, lot.player)!;
+  const unit = a.settings.unit;
+  const lead = teamOf(a, lot.team);
+  const left = a.status === 'live' ? clockLeft(lot, a.paused, now) : null;
+  const total = Math.max((lot.bids > 0 ? a.settings.bidTimer : a.settings.timer) * 1000, left ?? 0);
+  const glow = lead?.color ?? AU.gold;
+  const stats = statLine(p);
+  // The bid pops when it changes.
+  const [pop] = useState(() => new Animated.Value(1));
+  const bidKey = `${lot.no}:${lot.bid ?? 'base'}`;
+  useEffect(() => {
+    pop.setValue(1.14);
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 160, useNativeDriver: true }).start();
+  }, [bidKey, pop]);
   return (
-    <Card style={styles.center}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {STATUS_WORD[a.status]}
-        {a.paused ? ' · Paused' : ''}
-      </ThemedText>
-      {lp ? (
-        <>
-          <ThemedText style={styles.big}>{lp.name}</ThemedText>
-          <ThemedText type="smallBold" style={{ color: last!.k === 'sold' ? theme.primary : theme.textSecondary }}>
-            {last!.k === 'sold' ? `Sold to ${lt?.name ?? 'a team'} for ${money(last!.amount, a.settings.unit)}` : 'Unsold'}
-          </ThemedText>
-        </>
-      ) : (
-        <ThemedText type="smallBold">{a.status === 'setup' ? 'The auction has not started yet.' : a.status === 'done' ? 'The auction is over.' : 'Waiting for the next player.'}</ThemedText>
-      )}
-      {nextIn != null ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          Next player in {secs(nextIn)}
-        </ThemedText>
-      ) : null}
-    </Card>
+    <Panel glow={lead?.color}>
+      <View style={styles.stage}>
+        <View style={styles.who}>
+          <View style={styles.photoWrap}>
+            <View style={[styles.photoGlow, { backgroundColor: glow, shadowColor: glow }]} />
+            <Photo a={a} p={p} size={104} radius={26} />
+          </View>
+          <View style={styles.flex}>
+            <Label>
+              On the block · Lot {lot.no}
+              {p.set ? ` · ${p.set}` : ''}
+            </Label>
+            <Ink style={styles.name}>{p.name}</Ink>
+            {stats ? <Text style={styles.dim}>{stats}</Text> : null}
+          </View>
+        </View>
+
+        <View style={styles.bidRow}>
+          <View style={styles.flex}>
+            <Label>{lot.bid == null ? 'Base price' : 'Highest bid'}</Label>
+            <Animated.View style={{ transform: [{ scale: pop }], alignSelf: 'flex-start' }}>
+              <BigAmount value={lot.bid ?? p.base} unit={unit} gold={lot.bid != null} />
+            </Animated.View>
+          </View>
+          <ClockRing left={left} total={total} paused={a.paused} />
+        </View>
+
+        <View style={[styles.leadBar, lead ? { backgroundColor: `${lead.color}26`, borderColor: `${lead.color}88` } : null]}>
+          {lead ? (
+            <>
+              <TeamMark code={a.code} team={lead} size={36} />
+              <View style={styles.flex}>
+                <Label>Leading</Label>
+                <Ink style={styles.leadName} lines={1}>
+                  {lead.name}
+                </Ink>
+              </View>
+              <Text style={styles.dim}>
+                {lot.bids} {lot.bids === 1 ? 'bid' : 'bids'}
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.dim}>{a.paused ? 'Paused.' : 'Waiting for the first bid.'}</Text>
+          )}
+        </View>
+        <Text style={styles.dim}>
+          {lot.bid != null ? (
+            <>
+              Next bid from <Amount value={lotNext(a, lot)} unit={unit} style={styles.strong} /> · Base <Amount value={p.base} unit={unit} />
+            </>
+          ) : (
+            <>
+              Bidding opens at <Amount value={p.base} unit={unit} style={styles.strong} />
+            </>
+          )}
+        </Text>
+      </View>
+    </Panel>
   );
 }
 
-/** Each team: purse left, squad size, the most it can bid now. */
-export function Teams({ a, highlight }: { a: Auction; highlight?: number | null }) {
-  const theme = useTheme();
+function Waiting({ a, now }: { a: Auction; now: number }) {
+  const all = totals(a);
+  const unit = a.settings.unit;
+  const last = a.last;
+  const lp = last ? playerOf(a, last.player) : null;
+  const lt = last ? teamOf(a, last.team) : null;
+  const until = a.status === 'live' && !a.paused && a.nextAt ? Math.max(0, a.nextAt - now) : null;
+  let label = 'Next';
+  let title = 'Next player coming up';
+  let line = `${all.upcoming} ${all.upcoming === 1 ? 'player' : 'players'} still to come`;
+  let gold = false;
+  if (a.status === 'setup') {
+    label = 'TapTurf auction';
+    title = a.name;
+    line = `${a.teams.length} teams · ${all.players} players${all.pre > 0 ? ` · ${all.pre} pre-selected` : ''} · starting soon`;
+    gold = true;
+  } else if (a.status === 'done') {
+    label = "That's a wrap";
+    title = 'Auction complete';
+    line = `${soldWords(all)} · ${money(all.spent, unit)} spent${all.unsold ? ` · ${all.unsold} unsold` : ''}`;
+    gold = true;
+  } else if (a.paused) {
+    label = 'Paused';
+    title = 'Back in a moment';
+  } else if (until != null) {
+    title = `Next player in ${Math.ceil(until / 1000)}`;
+  } else if (all.upcoming === 0) {
+    title = all.unsold ? 'Unsold players may come back' : 'Every player has been through';
+    line = `${soldWords(all)}${all.unsold ? ` · ${all.unsold} unsold` : ''}`;
+  }
+  const top = a.status === 'done' ? all.top : null;
   return (
-    <Card>
-      <ThemedText type="smallBold">Teams</ThemedText>
-      {a.teams.map((t) => {
-        const m = teamMoney(t, a.players, a.settings);
-        const leads = a.lot?.team === t.id;
-        return (
-          <View key={t.id} style={[styles.teamRow, highlight === t.id && { backgroundColor: theme.backgroundSelected }]}>
-            <Dot color={t.color} />
-            <View style={styles.flex}>
-              <ThemedText type={leads ? 'smallBold' : 'small'} numberOfLines={1}>
-                {t.name}
-                {leads ? ' · leading' : ''}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {m.squad}/{a.settings.maxSquad} players · max bid {money(m.maxBid, a.settings.unit)}
-                {t.owner ? ` · ${t.owner}` : ''}
-              </ThemedText>
-            </View>
-            <ThemedText type="smallBold">{money(m.left, a.settings.unit)}</ThemedText>
+    <Panel>
+      <View style={[styles.stage, styles.waiting]}>
+        <Label>{label}</Label>
+        <Text style={[styles.waitTitle, gold ? styles.goldText : null]}>{title}</Text>
+        <Text style={[styles.dim, styles.centerText]}>{line}</Text>
+        {a.status === 'live' && lp && last ? (
+          <Text style={[styles.soft, styles.centerText]}>
+            Last: <Text style={styles.strong}>{lp.name}</Text>{' '}
+            {last.k === 'sold' && lt ? (
+              <>
+                to <Text style={{ color: lt.color, fontWeight: '700' }}>{lt.name}</Text> for <Amount value={last.amount} unit={unit} style={styles.strong} />
+              </>
+            ) : (
+              'went unsold'
+            )}
+          </Text>
+        ) : null}
+        {top ? (
+          <Text style={[styles.soft, styles.centerText]}>
+            Top buy: <Text style={styles.strong}>{top.name}</Text> to <Text style={{ color: teamOf(a, top.team)?.color, fontWeight: '700' }}>{teamOf(a, top.team)?.name}</Text> for{' '}
+            <Amount value={top.price} unit={unit} style={styles.strong} />
+          </Text>
+        ) : null}
+      </View>
+    </Panel>
+  );
+}
+
+/** The hammer's moment: SOLD in gold on the team's colour (or UNSOLD in grey), then who and for how much. */
+function Moment({ a }: { a: Auction }) {
+  const m = a.last!;
+  const p = playerOf(a, m.player);
+  const team = teamOf(a, m.team);
+  const sold = m.k === 'sold' && !!team;
+  const [stamp] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    stamp.setValue(0);
+    Animated.spring(stamp, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
+  }, [m.id, stamp]);
+  const scale = stamp.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] });
+  return (
+    <View style={[styles.moment, { borderColor: sold ? `${team!.color}aa` : AU.line }]} accessibilityLiveRegion="assertive">
+      <LinearGradient colors={sold ? [`${team!.color}88`, '#05070f'] : ['rgba(100,116,139,0.45)', '#05070f']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Animated.View style={{ opacity: stamp, transform: [{ scale }, { rotate: '-6deg' }] }}>
+        <Text style={[styles.stamp, sold ? styles.stampSold : styles.stampUnsold]}>{sold ? 'SOLD' : 'UNSOLD'}</Text>
+      </Animated.View>
+      <Ink style={[styles.name, styles.centerText, { marginTop: 18 }]}>{p?.name ?? 'Player'}</Ink>
+      {sold ? (
+        <>
+          <View style={styles.soldTo}>
+            <Text style={styles.dim}>to</Text>
+            <TeamMark code={a.code} team={team!} size={32} />
+            <Ink style={styles.leadName}>{team!.name}</Ink>
           </View>
-        );
-      })}
-    </Card>
+          <BigAmount value={m.amount} unit={a.settings.unit} size={46} />
+        </>
+      ) : (
+        <Text style={styles.soft}>No bids this time.</Text>
+      )}
+    </View>
+  );
+}
+
+/** Each team (website TeamsRail list): its mark, purse used, squad, what it can still bid; the leader marked. */
+export function Teams({ a, highlight }: { a: Auction; highlight?: number | null }) {
+  const unit = a.settings.unit;
+  return (
+    <Panel>
+      <View style={styles.listPad}>
+        <Label>Teams</Label>
+        {a.teams.map((t) => {
+          const m = teamMoney(t, a.players, a.settings);
+          const leads = a.lot?.team === t.id;
+          const used = t.purse > 0 ? Math.min(100, Math.round((m.spent / t.purse) * 100)) : 0;
+          return (
+            <View key={t.id} style={[styles.teamRow, (leads || highlight === t.id) && { backgroundColor: `${t.color}22`, borderColor: `${t.color}77` }]}>
+              <TeamMark code={a.code} team={t} size={38} />
+              <View style={styles.flex}>
+                <View style={styles.teamTop}>
+                  <Ink style={styles.teamName} lines={1}>
+                    {t.name}
+                  </Ink>
+                  {leads ? (
+                    <View style={[styles.leadPill, { backgroundColor: t.color }]}>
+                      <Text style={[styles.leadPillText, { color: inkOn(t.color) }]}>LEADING</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={styles.bar}>
+                  <View style={[styles.barFill, { width: `${used}%`, backgroundColor: t.color }]} />
+                </View>
+                <Text style={styles.small} numberOfLines={1}>
+                  {m.squad}/{a.settings.maxSquad} players{m.needed > 0 ? ` · needs ${m.needed}` : ''}
+                  {t.owner ? ` · ${t.owner}` : ''}
+                </Text>
+              </View>
+              <View style={styles.right}>
+                <Amount value={m.left} unit={unit} style={styles.purse} />
+                <Text style={styles.small}>
+                  max <Amount value={m.maxBid} unit={unit} />
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </Panel>
   );
 }
 
@@ -151,18 +284,24 @@ export function PlayerLine({ a, p, onOpen }: { a: Auction; p: Player; onOpen?: (
     <Row
       {...(onOpen ? { onPress: () => onOpen(p), accessibilityRole: 'button' as const, accessibilityLabel: `${p.name}, open their card` } : {})}
       style={styles.playerRow}>
-      <Photo a={a} p={p} size={32} />
+      <Photo a={a} p={p} size={38} radius={12} />
       <View style={styles.flex}>
-        <ThemedText type="small" numberOfLines={1}>
+        <Ink style={styles.playerName} lines={1}>
           {p.name}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-          {p.status === 'sold' ? `${t?.name ?? ''}${p.retained ? ' · Pre-selected' : ''}` : p.status === 'unsold' ? 'Unsold' : `Base ${money(p.base, a.settings.unit)}`}
+        </Ink>
+        <Text style={styles.small} numberOfLines={1}>
+          {p.status === 'sold' ? (
+            <Text style={{ color: t?.color ?? AU.dim, fontWeight: '700' }}>{`${t?.name ?? ''}${p.retained ? ' · Pre-selected' : ''}`}</Text>
+          ) : p.status === 'unsold' ? (
+            'Unsold'
+          ) : (
+            `Base ${money(p.base, a.settings.unit)}`
+          )}
           {p.role ? ` · ${ROLE_LABEL[p.role]}` : ''}
-        </ThemedText>
+        </Text>
       </View>
-      {p.status === 'sold' ? <ThemedText type="smallBold">{money(p.price, a.settings.unit)}</ThemedText> : null}
-      {onOpen ? <ThemedText style={styles.chev}>›</ThemedText> : null}
+      {p.status === 'sold' ? <Amount value={p.price} unit={a.settings.unit} style={styles.goldStrong} /> : null}
+      {onOpen ? <Text style={styles.chev}>›</Text> : null}
     </Row>
   );
 }
@@ -170,34 +309,83 @@ export function PlayerLine({ a, p, onOpen }: { a: Auction; p: Player; onOpen?: (
 /** The newest sales and bids. */
 export function Feed({ a, max = 8 }: { a: Auction; max?: number }) {
   if (!a.feed.length) return null;
+  const unit = a.settings.unit;
   return (
-    <Card>
-      <ThemedText type="smallBold">Latest</ThemedText>
-      {a.feed.slice(0, max).map((f) => {
-        const p = playerOf(a, f.player);
-        const t = teamOf(a, f.team);
-        const text =
-          f.k === 'bid'
-            ? `${t?.name ?? 'A team'} bid ${money(f.amount, a.settings.unit)} for ${p?.name ?? 'a player'}`
-            : f.k === 'sold'
-              ? `${p?.name ?? 'A player'} sold to ${t?.name ?? 'a team'} for ${money(f.amount, a.settings.unit)}`
-              : f.k === 'unsold'
-                ? `${p?.name ?? 'A player'} unsold`
-                : f.k === 'retain'
-                  ? `${p?.name ?? 'A player'} pre-selected by ${t?.name ?? 'a team'}`
-                  : `${p?.name ?? 'A player'} on the block`;
-        return (
-          <ThemedText key={f.id} type="small" themeColor={f.k === 'sold' ? undefined : 'textSecondary'}>
-            {text}
-          </ThemedText>
-        );
-      })}
-    </Card>
+    <Panel>
+      <View style={styles.listPad}>
+        <Label>Latest</Label>
+        {a.feed.slice(0, max).map((f) => {
+          const p = playerOf(a, f.player);
+          const t = teamOf(a, f.team);
+          const who = <Text style={styles.strong}>{p?.name ?? 'A player'}</Text>;
+          const team = t ? <Text style={{ color: t.color, fontWeight: '700' }}>{t.name}</Text> : <Text>a team</Text>;
+          const amt = <Amount value={f.amount} unit={unit} style={f.k === 'sold' ? styles.goldStrong : styles.strong} />;
+          return (
+            <View key={f.id} style={styles.feedRow}>
+              <View style={[styles.feedDot, { backgroundColor: f.k === 'sold' ? AU.gold : f.k === 'unsold' ? AU.dim : (t?.color ?? AU.dim) }]} />
+              <Text style={[styles.soft, styles.flex]}>
+                {f.k === 'bid' ? (
+                  <>
+                    {team} bid {amt} for {who}
+                  </>
+                ) : f.k === 'sold' ? (
+                  <>
+                    {who} sold to {team} for {amt}
+                  </>
+                ) : f.k === 'unsold' ? (
+                  <>{who} unsold</>
+                ) : f.k === 'retain' ? (
+                  <>
+                    {who} pre-selected by {team}
+                  </>
+                ) : (
+                  <>{who} on the block</>
+                )}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  chev: { fontSize: 22, lineHeight: 24, opacity: 0.4 },
+  stage: { padding: 18, gap: 14 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  photoWrap: { width: 104, height: 104 },
+  photoGlow: { position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: 30, opacity: 0.55, shadowOpacity: 0.9, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
+  name: { fontSize: 26, lineHeight: 30, fontWeight: '800', letterSpacing: -0.5, marginTop: 4 },
+  dim: { color: AU.dim, fontSize: 14, lineHeight: 20 },
+  soft: { color: AU.soft, fontSize: 14, lineHeight: 21 },
+  small: { color: AU.dim, fontSize: 12, lineHeight: 17 },
+  strong: { color: '#fff', fontWeight: '700' },
+  goldStrong: { color: AU.goldLight, fontWeight: '800' },
+  goldText: { color: AU.goldLight, textShadowColor: 'rgba(245,196,81,0.5)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
+  bidRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  leadBar: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: AU.line, backgroundColor: 'rgba(255,255,255,0.05)' },
+  leadName: { fontSize: 18, fontWeight: '800' },
+  waiting: { alignItems: 'center', minHeight: 200, justifyContent: 'center', gap: 8 },
+  waitTitle: { color: AU.ink, fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
+  moment: { minHeight: 330, borderRadius: 20, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 8 },
+  stamp: { fontSize: 64, fontWeight: '900', letterSpacing: -1, borderWidth: 5, borderRadius: 16, paddingHorizontal: 16, overflow: 'hidden' },
+  stampSold: { color: AU.goldLight, borderColor: AU.gold, textShadowColor: 'rgba(245,196,81,0.6)', textShadowRadius: 20, textShadowOffset: { width: 0, height: 0 } },
+  stampUnsold: { color: '#e2e8f0', borderColor: '#94a3b8' },
+  soldTo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  listPad: { padding: 14, gap: 8 },
+  teamRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.03)' },
+  teamTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  teamName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  leadPill: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  leadPillText: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1 },
+  bar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginVertical: 5 },
+  barFill: { height: 5, borderRadius: 3 },
+  right: { alignItems: 'flex-end', gap: 2 },
+  purse: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  feedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 3 },
+  feedDot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
+  chev: { fontSize: 22, lineHeight: 24, color: AU.dim },
+  playerName: { fontSize: 15, fontWeight: '700' },
   center: { alignItems: 'center', gap: Spacing.one },
   centerText: { textAlign: 'center' },
   big: { fontSize: 24, lineHeight: 30, fontWeight: 800, textAlign: 'center' },
@@ -206,24 +394,20 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   initials: { alignItems: 'center', justifyContent: 'center' },
-  teamRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 6, paddingHorizontal: 4, borderRadius: Radius.card / 2 },
-  sound: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
-  playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
+  sound: { alignSelf: 'flex-start', borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, minHeight: 34, justifyContent: 'center' },
+  playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: 7 },
 });
 
 /** The room's sound switch (website SoundButton): off until tapped. */
 export function SoundButton({ on, toggle }: { on: boolean; toggle: () => void }) {
-  const theme = useTheme();
   return (
     <Pressable
       onPress={toggle}
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
       accessibilityLabel="Auction sounds"
-      style={[styles.sound, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-      <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
-        {on ? '🔊 Sound on' : '🔇 Sound off'}
-      </ThemedText>
+      style={[styles.sound, on ? { backgroundColor: 'rgba(245,196,81,0.16)', borderColor: AU.gold } : { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: AU.line }]}>
+      <Text style={{ color: on ? AU.goldLight : AU.soft, fontWeight: '700', fontSize: 13 }}>{on ? '🔊 Sound on' : '🔇 Sound off'}</Text>
     </Pressable>
   );
 }
