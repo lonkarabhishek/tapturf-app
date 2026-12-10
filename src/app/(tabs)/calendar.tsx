@@ -8,11 +8,15 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { addToGoogle, addToPhone, loadCalendar, type CalEvent, type Kind } from '@/lib/calendar';
+import { askSignIn } from '@/components/live-panel';
+import { useSession } from '@/lib/auth';
+import { addToGoogle, addToPhone, loadCalendar, loadMyCalendar, type CalEvent, type Kind } from '@/lib/calendar';
 import { todayIST } from '@/lib/games';
 
 /**
- * Calendar: everything coming up on TapTurf, laid out like a phone
+ * Calendar: signed in, your own games, requests, auctions, tournament
+ * matches and live matches (Mine), or everything on TapTurf (Everything);
+ * signed out, everything, with a way to sign in. Laid out laid out like a phone
  * calendar's schedule view: a day on the left (today circled), its items on
  * the right in time order, a line for "now" on today, and a month heading
  * when the month turns. Tapping an item offers Open, Google Calendar and the
@@ -20,6 +24,11 @@ import { todayIST } from '@/lib/games';
  */
 
 type Filter = 'all' | Kind;
+type Scope = 'mine' | 'all';
+const SCOPES: { value: Scope; label: string }[] = [
+  { value: 'mine', label: 'Mine' },
+  { value: 'all', label: 'Everything' },
+];
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'game', label: 'Games' },
@@ -155,18 +164,35 @@ export default function CalendarScreen() {
   const [open, setOpen] = useState<CalEvent | null>(null);
   const [now, setNow] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const session = useSession();
+  // Signed in: yours unless they ask for everything. Signed out: everything.
+  const [choice, setChoice] = useState<Scope | null>(null);
+  const scope: Scope = session ? (choice ?? 'mine') : 'all';
+  const [refused, setRefused] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
 
   const load = useCallback(async () => {
+    if (scope === 'mine') {
+      const r = await loadMyCalendar();
+      setNow(clock());
+      setRefused(r.login);
+      setEvents(r.login ? [] : r.events);
+      setFailed(r.login ? [] : r.failed);
+      return;
+    }
     const r = await loadCalendar();
     setNow(clock());
+    setRefused(false);
     setEvents(r.events);
     setFailed(r.failed);
-  }, []);
+  }, [scope]);
 
   useFocusEffect(
     useCallback(() => {
+      if (session === undefined) return;
+      setEvents(null);
       void load();
-    }, [load]),
+    }, [load, session]),
   );
 
   const today = todayIST();
@@ -179,13 +205,54 @@ export default function CalendarScreen() {
   return (
     <Screen
       title="Calendar"
-      subtitle="Games, tournament matches and auctions coming up on TapTurf."
+      subtitle={scope === 'mine' ? 'Your games, requests, auctions and matches.' : 'Games, tournament matches and auctions coming up on TapTurf.'}
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
         await load();
         setRefreshing(false);
       }}>
+      {session ? (
+        <View style={[styles.segment, { backgroundColor: theme.backgroundSelected }]} accessibilityRole="tablist">
+          {SCOPES.map((o) => {
+            const on = o.value === scope;
+            return (
+              <Pressable
+                key={o.value}
+                onPress={() => setChoice(o.value)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                style={[styles.segmentItem, on && { backgroundColor: theme.primary }]}>
+                <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
+                  {o.label}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : session === null ? (
+        <View style={[styles.signIn, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText type="small" style={styles.flex}>
+            Sign in to see your own games, requests and auctions here.
+          </ThemedText>
+          <Button
+            label="Sign in"
+            loading={signingIn}
+            onPress={async () => {
+              setSigningIn(true);
+              try {
+                await askSignIn();
+              } finally {
+                setSigningIn(false);
+              }
+            }}
+          />
+        </View>
+      ) : null}
+      {refused ? (
+        <Notice title="TapTurf did not accept this sign-in" body="Log in once on tapturf.in with the same Google account so it has a TapTurf account, then pull down here." />
+      ) : null}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {FILTERS.map((f) => {
           const on = f.value === filter;
@@ -206,7 +273,13 @@ export default function CalendarScreen() {
       </ScrollView>
 
       {!events ? <Loading /> : null}
-      {events && !days.length ? <Notice title="Nothing coming up here" body="Pull down to check again." /> : null}
+      {events && !days.length && !refused ? (
+        scope === 'mine' ? (
+          <Notice title="Nothing of yours coming up" body="Join a game from the Games tab, or tap Everything to see what is on across TapTurf." />
+        ) : (
+          <Notice title="Nothing coming up here" body="Pull down to check again." />
+        )
+      ) : null}
       {failed.length && events ? (
         <ThemedText type="small" themeColor="textSecondary">
           Could not load: {failed.join(', ')}. Pull down to try again.
@@ -253,6 +326,10 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   chips: { gap: Spacing.two, paddingVertical: 2 },
+  segment: { flexDirection: 'row', borderRadius: Radius.pill, padding: 3 },
+  segmentItem: { flex: 1, alignItems: 'center', borderRadius: Radius.pill, paddingVertical: 8 },
+  signIn: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: Radius.card, padding: Spacing.three },
+  flex: { flex: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   kindDot: { width: 10, height: 10, borderRadius: 5 },
   month: { fontSize: 20, lineHeight: 26, marginTop: Spacing.three, marginBottom: Spacing.two },

@@ -124,3 +124,10 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Games list: no repeated names
 
 - A game saved without its own title is stored as "Cricket Game", so cards said the sport twice. The card now shows the host's title only when it says more than the sport (`ownTitle` in `src/lib/games.ts`); otherwise the sport is the headline, with the level beside it. "all" now reads "All levels".
+
+### Calendar: your own calendar when signed in
+
+- Signed in, the Calendar opens on **Mine**: games you host or play in, games you asked to join (still waiting), auctions you run, own a team in or play in, matches of the tournaments you run, and matches you score or are tagged in that are live now (`loadMyCalendar` in `src/lib/calendar.ts`, the same reads as the Me screen). **Everything** shows the whole of TapTurf, as before.
+- Signed out: Everything, with a Sign in card at the top.
+- Auction titles no longer say "auction" twice; public game titles drop the repeated "Cricket Game".
+- Tested in a browser against stand-in servers only. Not tested with a real account (Google sign-in still has to come back to the app).

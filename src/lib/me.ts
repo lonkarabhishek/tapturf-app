@@ -47,6 +47,8 @@ export type HomeAuction = {
   player: { name: string; status: string; price: number | null; team: string | null } | null;
   owner: { team: string; left: number; squad: number } | null;
   unit: 'rupees' | 'points';
+  /** The auction day, India's: YYYY-MM-DD or YYYY-MM-DDTHH:MM; null when none is set. */
+  at: string | null;
 };
 export type HomeLive = { code: string; tool: string; status: 'live' | 'done'; updatedAt: number; title: string; sport: string | null };
 export type HomeTournament = { code: string; name: string; fixtures: number; played: number; liveNow: number };
@@ -138,6 +140,7 @@ function toAuction(raw: unknown): HomeAuction | null {
     sold: num(o.sold),
     waiting: num(o.waiting),
     unit: o.unit === 'points' ? 'points' : 'rupees',
+    at: typeof o.at === 'string' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?/.test(o.at) ? o.at.slice(0, 16) : null,
     player: p && str(p.name) ? { name: str(p.name, 40), status: str(p.status, 10), price: typeof p.price === 'number' ? p.price : null, team: str(p.team, 40) || null } : null,
     owner: w && str(w.team) ? { team: str(w.team, 40), left: num(w.left), squad: num(w.squad) } : null,
   };
@@ -226,6 +229,21 @@ export async function fetchMyGames(userId: string): Promise<{ data: MyGame[]; er
   const out = [...rows.values()].map(({ turf_id: _t, ...g }) => g);
   out.sort((a, b) => `${a.date} ${a.start_time ?? ''}`.localeCompare(`${b.date} ${b.start_time ?? ''}`));
   return { data: out, error: joined.error?.message ?? null };
+}
+
+/** These games with their venue names (for requests sent to games they are not in yet). */
+export async function fetchGamesByIds(ids: string[]): Promise<MyGame[]> {
+  if (!ids.length) return [];
+  const db = supabase();
+  const { data } = await db.from('games').select(GAME_COLUMNS).in('id', ids.slice(0, 100));
+  const rows = ((data ?? []) as unknown as GameDb[]).map((g) => ({ ...g, venue: g.venue_name, hosting: false }));
+  const turfIds = [...new Set(rows.map((g) => g.turf_id).filter((x): x is string => !!x))];
+  if (turfIds.length) {
+    const { data: turfs } = await db.from('turfs').select('id, name').in('id', turfIds);
+    const names = new Map((turfs ?? []).map((t: { id: string; name: string }) => [t.id, t.name]));
+    for (const g of rows) if (g.turf_id && names.has(g.turf_id)) g.venue = names.get(g.turf_id)!;
+  }
+  return rows.map(({ turf_id: _t, venue_name: _v, ...g }) => g);
 }
 
 /** Games by id (title, sport, day), for requests sent to games they are not in yet. */
