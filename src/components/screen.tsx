@@ -46,16 +46,16 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
             styles.pullBall,
             // Below the header on a pushed page; below the notch / Dynamic Island on a tab (an absolute child ignores the safe-area padding).
             { top: pushed ? header : insets.top },
-            refreshing
-              ? null
-              : {
-                  opacity: pull.interpolate({ inputRange: [8, 50], outputRange: [0, 1], extrapolate: 'clamp' }),
-                  transform: [
-                    // Stays in the middle of the gap the pull opens.
-                    { translateY: pull.interpolate({ inputRange: [0, 160], outputRange: [-24, 56], extrapolate: 'clamp' }) },
-                    { scale: pull.interpolate({ inputRange: [8, 70], outputRange: [0.4, 1], extrapolate: 'clamp' }) },
-                  ],
-                },
+            // Always tied to the pull, also while refreshing (iOS holds the page open then, so the ball stays in view).
+            // Swapping this style off and on left the ball stuck on screen after a refresh, so it is never swapped.
+            {
+              opacity: pull.interpolate({ inputRange: [8, 50], outputRange: [0, 1], extrapolate: 'clamp' }),
+              transform: [
+                // Stays in the middle of the gap the pull opens.
+                { translateY: pull.interpolate({ inputRange: [0, 160], outputRange: [-24, 56], extrapolate: 'clamp' }) },
+                { scale: pull.interpolate({ inputRange: [8, 70], outputRange: [0.4, 1], extrapolate: 'clamp' }) },
+              ],
+            },
           ]}>
           <TennisBall size={26} bounce={!!refreshing} />
         </Animated.View>

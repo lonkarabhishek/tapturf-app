@@ -249,3 +249,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Auction clock runs live
 - The auction countdown ring now ticks down every 0.2 s on the auction page, Bid and Manage screens. Cause: screens read the time with a call that the React Compiler cached, so the number only changed when new data arrived. The hook now keeps the server time in state and updates it while a lot or a break is running.
 - Checked: tsc, lint (0 errors), web bundle, iOS bundle, stand-in browser test (clock read 12, 9, 7 over about 4 s).
+
+### Pull-to-refresh ball stuck on iPhone
+- Report: after a pull to refresh on Home, the tennis ball stayed on screen. Cause: while refreshing, the ball's pull-linked style was swapped off, and swapping it back did not take effect on iOS until the next scroll. The ball's style now stays tied to the pull at all times; iOS holds the page open while refreshing, so it still shows then. Home's refresh also always ends now, even if a read fails.
+- Checked: tsc, lint (0 errors), iOS and Android bundles. Not checked on a real iPhone from here.

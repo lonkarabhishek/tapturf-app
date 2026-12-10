@@ -336,9 +336,12 @@ export default function HomeScreen() {
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
-        await readLive();
-        await readMine();
-        setRefreshing(false);
+        try {
+          await readLive();
+          await readMine();
+        } finally {
+          setRefreshing(false);
+        }
       }}>
       {/* Greeting */}
       <View style={styles.hello}>
