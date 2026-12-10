@@ -11,7 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { fetchOpenGames, ownTitle, skillWords, todayIST, type GameRow } from '@/lib/games';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 
-const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
 
 /** YYYY-MM-DD plus n days (calendar arithmetic, no time zones involved). */
 function addDays(day: string, n: number) {

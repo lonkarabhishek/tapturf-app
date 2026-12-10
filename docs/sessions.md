@@ -164,3 +164,11 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Matches: icon rows (live, tournaments, auctions, turfs contacted). Alerts: one grouped list with unread dots.
 - Empty states with an icon; Sign out is a quiet red link at the bottom.
 - Added expo-linear-gradient (in Expo Go). Checked in dark and light mode against stand-in data.
+
+### Home made personal
+
+- Home (`src/app/(tabs)/index.tsx`), signed in, top to bottom: greeting with your name and photo (taps to Me); **Next 2 days** (your games, requests, auctions, tournament matches and live matches from today to the day after tomorrow, from `loadMyCalendar`); **Your form** (streak card with best and the last 12 weeks, then Games, Turfers, Medals); **Awards** (winners named in your tournaments, yours first in gold, and how many times you were player of the match; if you run no tournament, the ones on TapTurf); **Live on TapTurf**; **Free tools** folded into one row that opens a grid.
+- Signed out: a Sign in card, live, and the tools open.
+- Awards (`src/lib/home.ts`): TapTurf keeps winners as typed names, so "You" means the name equals your profile name. Checked on real tournaments: none has named a winner yet, so the section stays hidden for now.
+- Me: past games are folded into one "Past games" row instead of shown upfront.
+- Sport names stored with underscores ("box_cricket") now read "Box cricket".

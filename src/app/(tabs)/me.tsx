@@ -99,7 +99,7 @@ function dayWords(day: string): string {
   return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 }
 
-const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
 
 async function loadAll(): Promise<State> {
   const profile = await fetchProfile();
@@ -542,10 +542,9 @@ function PastRow({ g, last }: { g: MyGame; last: boolean }) {
 
 function GamesTab({ d }: { d: Data }) {
   const theme = useTheme();
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   const upcoming = d.games.filter((g) => !gameOver(g));
-  const pastAll = d.games.filter((g) => gameOver(g)).reverse();
-  const past = all ? pastAll : pastAll.slice(0, 5);
+  const past = d.games.filter((g) => gameOver(g)).reverse();
   return (
     <>
       {d.gamesError ? <Notice title="Some games could not be read" body={d.gamesError} /> : null}
@@ -553,20 +552,19 @@ function GamesTab({ d }: { d: Data }) {
         {upcoming.length ? upcoming.map((g) => <GameCard key={g.id} g={g} />) : <Empty icon="🏟️" text="No upcoming games. Find one in the Games tab." />}
       </Section>
       {past.length ? (
-        <Section title="Recent" right={`${pastAll.length} played`}>
-          <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            {past.map((g, i) => (
-              <PastRow key={g.id} g={g} last={i === past.length - 1} />
-            ))}
-          </View>
-          {pastAll.length > 5 ? (
-            <Pressable onPress={() => setAll((v) => !v)} accessibilityRole="button" style={styles.more}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                {all ? 'Show less' : `Show all ${pastAll.length}`}
+        <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={[styles.pastHead, open && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
+            <ThemedText style={styles.pastIcon}>🗂️</ThemedText>
+            <View style={styles.flex}>
+              <ThemedText type="smallBold">Past games</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {`${past.length} ${past.length === 1 ? 'game' : 'games'} you hosted or played`}
               </ThemedText>
-            </Pressable>
-          ) : null}
-        </Section>
+            </View>
+            <ThemedText style={[styles.chev, { color: theme.textSecondary, transform: [{ rotate: open ? '90deg' : '0deg' }] }]}>›</ThemedText>
+          </Pressable>
+          {open ? past.map((g, i) => <PastRow key={g.id} g={g} last={i === past.length - 1} />) : null}
+        </View>
       ) : null}
     </>
   );
@@ -879,6 +877,7 @@ const styles = StyleSheet.create({
   spotsText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
   group: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   pastRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 12 },
+  pastHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
   pastIcon: { fontSize: 22, lineHeight: 28 },
   more: { alignSelf: 'center', paddingVertical: Spacing.two },
 

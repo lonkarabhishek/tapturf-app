@@ -36,6 +36,8 @@ export type CalEvent = {
   liveNow?: boolean;
   /** Before today: shown under Show earlier, dimmed. Set for every item by sortEvents. */
   past?: boolean;
+  /** A game's sport, for its icon. */
+  sport?: string | null;
   /** Where tapping it goes in the app. */
   href: { pathname: string; params: Record<string, string> };
   /** The page on tapturf.in, for the calendar entry. */
@@ -45,7 +47,7 @@ export type CalEvent = {
 const SITE = 'https://www.tapturf.in';
 const ist = (day: string, time: string) => Date.parse(`${day}T${time.slice(0, 5)}:00+05:30`);
 const HOUR = 3_600_000;
-const cap = (s: string | null | undefined) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
 /** India's day an instant falls on. */
 const dayOfMs = (ms: number) => new Date(ms + 5.5 * HOUR).toISOString().slice(0, 10);
 
@@ -68,6 +70,7 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
     events.push({
       key: `g:${g.id}`,
       kind: 'game',
+      sport: g.sport,
       title: ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game'),
       day: g.date,
       start,
@@ -131,7 +134,7 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
 }
 
 /** Each tournament's matches with a day from `from` on (played ones with their result) (its own read, as its page makes it). */
-async function tournamentEvents(list: readonly { code: string; name: string }[], from: string): Promise<{ events: CalEvent[]; failed: string[] }> {
+export async function tournamentEvents(list: readonly { code: string; name: string }[], from: string): Promise<{ events: CalEvent[]; failed: string[] }> {
   const events: CalEvent[] = [];
   const failed: string[] = [];
   const reads = await Promise.all(list.map((t) => fetchTournament(t.code)));
@@ -187,6 +190,7 @@ function myGameEvent(g: MyGame, note: string): CalEvent {
   return {
     key: `g:${g.id}`,
     kind: 'game',
+    sport: g.sport,
     title: ownTitle(g.title, g.sport) ?? `${cap(g.sport) || 'Game'}`,
     day: g.date,
     start,

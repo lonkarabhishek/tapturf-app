@@ -15,7 +15,7 @@ import { cityLabel, directions } from '@/lib/turfs';
 import { updatesList, updateWhen } from '@/shared/games/updates';
 import { clockWords, dayWords } from '@/shared/games/when';
 
-const cap = (s: string | null | undefined) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
 const firstName = (n: string | null | undefined) => (n ? n.trim().split(/\s+/)[0] : '');
 
 /** The game's page: what, when, where, who is in, the host's updates. Asking to join is JoinPanel (sign-in first). */

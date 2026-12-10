@@ -31,7 +31,8 @@ export type Played = {
   people: number;
   sports: number;
   medals: string[];
-  streak: { current: number; best: number; thisWeek: boolean } | null;
+  /** weeks: the last 12 weeks, oldest first, this week last: whether each had a game. */
+  streak: { current: number; best: number; thisWeek: boolean; weeks: boolean[] } | null;
 };
 
 export type HomeAuction = {
@@ -112,7 +113,7 @@ export function toPlayed(raw: unknown): Played | null {
     people: num(o.people),
     sports: num(o.sports),
     medals: list(o.medals).filter((m): m is string => typeof m === 'string'),
-    streak: s ? { current: num(s.current), best: num(s.best), thisWeek: s.thisWeek === true } : null,
+    streak: s ? { current: num(s.current), best: num(s.best), thisWeek: s.thisWeek === true, weeks: list(s.weeks).slice(-12).map((w) => w === true) } : null,
   };
 }
 
