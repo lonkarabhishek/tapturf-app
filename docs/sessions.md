@@ -107,3 +107,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Games by day
 - Games tab grouped by day (Today, Tomorrow, then "Sat, 12 Dec" by India's calendar), each day with its count, and a day picker under the sport filter. Cards show the start and end time in a block, the sport with an icon, skill, title, venue, a filled bar with spots left (red at 2 or fewer, "Full" when full) and the price.
 - Checked in the browser with the real open games (10 games over 10 days).
+
+### Calendar tab
+- New Calendar tab, laid out like a phone calendar's schedule view: month headings, the day on the left (today circled), its items on the right in time order, a "now" line on today. Shows open games, tournament matches with a day (up to 8 listed tournaments), auctions with an auction day, and what is live now (matches, running auctions: filled, at the top of today). Filter: All, Games, Tournaments, Auctions, Live. Times are India's.
+- Tap an item: Open (the game, tournament, auction or live page), Add to Google Calendar (Google's own "new event" page, filled in: title, time, place, and the tapturf.in link), Add to phone calendar (the phone's own new-event screen, filled in; nothing is saved until the person saves; expo-calendar legacy dialog, which Expo Go supports).
+- Durations TapTurf does not record are estimates: a game without an end time 2 hours, a tournament match about 8 minutes an over, an auction 3 hours.
+- Checked in the browser with real data (33 items over the coming weeks). The Google link could not be opened here (calendar.google.com is not allowed in this environment), and the phone calendar only runs on a phone: neither is tested.

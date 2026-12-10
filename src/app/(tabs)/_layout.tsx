@@ -4,7 +4,7 @@ import { useColorScheme } from 'react-native';
 import { Colors } from '@/constants/theme';
 
 /**
- * Release 1 tabs: Tools, Live, Games, Turfs. Compete (tournaments, auctions)
+ * Release 1 tabs: Tools, Live, Games, Calendar, Turfs. Compete (tournaments, auctions)
  * joins in Release 2; Me comes with sign-in, behind the avatar.
  */
 export default function TabsLayout() {
@@ -26,6 +26,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="games">
         <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.3" md="groups" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="calendar">
+        <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="turfs">
         <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
