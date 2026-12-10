@@ -12,6 +12,8 @@ import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { call, cityLabel, directions, fetchTurf, km, rememberedTurf, rupees, whatsapp, type TurfDetail } from '@/lib/turfs';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
+import { fetchTurfGames, ownTitle, todayIST, addDaysIST, type GameRow } from '@/lib/games';
+import { filterNonExpiredGames } from '@/shared/games/expiry';
 
 const PHOTO_H = 230;
 
@@ -64,6 +66,15 @@ function hoursLines(h: Record<string, string> | null): string[] {
     .map(([k, v]) => (k === 'daily' ? `Every day: ${v}` : `${cap(k)}: ${v}`));
 }
 
+/** "Today, 8 pm", "Tomorrow, 7:30 pm", "Sat 13 Dec, 6 am". */
+function gameWhen(g: GameRow): string {
+  const today = todayIST();
+  const day = g.date === today ? 'Today' : g.date === addDaysIST(today, 1) ? 'Tomorrow' : new Date(`${g.date}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  if (!g.start_time) return day;
+  const [h, m] = g.start_time.split(':').map(Number);
+  return `${day}, ${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h >= 12 ? 'pm' : 'am'}`;
+}
+
 export default function TurfScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -96,6 +107,15 @@ export default function TurfScreen() {
   const hours = hoursLines(turf?.opening_hours ?? null);
   const away = km(card?.distanceKm);
   const mine = useMyTurfs();
+  // Open games coming up here.
+  const [games, setGames] = useState<GameRow[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetchTurfGames(id).then((g) => live && setGames(filterNonExpiredGames(g)));
+    return () => {
+      live = false;
+    };
+  }, [id]);
   const fav = !!mine?.favs.some((f) => f.id === id);
   // What a saved tile shows, kept on this phone (lib/myTurfs.ts).
   const tile = turf ? { id, name: turf.name, place: [turf.area, cityLabel(turf.city)].filter(Boolean).join(', '), photo: turf.images?.[0] ?? null } : null;
@@ -182,7 +202,7 @@ export default function TurfScreen() {
                 <View style={styles.chips}>
                   {turf.sports?.map((s) => (
                     <View key={s} style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
-                      <ThemedText type="small">{s}</ThemedText>
+                      <ThemedText type="small">{s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</ThemedText>
                     </View>
                   ))}
                   {turf.has_floodlights ? (
@@ -215,6 +235,30 @@ export default function TurfScreen() {
                   <ThemedText type="small">{turf.description}</ThemedText>
                 </Card>
               ) : null}
+              {games.length ? (
+                <Card>
+                  <ThemedText type="smallBold">Games here</ThemedText>
+                  {games.slice(0, 5).map((g) => (
+                    <Pressable
+                      key={g.id}
+                      onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.gameRow, { borderTopColor: theme.border }, pressed && { opacity: 0.7 }]}>
+                      <View style={styles.flex}>
+                        <ThemedText type="small" style={{ fontWeight: 700 }} numberOfLines={1}>
+                          {ownTitle(g.title, g.sport) ?? (g.sport ? g.sport.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Game')}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {gameWhen(g)}
+                        </ThemedText>
+                      </View>
+                      <ThemedText type="small" style={{ color: theme.primary, fontWeight: 700 }}>
+                        {g.max_players ? `${Math.max(0, g.max_players - (g.current_players ?? 0))} left ›` : 'Open ›'}
+                      </ThemedText>
+                    </Pressable>
+                  ))}
+                </Card>
+              ) : null}
               <Card onPress={() => router.push({ pathname: '/game/new', params: { turfId: id, turfName: turf.name } })} accessibilityLabel="Host a game here">
                 <ThemedText type="smallBold">⚽  Host a game here</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
@@ -243,6 +287,7 @@ export default function TurfScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   heart: { fontSize: 22, paddingHorizontal: 4 },
+  gameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.two, marginTop: Spacing.one, borderTopWidth: StyleSheet.hairlineWidth },
   scroll: { paddingBottom: Spacing.six },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   head: { gap: 2 },

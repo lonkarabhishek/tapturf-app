@@ -228,3 +228,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Favourite and recently viewed turfs
 - A heart in each turf page's header saves it; the Turfs tab shows "Your favourites" and "Recently viewed" (last 12, with Clear) as photo tiles. Kept on this phone only, like the website's (lib/myTurfs/store.ts): no account, nothing sent. src/lib/myTurfs.ts, src/components/my-turfs.tsx.
 - Checked: tsc, lint, iOS and web bundles, web test with a stand-in turf.
+
+### Turf pages: games here; Home: host one
+- Each turf page lists its open games still to come ("Games here", up to 5, spots left) above "Host a game here". Sport tags are capitalised.
+- Home's empty "Next 2 days" offers "Host one ›" next to "Find a game ›".
+- Checked: tsc, lint, iOS and web bundles, web test with a stand-in turf and game.

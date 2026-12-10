@@ -389,11 +389,18 @@ export default function HomeScreen() {
               <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
                 Nothing on in the next 2 days.
               </ThemedText>
-              <Pressable onPress={() => router.push('/games')} accessibilityRole="button" hitSlop={8}>
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                  Find a game ›
-                </ThemedText>
-              </Pressable>
+              <View style={styles.emptyActions}>
+                <Pressable onPress={() => router.push('/games')} accessibilityRole="button" hitSlop={8}>
+                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                    Find a game ›
+                  </ThemedText>
+                </Pressable>
+                <Pressable onPress={() => router.push('/game/new')} accessibilityRole="button" hitSlop={8}>
+                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                    Host one ›
+                  </ThemedText>
+                </Pressable>
+              </View>
             </View>
           ) : null}
         </View>
@@ -448,6 +455,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  emptyActions: { flexDirection: 'row', gap: Spacing.four },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

@@ -183,3 +183,17 @@ export function gamePoint(g: GameRow): { lat: number; lng: number } | null {
   const lng = Number(g.turf?.lng);
   return g.turf?.lat != null && g.turf?.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : null;
 }
+
+/** Open games still to come at one turf, soonest first (as the list reads them, with the anon key). */
+export async function fetchTurfGames(turfId: string): Promise<GameRow[]> {
+  const { data, error } = await supabase()
+    .from('games')
+    .select(COLUMNS)
+    .eq('turf_id', turfId)
+    .in('status', ['open', 'upcoming', 'active'])
+    .gte('date', todayIST())
+    .order('date', { ascending: true })
+    .order('start_time', { ascending: true })
+    .limit(10);
+  return error || !data ? [] : (data as unknown as GameRow[]);
+}
