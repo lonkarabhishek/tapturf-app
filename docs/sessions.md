@@ -253,3 +253,8 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Pull-to-refresh ball stuck on iPhone
 - Report: after a pull to refresh on Home, the tennis ball stayed on screen. Cause: while refreshing, the ball's pull-linked style was swapped off, and swapping it back did not take effect on iOS until the next scroll. The ball's style now stays tied to the pull at all times; iOS holds the page open while refreshing, so it still shows then. Home's refresh also always ends now, even if a read fails.
 - Checked: tsc, lint (0 errors), iOS and Android bundles. Not checked on a real iPhone from here.
+
+### Finished auction: results summary
+- When an auction is finished, its first tab is now "Results" (src/components/auction-results.tsx, after the website's Results): a gold hero with sold / unsold / spent in all and the dearest buy (photo, team, amount, "x times base"); the top 5 buys ranked; every squad as a card in its team colour (players, roles, pre-selected, prices, spent and left with a purse bar, "Share squad" as text); unsold players folded away. Tapping a player opens their card. Live auctions are unchanged.
+- Not ported from the website: posters, downloads, the history list, the "take these teams into a tournament" step.
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser test of a finished auction (no page errors, screenshot reviewed).

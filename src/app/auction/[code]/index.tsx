@@ -5,6 +5,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import { PlayerCard, useAuctionTags } from '@/components/player-card';
 import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { ArenaTabs, AU, Label, LivePill, Panel } from '@/components/auction-arena';
+import { Results } from '@/components/auction-results';
 import { Button } from '@/components/button';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -103,9 +104,11 @@ export default function AuctionWatchScreen() {
         {offline ? <Text style={styles.meta}>Offline: showing the last update seen.</Text> : null}
       </View>
 
-      <ArenaTabs options={TABS} value={tab} onChange={setTab} />
+      <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
 
-      {tab === 'now' ? (
+      {tab === 'now' && a.status === 'done' ? <Results a={a} onOpen={(x) => setCard(x.id)} /> : null}
+
+      {tab === 'now' && a.status !== 'done' ? (
         <>
           <Block a={a} now={now} />
           <Teams a={a} highlight={a.lot?.team} />
