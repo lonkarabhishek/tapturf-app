@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -13,10 +12,11 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { bid, errorText, ownerTeam } from '@/lib/auctionApi';
 import { ownerToken, readAuctionLink, saveOwner } from '@/lib/auctionStore';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
-import { useAuction } from '@/lib/useAuction';
+import { useAuction, useAuctionFeel } from '@/lib/useAuction';
 import { bidCheck, bidChoices, money, squadOf, teamMoney } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE, OWNER_TOKEN_RE } from '@/shared/auction/types';
 
@@ -44,6 +44,7 @@ export default function OwnerBidScreen() {
   useStageSounds(a, now, sound.play);
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [teamId, setTeamId] = useState<number | null>(null);
+  useAuctionFeel(a, teamId);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [paste, setPaste] = useState('');
   const [sending, setSending] = useState<number | null>(null);
@@ -157,10 +158,10 @@ export default function OwnerBidScreen() {
     if (r.view) take(r.view);
     if (r.ok) {
       setCustom('');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
     } else {
       setAnswer(r.error === 'room' ? 'In this auction bids are called out in the room; the organiser records them.' : errorText(r.error));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      haptic.error();
       if (r.error === 'forbidden') setLinkError('This bid link no longer works. Ask the organiser for your team’s new link.');
     }
   };

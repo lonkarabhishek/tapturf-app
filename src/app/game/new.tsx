@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import * as Haptics from 'expo-haptics';
 
 import { Button } from '@/components/button';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
@@ -10,6 +9,7 @@ import { askSignIn } from '@/components/live-panel';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { addDaysIST, todayIST } from '@/lib/games';
 import { addMinutes, HOST_SPORTS, hostGame, MAX_PLAYERS, MAX_PRICE, NOTES_MAX, searchTurfs, type Skill, type TurfPick } from '@/lib/host';
@@ -167,9 +167,13 @@ export default function HostGameScreen() {
     });
     setSending(false);
     if (r.ok) {
+      haptic.celebrate();
       router.replace({ pathname: '/game/[id]', params: { id: r.id } });
       setTimeout(() => Alert.alert('Your game is up', 'Share it so players can ask to join. Requests show on the game and on the Me tab.'), 400);
-    } else setError(r.error);
+    } else {
+      haptic.error();
+      setError(r.error);
+    }
   };
 
   const pickTurf = (t: TurfPick) => {
@@ -180,7 +184,7 @@ export default function HostGameScreen() {
   // The steps: 0 sport, 1 where, 2 when, 3 players and cost, 4 check and post.
   const [step, setStep] = useState(0);
   const go = (n: number) => {
-    void Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     setError(null);
     setStep(n);
   };

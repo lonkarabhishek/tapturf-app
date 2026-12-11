@@ -12,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { Spacing } from '@/constants/theme';
 import { deskSecret, ownerToken } from '@/lib/auctionStore';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
-import { useAuction } from '@/lib/useAuction';
+import { useAuction, useAuctionFeel } from '@/lib/useAuction';
 import { money, squadOf, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE } from '@/shared/auction/types';
 import { atLine } from '@/shared/auction/when';
@@ -31,6 +31,7 @@ export default function AuctionWatchScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
   const { view: a, gone, offline, read, now } = useAuction(ok ? code : null);
+  useAuctionFeel(a);
   const sound = useSound();
   useStageSounds(a, now, sound.play);
   const [tab, setTab] = useState<Tab>('now');

@@ -10,23 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { readKey, writeKey } from '@/lib/store';
-import {
-  DRAFT_KEY,
-  EXPENSE_COPY as C,
-  extraLine,
-  freshSplit,
-  headline,
-  LIMITS,
-  nameOf,
-  paidLines,
-  readDraft,
-  settle,
-  splitLink,
-  summaryText,
-  transferLines,
-  withPlayers,
-  type Split,
-} from '@/shared/tools/expenses';
+import { DRAFT_KEY, EXPENSE_COPY as C, extraLine, freshSplit, headline, LIMITS, nameOf, paidLines, readDraft, settle, splitLink, summaryText, transferLines, withPlayers, type Split } from '@/shared/tools/expenses';
 
 /** Who played and what was paid in, who pays whom out (the website's ExpenseSplitter, same maths). */
 export default function ExpenseSplitterScreen() {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { readAuction, settle } from '@/lib/auctionApi';
+import { haptic } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { AUCTION_EVENT, auctionTopic, type Auction } from '@/shared/auction/types';
 
@@ -94,9 +95,12 @@ export function useAuction(code: string | null, first?: Auction | null) {
   const removed = view?.status === 'removed';
   useEffect(() => {
     if (!code || !focused || removed || gone) return;
-    const t = setInterval(() => {
-      if (AppState.currentState === 'active') void read();
-    }, joined ? 12_000 : 3_000);
+    const t = setInterval(
+      () => {
+        if (AppState.currentState === 'active') void read();
+      },
+      joined ? 12_000 : 3_000,
+    );
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') void read();
     });
@@ -141,4 +145,31 @@ export function useAuction(code: string | null, first?: Auction | null) {
   }, [ticking, focused]);
 
   return { view, gone, offline, joined, read, take, serverNow, tick, now };
+}
+
+/**
+ * The phone feels the auction while you watch: a new bid taps, a player
+ * sold celebrates (to your team) or bumps (to another), unsold is a warning,
+ * and being outbid on the bid screen is a warning too. Nothing is felt for
+ * the first read, only for changes after it.
+ */
+export function useAuctionFeel(view: Auction | null, myTeam?: number | null) {
+  const before = useRef<Auction | null>(null);
+  useEffect(() => {
+    const was = before.current;
+    before.current = view;
+    if (!view || !was || view.rev <= was.rev) return;
+    if (view.last && view.last.id !== was.last?.id) {
+      if (view.last.k === 'unsold') haptic.warning();
+      else if (myTeam == null || view.last.team === myTeam) haptic.celebrate();
+      else haptic.bump();
+      return;
+    }
+    if (view.status === 'done' && was.status !== 'done') return haptic.success();
+    const lot = view.lot;
+    if (lot && was.lot && lot.player === was.lot.player && lot.bids > was.lot.bids) {
+      if (myTeam != null && was.lot.team === myTeam && lot.team !== myTeam) haptic.warning();
+      else if (myTeam == null || lot.team !== myTeam) haptic.tap();
+    }
+  }, [view, myTeam]);
 }

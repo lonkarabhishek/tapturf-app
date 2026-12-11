@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 
 /**
  * One line of filters: a row that scrolls sideways, each chip either a
@@ -14,7 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
  * Shared by Games and Turfs.
  */
 
-const tap = () => void Haptics.selectionAsync().catch(() => {});
+const tap = () => haptic.select();
 
 export function FilterBar({ children }: { children: ReactNode }) {
   return (

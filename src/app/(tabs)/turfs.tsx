@@ -1,17 +1,21 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
-import { TextField } from '@/components/inputs';
+import { Segmented, TextField } from '@/components/inputs';
 import { MyTurfs } from '@/components/my-turfs';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
+import { TurfMap } from '@/components/turf-map';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
 import { fetchNearTurfs, remember, type NearAnswer, type TurfCard as Turf } from '@/lib/turfs';
@@ -52,6 +56,15 @@ export default function TurfsScreen() {
   const [sort, setSort] = useState<Sort>('near');
   const [cap, setCap] = useState<number | null>(null);
   const [lights, setLights] = useState(false);
+  // List or Map. "?view=map" opens the map (from Home or a link).
+  const params = useLocalSearchParams<{ view?: string }>();
+  const [view, setView] = useState<'list' | 'map'>(params.view === 'map' ? 'map' : 'list');
+  const [askedView, setAskedView] = useState(params.view);
+  if (params.view !== askedView) {
+    setAskedView(params.view);
+    if (params.view === 'map' || params.view === 'list') setView(params.view);
+  }
+  const insets = useSafeAreaInsets();
 
   const load = useCallback(async (s: Source) => {
     const { lat, lng } = s.kind === 'gps' ? s : s.city;
@@ -171,75 +184,117 @@ export default function TurfsScreen() {
     </>
   );
 
+  const filters = source ? (
+    <>
+      <View style={[styles.search, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+        <ThemedText themeColor="textSecondary">⌕</ThemedText>
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search by name or area"
+          placeholderTextColor={theme.textSecondary}
+          style={[styles.searchInput, { color: theme.text }]}
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel="Search turfs by name or area"
+          clearButtonMode="while-editing"
+        />
+      </View>
+      <FilterBar>
+        <FilterPicker
+          title="Where"
+          label={locating ? 'Finding you…' : source.kind === 'gps' ? '📍 Near me' : `📍 ${source.city.label}`}
+          on
+          value={source.kind === 'gps' ? 'gps' : source.city.id}
+          options={[{ value: 'gps', label: 'Near me', sub: 'Uses your location once, not stored' }, ...CITIES.map((c) => ({ value: c.id, label: c.label, group: 'Cities' }))]}
+          onPick={(v) => {
+            if (v === 'gps') void locate();
+            else {
+              const c = CITIES.find((x) => x.id === v);
+              if (c) choose({ kind: 'city', city: c });
+            }
+          }}
+        />
+        {sports.length > 1 || sport ? (
+          <FilterPicker
+            title="Sport"
+            label={sport ?? 'All sports'}
+            on={!!sport}
+            value={sport ?? ''}
+            options={[{ value: '', label: 'All sports' }, ...sports.map((x) => ({ value: x, label: x }))]}
+            onPick={(v) => setSport(v || null)}
+          />
+        ) : null}
+        {view === 'list' ? (
+          <FilterPicker
+            title="Sort by"
+            label={sort === 'near' ? 'Nearest' : sort === 'cheap' ? 'Cheapest' : 'Top rated'}
+            on={sort !== 'near'}
+            value={sort}
+            options={[
+              { value: 'near', label: 'Nearest' },
+              { value: 'cheap', label: 'Cheapest', sub: 'By the lowest price the turf lists' },
+              { value: 'rated', label: 'Top rated', sub: 'By Google rating' },
+            ]}
+            onPick={setSort}
+          />
+        ) : null}
+        <FilterPicker
+          title="Price"
+          label={cap == null ? 'Any price' : `Up to ₹${cap.toLocaleString('en-IN')}`}
+          on={cap != null}
+          value={cap ?? 0}
+          options={[{ value: 0, label: 'Any price' }, ...PRICE_CAPS.map((c) => ({ value: c, label: `Up to ₹${c.toLocaleString('en-IN')}`, sub: 'Lowest listed price' }))]}
+          onPick={(v) => setCap(v || null)}
+        />
+        {view === 'list' ? <FilterChip label="Floodlights" on={lights} onPress={() => setLights(!lights)} /> : null}
+        {narrowed ? <FilterChip label="Clear" on={false} onPress={clear} /> : null}
+      </FilterBar>
+    </>
+  ) : null;
+
+  const toggle = (
+    <Segmented
+      options={[
+        { value: 'list', label: '☰  List' },
+        { value: 'map', label: '🗺️  Map' },
+      ]}
+      value={view}
+      onChange={(v) => {
+        haptic.select();
+        setView(v);
+      }}
+    />
+  );
+
+  if (view === 'map') {
+    const center = source ? (source.kind === 'gps' ? source : source.city) : null;
+    return (
+      <SafeAreaView edges={['top']} style={[styles.mapScreen, { backgroundColor: theme.background }]}>
+        <View style={styles.mapHead}>
+          <ThemedText type="subtitle">Turfs</ThemedText>
+          {toggle}
+          {filters}
+          {!source && !starting ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Showing all of India. Use 📍 on the map, or pick a city in the list view.
+            </ThemedText>
+          ) : null}
+        </View>
+        <TurfMap center={center ? { lat: center.lat, lng: center.lng } : null} sport={sport} search={search} cap={cap} bottomInset={Platform.OS === 'ios' ? insets.bottom + 56 : Spacing.two} />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <Screen title="Turfs" subtitle="Turfs near you, with a Call button." refreshing={refreshing} onRefresh={source && !choosing ? refresh : undefined}>
+      {toggle}
       {!choosing ? <MyTurfs /> : null}
       {starting ? <Loading /> : null}
       {!starting && (!source || choosing) ? chooser : null}
       {source && !choosing ? (
         <>
-          <View style={[styles.search, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-            <ThemedText themeColor="textSecondary">⌕</ThemedText>
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search by name or area"
-              placeholderTextColor={theme.textSecondary}
-              style={[styles.searchInput, { color: theme.text }]}
-              autoCorrect={false}
-              returnKeyType="search"
-              accessibilityLabel="Search turfs by name or area"
-              clearButtonMode="while-editing"
-            />
-          </View>
-          <FilterBar>
-            <FilterPicker
-              title="Where"
-              label={locating ? 'Finding you…' : source.kind === 'gps' ? '📍 Near me' : `📍 ${source.city.label}`}
-              on
-              value={source.kind === 'gps' ? 'gps' : source.city.id}
-              options={[{ value: 'gps', label: 'Near me', sub: 'Uses your location once, not stored' }, ...CITIES.map((c) => ({ value: c.id, label: c.label, group: 'Cities' }))]}
-              onPick={(v) => {
-                if (v === 'gps') void locate();
-                else {
-                  const c = CITIES.find((x) => x.id === v);
-                  if (c) choose({ kind: 'city', city: c });
-                }
-              }}
-            />
-            {sports.length > 1 || sport ? (
-              <FilterPicker
-                title="Sport"
-                label={sport ?? 'All sports'}
-                on={!!sport}
-                value={sport ?? ''}
-                options={[{ value: '', label: 'All sports' }, ...sports.map((x) => ({ value: x, label: x }))]}
-                onPick={(v) => setSport(v || null)}
-              />
-            ) : null}
-            <FilterPicker
-              title="Sort by"
-              label={sort === 'near' ? 'Nearest' : sort === 'cheap' ? 'Cheapest' : 'Top rated'}
-              on={sort !== 'near'}
-              value={sort}
-              options={[
-                { value: 'near', label: 'Nearest' },
-                { value: 'cheap', label: 'Cheapest', sub: 'By the lowest price the turf lists' },
-                { value: 'rated', label: 'Top rated', sub: 'By Google rating' },
-              ]}
-              onPick={setSort}
-            />
-            <FilterPicker
-              title="Price"
-              label={cap == null ? 'Any price' : `Up to ₹${cap.toLocaleString('en-IN')}`}
-              on={cap != null}
-              value={cap ?? 0}
-              options={[{ value: 0, label: 'Any price' }, ...PRICE_CAPS.map((c) => ({ value: c, label: `Up to ₹${c.toLocaleString('en-IN')}`, sub: 'Lowest listed price' }))]}
-              onPick={(v) => setCap(v || null)}
-            />
-            <FilterChip label="Floodlights" on={lights} onPress={() => setLights(!lights)} />
-            {narrowed ? <FilterChip label="Clear" on={false} onPress={clear} /> : null}
-          </FilterBar>
+          {filters}
           {denied ? (
             <ThemedText type="small" style={{ color: theme.accent }}>
               Location is off for TapTurf. Pick your city in Where, or turn location on in Settings.
@@ -286,4 +341,6 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 10 },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 20, padding: Spacing.four, alignItems: 'center', gap: Spacing.two },
   centerText: { textAlign: 'center' },
+  mapScreen: { flex: 1 },
+  mapHead: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.two, gap: Spacing.two },
 });

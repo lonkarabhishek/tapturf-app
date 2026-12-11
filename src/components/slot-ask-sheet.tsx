@@ -10,6 +10,7 @@ import { ASK_COPY as C } from '@/shared/slotAsk/copy';
 import { slotAskMessage } from '@/shared/slotAsk/message';
 import { clockLabel, shortDate } from '@/shared/slotAsk/slots';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
+import { haptic } from '@/lib/haptics';
 
 /**
  * "Ask for a slot", as on the website's turf page
@@ -74,6 +75,7 @@ export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp }
       today,
     });
     onClose();
+    haptic.success();
     void Linking.openURL(`https://wa.me/${whatsapp.digits}?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 

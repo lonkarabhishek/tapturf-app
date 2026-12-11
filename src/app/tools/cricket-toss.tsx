@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { flip, type Face } from '@/lib/toss';
+import { haptic } from '@/lib/haptics';
 
 const FLIP_MS = 1400;
 const TURNS = 6;
@@ -23,6 +24,7 @@ export default function CricketTossScreen() {
 
   const toss = () => {
     const face = flip();
+    haptic.tap();
     setFlipping(true);
     setResult(null);
     spin.setValue(0);
@@ -36,6 +38,8 @@ export default function CricketTossScreen() {
         Animated.timing(lift, { toValue: 0, duration: FLIP_MS / 2, easing: Easing.bounce, useNativeDriver: true }),
       ]),
     ]).start(() => {
+      haptic.heavy();
+      setTimeout(() => haptic.success(), 120);
       setResult(face);
       setTally((t) => ({ ...t, [face]: t[face] + 1 }));
       setFlipping(false);

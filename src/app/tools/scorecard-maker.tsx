@@ -57,12 +57,9 @@ function ResultCard({ c, k }: { c: Form; k: number }) {
     { name: c.aName || 'Team A', score: score(c.aRuns, c.aWkts, c.aOvers) },
     { name: c.bName || 'Team B', score: score(c.bRuns, c.bWkts, c.bOvers) },
   ];
-  const extras = [
-    c.potm ? ['Player of the match', c.potm] : null,
-    c.topScorer ? ['Top scorer', c.topScorer] : null,
-    c.bestBowler ? ['Best bowler', c.bestBowler] : null,
-    c.venue ? ['Venue', c.venue] : null,
-  ].filter((x): x is [string, string] => !!x);
+  const extras = [c.potm ? ['Player of the match', c.potm] : null, c.topScorer ? ['Top scorer', c.topScorer] : null, c.bestBowler ? ['Best bowler', c.bestBowler] : null, c.venue ? ['Venue', c.venue] : null].filter(
+    (x): x is [string, string] => !!x,
+  );
   const pad = px(72);
   return (
     <View style={{ width: px(SIZE), height: px(SIZE), backgroundColor: '#111113', padding: pad, paddingTop: 0 }}>
@@ -198,10 +195,14 @@ export default function ScorecardMakerScreen() {
         value={battedFirst}
         onChange={setBattedFirst}
       />
-      <SwitchRow label="Type the result myself" value={ownResult} onChange={(v: boolean) => {
-        setOwnResult(v);
-        if (v && !f.result) set('result')(suggested);
-      }} />
+      <SwitchRow
+        label="Type the result myself"
+        value={ownResult}
+        onChange={(v: boolean) => {
+          setOwnResult(v);
+          if (v && !f.result) set('result')(suggested);
+        }}
+      />
       {ownResult ? <TextField label="Result" value={f.result} onChangeText={set('result')} maxLength={60} /> : null}
       <SwitchRow label="Add player of the match, top scorer and more" value={more} onChange={setMore} />
       {more ? (
@@ -225,7 +226,14 @@ export default function ScorecardMakerScreen() {
       </View>
       <View style={styles.row}>
         <Button label="Share as text" variant="secondary" onPress={() => Share.share({ message: asText }).catch(() => {})} disabled={!ready} />
-        <Button label="Clear" variant="secondary" onPress={() => { setF(EMPTY); setOwnResult(false); }} />
+        <Button
+          label="Clear"
+          variant="secondary"
+          onPress={() => {
+            setF(EMPTY);
+            setOwnResult(false);
+          }}
+        />
       </View>
       {!ready ? (
         <ThemedText type="small" themeColor="textSecondary">

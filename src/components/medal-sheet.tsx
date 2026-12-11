@@ -1,5 +1,4 @@
 import { File, Paths } from 'expo-file-system';
-import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -12,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { API_BASE } from '@/config';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { profileUrl } from '@/lib/profile';
 
 /**
@@ -46,7 +46,7 @@ export function MedalSheet({ medal, username, onClose }: { medal: MedalInfo | nu
     if (!def) return;
     const link = username ? `\n${profileUrl(username)}` : '';
     const line = medal?.earned ? `I earned the ${def.name} medal on TapTurf: ${def.blurb}.` : `Going for the ${def.name} medal on TapTurf: ${def.blurb}.`;
-    void Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     Share.share({ message: `${line}${link}` }).catch(() => {});
   };
 

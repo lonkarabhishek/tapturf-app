@@ -1,6 +1,6 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Share, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -10,12 +10,36 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { deleteLive, ownedSecret } from '@/lib/liveSend';
 import { fetchFollowed, isLiveBoard, validCode, type Followed } from '@/lib/follow';
 import { deriveBoard } from '@/shared/board/index';
 import type { Board, BoardView } from '@/shared/board/types';
 import { derive, type MatchView, type Match } from '@/shared/cricket/scoring';
-import { freshness } from '@/shared/live/follow';
+import { freshness, nextPoll } from '@/shared/live/follow';
+
+/**
+ * What the phone feels when a followed score moves: a six celebrates, a
+ * wicket knocks, a four bumps, any other new score taps, and the result
+ * buzzes once. Only for a newer answer about the same match; never for the
+ * first read.
+ */
+function feelLive(before: Followed | null, next: Followed) {
+  if (!before?.match || !next.match || next.rev <= before.rev) return;
+  if (next.status === 'done' && before.status !== 'done') return haptic.success();
+  const a = (before.match as { events?: unknown[]; id?: unknown }) ?? {};
+  const b = (next.match as { events?: unknown[]; id?: unknown }) ?? {};
+  if (!Array.isArray(a.events) || !Array.isArray(b.events) || a.id !== b.id || b.events.length <= a.events.length) return;
+  const added = b.events.slice(a.events.length) as { type?: unknown; runs?: unknown; extra?: unknown; wicket?: unknown }[];
+  if (isLiveBoard(next.match)) return haptic.bump();
+  const balls = added.filter((e) => e?.type === 'ball');
+  if (!balls.length) return;
+  if (balls.some((e) => !!e.wicket)) return haptic.wicket();
+  const bat = (e: (typeof balls)[number]) => (e.extra === 'none' || e.extra === 'noBall' ? Number(e.runs) || 0 : 0);
+  if (balls.some((e) => bat(e) >= 6)) return haptic.celebrate();
+  if (balls.some((e) => bat(e) === 4)) return haptic.bump();
+  haptic.tap();
+}
 
 function CricketView({ v }: { v: MatchView }) {
   const theme = useTheme();
@@ -28,7 +52,10 @@ function CricketView({ v }: { v: MatchView }) {
         </ThemedText>
         {v.innings.map((i) => (
           <ThemedText key={i.index} style={i === cur && v.status === 'live' ? styles.score : styles.scoreSmall}>
-            {i.battingName} {i.score} <ThemedText type="small" themeColor="textSecondary">({i.overs} ov)</ThemedText>
+            {i.battingName} {i.score}{' '}
+            <ThemedText type="small" themeColor="textSecondary">
+              ({i.overs} ov)
+            </ThemedText>
           </ThemedText>
         ))}
         <ThemedText type="smallBold" style={{ color: v.result ? theme.primary : theme.text, textAlign: 'center' }}>
@@ -45,9 +72,11 @@ function CricketView({ v }: { v: MatchView }) {
 
       {v.status === 'live' && (cur.striker || cur.bowler) ? (
         <Card>
-          {[cur.striker, cur.nonStriker].filter((b) => b !== null).map((b) => (
-            <Row key={b!.id} cells={[`${b!.name}${b!.onStrike ? '*' : ''}`, `${b!.runs} (${b!.balls})`]} bold={b!.onStrike} />
-          ))}
+          {[cur.striker, cur.nonStriker]
+            .filter((b) => b !== null)
+            .map((b) => (
+              <Row key={b!.id} cells={[`${b!.name}${b!.onStrike ? '*' : ''}`, `${b!.runs} (${b!.balls})`]} bold={b!.onStrike} />
+            ))}
           {cur.bowler ? <Row cells={[cur.bowler.name, `${cur.bowler.wickets}/${cur.bowler.runs} (${cur.bowler.overs})`]} dim /> : null}
           {cur.partnership ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -207,12 +236,45 @@ export default function FollowScreen() {
     ]);
   };
 
+  const [polls, setPolls] = useState(0);
   const apply = useCallback((r: Awaited<ReturnType<typeof fetchFollowed>>) => {
     if (r.ok) {
-      setData(r.value);
+      setData((before) => {
+        feelLive(before, r.value);
+        return r.value;
+      });
       setError(null);
     } else setError(r.error);
+    setPolls((n) => n + 1);
   }, []);
+
+  // Keep the score moving by itself, by the website's follower rules (shared/live/follow.ts nextPoll), only while this
+  // screen is open and the app is in front.
+  const [focused, setFocused] = useState(true);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  const [openedAt] = useState(() => Date.now());
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => setActive(st === 'active'));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!ok || !focused || !active || !data) return;
+    const now = Date.now();
+    const wait = nextPoll(data.status, data.updatedAt ? now - data.updatedAt : null, now - openedAt);
+    if (wait === null || wait === 'stop') return;
+    let live = true;
+    const t = setTimeout(() => void fetchFollowed(code).then((r) => live && apply(r)), wait);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [ok, focused, active, data, code, apply, openedAt, polls]);
 
   useEffect(() => {
     if (!ok) return;
@@ -239,8 +301,7 @@ export default function FollowScreen() {
     }
   }, [data]);
 
-  const fresh =
-    data && data.updatedAt !== null && (data.status === 'live' || data.status === 'done') ? freshness(data.status, Math.max(0, data.fetchedAt - data.updatedAt)) : null;
+  const fresh = data && data.updatedAt !== null && (data.status === 'live' || data.status === 'done') ? freshness(data.status, Math.max(0, data.fetchedAt - data.updatedAt)) : null;
 
   const link = `https://www.tapturf.in/live/${code}`;
 
@@ -254,7 +315,8 @@ export default function FollowScreen() {
       {data && (data.status === 'stopped' || data.status === 'expired') ? <Notice title="This live score has ended" body="The scorer turned the link off." /> : null}
       {fresh ? (
         <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.primary : theme.textSecondary }}>
-          {fresh.text}{data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Pull down to refresh.` : ''}
+          {fresh.text}
+          {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Pull down to refresh.` : ''}
         </ThemedText>
       ) : null}
       {view?.cricket ? <CricketView v={view.cricket} /> : null}

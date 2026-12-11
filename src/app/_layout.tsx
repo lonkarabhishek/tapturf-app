@@ -45,6 +45,7 @@ export default function RootLayout() {
         <Stack.Screen name="calendar" options={{ title: 'Calendar' }} />
         <Stack.Screen name="passport" options={{ title: 'Your games' }} />
         <Stack.Screen name="stats" options={{ title: 'Your stats' }} />
+        <Stack.Screen name="map" options={{ title: 'Map' }} />
       </Stack>
     </ThemeProvider>
   );

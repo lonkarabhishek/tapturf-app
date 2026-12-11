@@ -1,9 +1,9 @@
-import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { openTool, toggleFavourite, TOOLS, type ToolId } from '@/lib/tools';
 
 /** A row of tool tiles (favourites, recent, popular): two across, icon and name. */
@@ -53,7 +53,7 @@ export function ToolRow({ id, fav, last }: { id: ToolId; fav: boolean; last?: bo
       </Pressable>
       <Pressable
         onPress={() => {
-          void Haptics.selectionAsync().catch(() => {});
+          haptic.select();
           void toggleFavourite(id);
         }}
         hitSlop={8}

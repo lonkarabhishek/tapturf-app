@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { readKey, writeKey } from '@/lib/store';
 import {
   activityText,
@@ -43,11 +43,11 @@ const clock = (at: number) => new Date(at).toLocaleTimeString('en-IN', { hour: '
 
 /** How the phone buzzes, by what was tapped (the website's BUZZ patterns, as native haptics). */
 function buzz(kind: TapKind | 'undo' | 'innings', overDone: boolean) {
-  if (overDone) return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  if (kind === 'wicket' || kind === 'wicketOnly') return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-  if (kind === 'innings') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  if (kind === 'ball' || kind === 'undo') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  if (overDone) return haptic.success();
+  if (kind === 'wicket' || kind === 'wicketOnly') return haptic.wicket();
+  if (kind === 'innings') return haptic.heavy();
+  if (kind === 'ball' || kind === 'undo') return haptic.tap();
+  return haptic.bump();
 }
 
 export default function UmpireCounterScreen() {
@@ -90,7 +90,7 @@ export default function UmpireCounterScreen() {
   const tap = (k: TapKind | 'undo' | 'innings') => {
     const next = withTap(state, k, now());
     save(next);
-    if (prefs.buzz) buzz(k, k !== 'undo' && countOf(next).overDone).catch(() => {});
+    if (prefs.buzz) buzz(k, k !== 'undo' && countOf(next).overDone);
   };
 
   const newMatch = () =>
@@ -235,7 +235,7 @@ export default function UmpireCounterScreen() {
         {recent.length ? (
           recent.map((l) => (
             <ThemedText key={l.n} type="small" style={l.undone && l.k !== 'undo' ? styles.struck : undefined}>
-              {clock(l.at)}  {l.label}
+              {clock(l.at)} {l.label}
               {l.undone && l.k !== 'undo' ? ` (${C.takenBack})` : ''}
               {l.where ? `  ·  ${l.where}` : ''}
             </ThemedText>

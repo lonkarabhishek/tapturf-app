@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { splitTeams, type SplitMode } from '@/shared/tools/teams';
+import { haptic } from '@/lib/haptics';
 
 type Player = { name: string; rating: number };
 
@@ -45,7 +46,14 @@ export default function TeamGeneratorScreen() {
 
   const generate = () => {
     if (!canGo) return;
-    setTeams(splitTeams(names.map((name) => ({ name, rating: ratings[name] ?? 3 })), n, mode));
+    setTeams(
+      splitTeams(
+        names.map((name) => ({ name, rating: ratings[name] ?? 3 })),
+        n,
+        mode,
+      ),
+    );
+    haptic.bump();
     setCopied(false);
   };
 
@@ -68,9 +76,24 @@ export default function TeamGeneratorScreen() {
         autoCapitalize="words"
       />
       <ThemedText type="smallBold">Teams</ThemedText>
-      <Segmented options={[{ value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }]} value={count} onChange={setCount} />
+      <Segmented
+        options={[
+          { value: '2', label: '2' },
+          { value: '3', label: '3' },
+          { value: '4', label: '4' },
+        ]}
+        value={count}
+        onChange={setCount}
+      />
       <ThemedText type="smallBold">How to split</ThemedText>
-      <Segmented options={[{ value: 'random', label: 'Random' }, { value: 'balanced', label: 'Balanced' }]} value={mode} onChange={setMode} />
+      <Segmented
+        options={[
+          { value: 'random', label: 'Random' },
+          { value: 'balanced', label: 'Balanced' },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
 
       {mode === 'balanced' && names.length ? (
         <Card>

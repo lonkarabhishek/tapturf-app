@@ -1,9 +1,9 @@
-import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { canManage, setMode, useMode, type Mode } from '@/lib/owner';
 
 const MODES: { value: Mode; label: string; icon: string }[] = [
@@ -29,7 +29,7 @@ export function ModeSwitch() {
             key={m.value}
             onPress={() => {
               if (on) return;
-              void Haptics.selectionAsync().catch(() => {});
+              haptic.select();
               setMode(m.value);
             }}
             accessibilityRole="radio"

@@ -14,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { signOut, useSession } from '@/lib/auth';
 import {
   ago,
@@ -37,6 +38,7 @@ import {
   type Profile,
 } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
+import { SwitchRow } from '@/components/inputs';
 import { MedalCoin } from '@/components/medal';
 import { MedalSheet, type MedalInfo } from '@/components/medal-sheet';
 import { MEDALS, bestFirst } from '@/shared/profile/medals';
@@ -174,6 +176,7 @@ export default function MeScreen() {
       <Screen title="Me" subtitle="Your games, requests, live matches, auctions and alerts.">
         <SignInCard signedInButRefused={signedIn} />
         <Line icon="📅" title="What's on" body="Games, tournament matches and auctions coming up on TapTurf" href="/calendar" />
+        <AppSettings />
       </Screen>
     );
   }
@@ -200,6 +203,7 @@ export default function MeScreen() {
       {tab === 'requests' ? <RequestsTab d={d} reload={read} /> : null}
       {tab === 'matches' ? <MatchesTab d={d} /> : null}
       {tab === 'alerts' ? <AlertsTab d={d} reload={read} /> : null}
+      <AppSettings />
       <AccountLinks />
       <View style={styles.footer}>
         <Pressable
@@ -251,6 +255,19 @@ function OwnerAccess() {
 }
 
 /** Account and privacy: what the app does not do itself yet opens on tapturf.in. */
+/** Settings kept on this phone only. */
+function AppSettings() {
+  const on = useHapticsOn();
+  return (
+    <Section title="On this phone">
+      <SwitchRow label="Vibration and haptics" value={on} onChange={setHapticsOn} />
+      <ThemedText type="small" themeColor="textSecondary">
+        A buzz for sixes, wickets, players sold, games joined and more. {"Your phone's own haptics setting also applies."}
+      </ThemedText>
+    </Section>
+  );
+}
+
 function AccountLinks() {
   return (
     <Section title="Account and privacy">
@@ -495,7 +512,10 @@ function Medals({ ids, username }: { ids: string[]; username: string | null }) {
             style={({ pressed }) => [styles.medal, pressed && { opacity: 0.6 }]}
             accessibilityRole="button"
             accessibilityLabel={`${m.name}: ${m.blurb}. Open to share`}
-            onPress={() => setOpen({ id: m.id, earned: true })}>
+            onPress={() => {
+              haptic.select();
+              setOpen({ id: m.id, earned: true });
+            }}>
             <MedalCoin id={m.id} size={60} />
             <ThemedText style={styles.medalName} numberOfLines={2}>
               {m.name}
@@ -728,7 +748,10 @@ function RequestsTab({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     setBusy(id);
     const err = await f();
     setBusy(null);
-    if (err) RNAlert.alert('That did not go through', err);
+    if (err) {
+      haptic.error();
+      RNAlert.alert('That did not go through', err);
+    } else haptic.success();
     await reload();
   };
 

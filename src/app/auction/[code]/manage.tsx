@@ -1,5 +1,4 @@
 import * as Crypto from 'expo-crypto';
-import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { act, claim, errorText, readManage } from '@/lib/auctionApi';
 import { deskSecret, saveDesk } from '@/lib/auctionStore';
@@ -110,7 +110,9 @@ export default function AuctionDeskScreen() {
     if (r.ok) {
       if (r.manage) setManage(r.manage);
       else if (op.op === 'approve' || op.op === 'reject' || op.op === 'team_token') void loadManage();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      if (op.op === 'sold') haptic.celebrate();
+      else if (op.op === 'unsold') haptic.warning();
+      else haptic.tap();
       after?.();
       return true;
     }

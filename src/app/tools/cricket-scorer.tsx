@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LivePanel } from '@/components/live-panel';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
@@ -86,7 +86,14 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
         <Stepper label="Overs an innings" value={overs} min={1} max={50} onChange={setOvers} />
         <Stepper label="Players a side" value={players} min={2} max={11} onChange={setPlayers} />
         <ThemedText type="smallBold">Batting first</ThemedText>
-        <Segmented options={[{ value: 'a', label: a }, { value: 'b', label: b }]} value={first} onChange={setFirst} />
+        <Segmented
+          options={[
+            { value: 'a', label: a },
+            { value: 'b', label: b },
+          ]}
+          value={first}
+          onChange={setFirst}
+        />
       </Card>
       <Card>
         <SwitchRow label="A wide gives a run" value={wideRun} onChange={setWideRun} />
@@ -165,6 +172,16 @@ const EXTRAS: { value: Extra; label: string }[] = [
   { value: 'legBye', label: 'Leg bye' },
 ];
 
+/** What a ball feels like: a six celebrates, a four bumps, a wicket knocks twice, anything else is a light tap. */
+function feelBall(e: { type: string; runs?: number; extra?: string; wicket?: unknown }) {
+  if (e.type !== 'ball') return haptic.tap();
+  if (e.wicket) return haptic.wicket();
+  const offBat = e.extra === 'none' || e.extra === 'noBall' ? (e.runs ?? 0) : 0;
+  if (offBat >= 6) return haptic.celebrate();
+  if (offBat === 4) return haptic.bump();
+  haptic.tap();
+}
+
 /** The ball as the engine takes it: runs off the bat on a fair ball or a no-ball, else runs taken as extras. */
 function ballOf(extra: Extra, runs: number): BallEvent {
   if (extra === 'none' || extra === 'noBall') return { type: 'ball', extra, runs };
@@ -190,7 +207,16 @@ function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra:
   return (
     <Card>
       <ThemedText type="smallBold">Wicket{extra !== 'none' ? ` on a ${EXTRAS.find((e) => e.value === extra)!.label.toLowerCase()}` : ''}</ThemedText>
-      {view.current.nonStriker ? <Segmented options={[{ value: 'striker', label: striker }, { value: 'nonStriker', label: non }]} value={out} onChange={setOut} /> : null}
+      {view.current.nonStriker ? (
+        <Segmented
+          options={[
+            { value: 'striker', label: striker },
+            { value: 'nonStriker', label: non },
+          ]}
+          value={out}
+          onChange={setOut}
+        />
+      ) : null}
       <ThemedText type="small" themeColor="textSecondary">
         Runs completed before the wicket
       </ThemedText>
@@ -277,7 +303,7 @@ export default function CricketScorerScreen() {
     save(apply(match, ev));
     setExtra('none');
     setWicket(false);
-    Haptics.impactAsync(e.type === 'ball' && e.wicket ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    feelBall(e);
   };
 
   const confirm = (title: string, body: string, yes: string, run: () => void) =>

@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -8,6 +7,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { answerBooking, bookingError, fetchBookings, setBookingRequestsOn, useMode, type BookingAnswer, type BookingRequest, type Bookings, type Venue } from '@/lib/owner';
 
 /**
@@ -108,7 +108,10 @@ function TurfRequests({ row, many, onChange }: { row: Row; many: boolean; onChan
     setBusy(r.id);
     const res = await answerBooking(r.id, action);
     setBusy(null);
-    if ('ok' in res) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if ('ok' in res) {
+      if (action === 'confirm') haptic.success();
+      else haptic.warning();
+    } else haptic.error();
     onChange(res);
   };
 

@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { SlotAskSheet } from '@/components/slot-ask-sheet';
+import { haptic } from '@/lib/haptics';
 import { call, cityLabel, directions, fetchTurf, km, rememberedTurf, rupees, type TurfDetail } from '@/lib/turfs';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { fetchTurfGames, ownTitle, todayIST, addDaysIST, type GameRow } from '@/lib/games';
@@ -145,7 +145,7 @@ export default function TurfScreen() {
             ? () => (
                 <Pressable
                   onPress={() => {
-                    void Haptics.selectionAsync().catch(() => {});
+                    haptic.select();
                     void toggleFav(tile);
                   }}
                   hitSlop={10}
@@ -260,6 +260,14 @@ export default function TurfScreen() {
                       </ThemedText>
                     </Pressable>
                   ))}
+                </Card>
+              ) : null}
+              {typeof turf.lat === 'number' && typeof turf.lng === 'number' ? (
+                <Card onPress={() => router.push({ pathname: '/map', params: { lat: String(turf.lat), lng: String(turf.lng), k: turf.slug || id } })} accessibilityLabel="See this turf on the map">
+                  <ThemedText type="smallBold">🗺️ On the map</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    See where it is, and the turfs around it with their prices.
+                  </ThemedText>
                 </Card>
               ) : null}
               <Card onPress={() => router.push({ pathname: '/game/new', params: { turfId: id, turfName: turf.name } })} accessibilityLabel="Host a game here">

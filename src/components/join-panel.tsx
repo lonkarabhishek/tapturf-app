@@ -9,6 +9,7 @@ import { askSignIn } from '@/components/live-panel';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { askToJoin, readJoin, type JoinState } from '@/lib/join';
 import { callOff, postUpdate, UPDATE_CHARS } from '@/lib/host';
@@ -37,7 +38,14 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const read = useCallback(async () => setState(await readJoin(gameId)), [gameId]);
+  const read = useCallback(async () => {
+    const next = await readJoin(gameId);
+    // You were waiting and the host said yes: the best news this screen gives.
+    setState((before) => {
+      if (before?.kind === 'mine' && before.status === 'pending' && next.kind === 'mine' && next.status === 'accepted') haptic.celebrate();
+      return next;
+    });
+  }, [gameId]);
 
   useEffect(() => {
     if (!session) return;
@@ -101,11 +109,7 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
           {s === 'accepted' ? "You're in! 🎉" : s === 'declined' ? 'The host said no this time' : 'Request sent'}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {s === 'accepted'
-            ? 'See you on the turf. The host may post updates here.'
-            : s === 'declined'
-              ? 'Find another game in the Games tab.'
-              : 'Waiting for the host to answer. You will get an alert in Me.'}
+          {s === 'accepted' ? 'See you on the turf. The host may post updates here.' : s === 'declined' ? 'Find another game in the Games tab.' : 'Waiting for the host to answer. You will get an alert in Me.'}
         </ThemedText>
         {s === 'pending' ? (
           <View style={styles.row}>
@@ -151,8 +155,13 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
             setBusy(true);
             const err = await askToJoin(gameId, note);
             setBusy(false);
-            if (err) Alert.alert('Could not send your request', err);
-            else setNote('');
+            if (err) {
+              haptic.error();
+              Alert.alert('Could not send your request', err);
+            } else {
+              haptic.success();
+              setNote('');
+            }
             await read();
             onChange();
           }}
@@ -179,6 +188,7 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
     const r = await postUpdate(gameId, text);
     setBusy(null);
     if (r.ok) {
+      haptic.success();
       setText('');
       setSaid(r.notified ? `Posted. ${r.notified} ${r.notified === 1 ? 'player was' : 'players were'} told.` : 'Posted.');
       onChange?.();

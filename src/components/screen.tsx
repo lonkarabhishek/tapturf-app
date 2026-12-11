@@ -8,6 +8,7 @@ import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 
 type Props = {
   title?: string;
@@ -69,7 +70,10 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
           onRefresh ? (
             <RefreshControl
               refreshing={!!refreshing}
-              onRefresh={onRefresh}
+              onRefresh={() => {
+                haptic.tap();
+                onRefresh?.();
+              }}
               tintColor={ownBall ? 'transparent' : arena ? '#f5c451' : theme.primary}
               colors={['#FFFFFF']}
               progressBackgroundColor="#C9E52F"

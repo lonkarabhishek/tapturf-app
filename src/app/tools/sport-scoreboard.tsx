@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LivePanel } from '@/components/live-panel';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
@@ -27,8 +27,7 @@ const wallNow = () => Date.now();
 /** The copy sent to a live link carries the phone's clock at send, so followers' clocks tick from it (website LiveScoreboard). */
 const forLive = (b: { id: string }) => ({ ...b, sentAt: wallNow() });
 
-const optionOn = (rules: AnyRules, option: RulePreset<AnyRules>['options'][number]) =>
-  Object.entries(option.rules).every(([k, v]) => (rules as Record<string, unknown>)[k] === v);
+const optionOn = (rules: AnyRules, option: RulePreset<AnyRules>['options'][number]) => Object.entries(option.rules).every(([k, v]) => (rules as Record<string, unknown>)[k] === v);
 
 function Setup({ onStart }: { onStart: (b: Board) => void }) {
   const theme = useTheme();
@@ -145,6 +144,14 @@ export default function SportScoreboardScreen() {
     return () => clearInterval(t);
   }, [running]);
 
+  // The clock reaching its time buzzes once (a countdown at zero, or a period's length reached).
+  const isLate = view ? timeUp(view, now) : false;
+  const wasLate = useRef(isLate);
+  useEffect(() => {
+    if (isLate && !wasLate.current) haptic.countdown();
+    wasLate.current = isLate;
+  }, [isLate]);
+
   useEffect(() => {
     if (!board || view?.status === 'done') return;
     activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
@@ -178,7 +185,9 @@ export default function SportScoreboardScreen() {
     }
     const commit = () => {
       save(applyBoard(board, ev));
-      Haptics.impactAsync(a.tone === 'primary' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      if (a.tone === 'warn' || a.tone === 'danger') haptic.warning();
+      else if (a.tone === 'primary') haptic.bump();
+      else haptic.tap();
     };
     // Ending, abandoning or a retirement is one stray tap from ruining a match: ask first.
     if (a.tone === 'warn' || a.tone === 'danger') {

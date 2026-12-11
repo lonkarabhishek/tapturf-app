@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -9,6 +8,7 @@ import { askSignIn } from '@/components/live-panel';
 import { ModeSwitch } from '@/components/mode-switch';
 import { MyStatsCard } from '@/components/my-stats';
 import { OwnerHome } from '@/components/owner-home';
+import { haptic } from '@/lib/haptics';
 import { useMode } from '@/lib/owner';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -348,7 +348,7 @@ const FOCUS_ICON: Record<Focus['kind'], string> = {
 /** The one card Home leads with (lib/focus.ts): what you are in the middle of, and the way back into it. */
 function FocusCard({ f }: { f: Focus }) {
   const go = (href: string) => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic.tap();
     router.push(href as Href);
   };
   const dark = f.kind === 'auction' || f.kind === 'owner';
@@ -402,7 +402,7 @@ function QuickActions() {
         <Pressable
           key={q.label}
           onPress={() => {
-            void Haptics.selectionAsync().catch(() => {});
+            haptic.select();
             router.push(q.href);
           }}
           accessibilityRole="button"
