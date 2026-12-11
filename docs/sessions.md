@@ -269,3 +269,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 ### Me tab shows your photo
 - The Me tab's icon is now the signed-in person's photo (TapTurf profile photo, else the Google one), round, with a teal ring when the tab is selected. A tab icon must be an image file, so src/components/me-tab-photo.tsx draws the photo off screen and saves it with react-native-view-shot (28 pt at 3x), then the tabs layout passes the two PNGs to NativeTabs.Trigger.Icon (renderingMode original). Signed out, no photo, or until it is drawn: the person icon. Web keeps the person icon.
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles, web smoke test (no page errors). The icon itself is native only and was not seen from here.
+
+### Product vision, roadmap, and Phase 1 step 1: Tools tab
+- The owner's product vision and the review of the app against it are in docs/roadmap.md, with the decisions taken (tabs, notifications, builds, new tools) and the phased plan. Keep it up to date each session.
+- Tabs are now Home, Games, Tools, Turfs, Me. Calendar moved from a tab to a page (src/app/calendar.tsx), opened from Home ("Next 2 days", Calendar ›) and from Me ("Your calendar"; signed out "What's on").
+- New Tools tab (src/app/(tabs)/tools.tsx): favourites, used lately, then Match day / Tournaments and auctions / Calculators. Star any tool (haptic tap) to keep it on Home. src/lib/tools.ts is the one list of working tools, with favourites and recents in AsyncStorage. Home's folded "Free tools" grid became "Your tools" (favourites, else recent, else the most used four) with "All tools ›".
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles, browser test (tabs, starring, recent noted, Home tiles, All tools, calendar link; no page errors).

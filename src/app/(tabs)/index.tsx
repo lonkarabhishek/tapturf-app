@@ -10,6 +10,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
+import { ToolTiles } from '@/components/tool-tiles';
+import { POPULAR, useToolLists } from '@/lib/tools';
 import { loadMyCalendar, type CalEvent, type Kind } from '@/lib/calendar';
 import { addDaysIST, todayIST } from '@/lib/games';
 import { loadAwards, type AwardItem } from '@/lib/home';
@@ -24,19 +26,7 @@ import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from 
  * folded away at the bottom. Signed out: a sign-in card, live, tools.
  */
 
-type Tool = { title: string; body: string; icon: string; href?: Href };
-const TOOLS: Tool[] = [
-  { title: 'Cricket scorer', body: 'Ball by ball, live on tapturf.in', icon: '🏏', href: '/tools/cricket-scorer' },
-  { title: 'Scoreboards', body: 'Football, badminton and more', icon: '⚽', href: '/tools/sport-scoreboard' },
-  { title: 'Cricket toss', body: 'Heads or tails', icon: '🪙', href: '/tools/cricket-toss' },
-  { title: 'Umpire counter', body: 'Balls, overs, wickets', icon: '🔢', href: '/tools/umpire-counter' },
-  { title: 'Team generator', body: 'Fair teams in a tap', icon: '👥', href: '/tools/team-generator' },
-  { title: 'Expense splitter', body: 'Who pays whom', icon: '💸', href: '/tools/expense-splitter' },
-  { title: 'Host a tournament', body: 'League, playoffs or a series, live', icon: '🏆', href: '/tournament/new' },
-  { title: 'Auctions', body: 'Follow, bid or run one', icon: '🔨', href: '/auctions' },
-  { title: 'Scorecard maker', body: 'A result card to share', icon: '🖼️', href: '/tools/scorecard-maker' },
-  { title: 'NRR calculator', body: 'Net run rate', icon: '📈', href: '/tools/nrr-calculator' },
-];
+
 
 const KIND_COLOR: Record<Kind, [string, string]> = {
   game: ['#14C2B2', '#00877C'],
@@ -244,39 +234,15 @@ function LiveTile({ m }: { m: LiveMatch }) {
   );
 }
 
-function Tools({ open, toggle }: { open: boolean; toggle: () => void }) {
-  const theme = useTheme();
+/** Your tools on Home: the starred ones, else the ones used lately, else the most used; all of them on the Tools tab. */
+function YourTools() {
+  const { favs, recent, ready } = useToolLists();
+  if (!ready) return null;
+  const ids = (favs.length ? favs : recent.length ? recent : POPULAR).slice(0, 4);
   return (
-    <View style={[styles.toolsBox, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      <Pressable onPress={toggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.toolsHead}>
-        <View style={[styles.toolsIcon, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText style={styles.toolsIconText}>🧰</ThemedText>
-        </View>
-        <View style={styles.flex}>
-          <ThemedText type="smallBold">Free tools</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            Scorer, toss, scoreboards, teams, auctions and more
-          </ThemedText>
-        </View>
-        <ThemedText style={[styles.chev, { color: theme.textSecondary, transform: [{ rotate: open ? '90deg' : '0deg' }] }]}>›</ThemedText>
-      </Pressable>
-      {open ? (
-        <View style={styles.grid}>
-          {TOOLS.map((t) => (
-            <Pressable
-              key={t.title}
-              onPress={() => router.push(t.href!)}
-              accessibilityRole="button"
-              accessibilityLabel={t.title}
-              style={({ pressed }) => [styles.tool, { backgroundColor: theme.background }, pressed && styles.pressed]}>
-              <ThemedText style={styles.toolIcon}>{t.icon}</ThemedText>
-              <ThemedText type="smallBold" numberOfLines={1} style={styles.toolTitle}>
-                {t.title}
-              </ThemedText>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+    <View style={styles.toolsSection}>
+      <SectionHead title={favs.length ? 'Your tools' : recent.length ? 'Tools you used' : 'Free tools'} right="All tools ›" onRight={() => router.navigate('/tools')} />
+      <ToolTiles ids={ids} />
     </View>
   );
 }
@@ -288,7 +254,6 @@ export default function HomeScreen() {
   const session = useSession();
   const [live, setLive] = useState<LiveBrowse | null>(null);
   const [mine, setMine] = useState<MineState>({ kind: 'none' });
-  const [toolsOpen, setToolsOpen] = useState<boolean | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);
   const liveRef = useRef<LiveBrowse | null>(null);
@@ -329,7 +294,6 @@ export default function HomeScreen() {
   const meta = session?.user.user_metadata as { full_name?: string; name?: string; avatar_url?: string } | undefined;
   const first = ((d?.profile.name || meta?.full_name || meta?.name || '').trim().split(/\s+/)[0] || null) as string | null;
   const photo = d?.profile.profile_image_url ?? null;
-  const showTools = toolsOpen ?? !signedIn;
   const liveNow = live?.live ?? [];
 
   return (
@@ -453,12 +417,13 @@ export default function HomeScreen() {
         )}
       </View>
 
-      <Tools open={showTools} toggle={() => setToolsOpen(!showTools)} />
+      <YourTools />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  toolsSection: { gap: Spacing.two },
   emptyActions: { flexDirection: 'row', gap: Spacing.four },
   flex: { flex: 1 },
   center: { textAlign: 'center' },

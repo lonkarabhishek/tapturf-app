@@ -173,6 +173,7 @@ export default function MeScreen() {
     return (
       <Screen title="Me" subtitle="Your games, requests, live matches, auctions and alerts.">
         <SignInCard signedInButRefused={signedIn} />
+        <Line icon="📅" title="What's on" body="Games, tournament matches and auctions coming up on TapTurf" href="/calendar" />
       </Screen>
     );
   }
@@ -191,6 +192,7 @@ export default function MeScreen() {
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
       <ProfileCard profile={d.profile} played={d.played} />
       <Medals ids={d.played?.medals ?? []} />
+      <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
       <Tabs tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
       {tab === 'requests' ? <RequestsTab d={d} reload={read} /> : null}

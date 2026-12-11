@@ -209,7 +209,6 @@ export default function CalendarScreen() {
 
   return (
     <Screen
-      title="Calendar"
       subtitle={scope === 'mine' ? 'Your games, requests, auctions and matches.' : 'Games, tournament matches and auctions coming up on TapTurf.'}
       refreshing={refreshing}
       onRefresh={async () => {

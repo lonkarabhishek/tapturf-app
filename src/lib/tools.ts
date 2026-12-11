@@ -1,0 +1,89 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router, type Href } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+
+/**
+ * Every working tool in the app, grouped by what someone is doing
+ * (docs/roadmap.md, Tools), and the ones this phone has starred or
+ * opened lately. Only tools that work are listed: nothing half built.
+ * Favourites and recents are kept on the phone only.
+ */
+
+export type ToolId = 'scorer' | 'toss' | 'teams' | 'umpire' | 'boards' | 'scorecard' | 'tournament' | 'auctions' | 'live' | 'nrr' | 'expenses';
+export type Tool = { id: ToolId; title: string; body: string; icon: string; href: Href; offline?: boolean };
+
+export const TOOLS: Record<ToolId, Tool> = {
+  scorer: { id: 'scorer', title: 'Cricket scorer', body: 'Ball by ball, live on tapturf.in', icon: '🏏', href: '/tools/cricket-scorer' },
+  toss: { id: 'toss', title: 'Cricket toss', body: 'Heads or tails', icon: '🪙', href: '/tools/cricket-toss', offline: true },
+  teams: { id: 'teams', title: 'Team generator', body: 'Fair teams in a tap', icon: '👥', href: '/tools/team-generator', offline: true },
+  umpire: { id: 'umpire', title: 'Umpire counter', body: 'Balls, overs, wickets', icon: '🔢', href: '/tools/umpire-counter', offline: true },
+  boards: { id: 'boards', title: 'Scoreboards', body: 'Football, badminton and more', icon: '⚽', href: '/tools/sport-scoreboard', offline: true },
+  scorecard: { id: 'scorecard', title: 'Scorecard maker', body: 'A result card to share', icon: '🖼️', href: '/tools/scorecard-maker', offline: true },
+  tournament: { id: 'tournament', title: 'Host a tournament', body: 'League, playoffs or a series, live', icon: '🏆', href: '/tournament/new' },
+  auctions: { id: 'auctions', title: 'Player auctions', body: 'Run one, bid, or follow live', icon: '🔨', href: '/auctions' },
+  live: { id: 'live', title: 'Live matches', body: 'Scores, tournaments and auctions now', icon: '📡', href: '/live' },
+  nrr: { id: 'nrr', title: 'NRR calculator', body: 'Net run rate', icon: '📈', href: '/tools/nrr-calculator', offline: true },
+  expenses: { id: 'expenses', title: 'Expense splitter', body: 'Who pays whom', icon: '💸', href: '/tools/expense-splitter', offline: true },
+};
+
+export const TOOL_GROUPS: { title: string; blurb: string; ids: ToolId[] }[] = [
+  { title: 'Match day', blurb: 'On the ground, before and during the game', ids: ['scorer', 'toss', 'teams', 'umpire', 'boards', 'scorecard'] },
+  { title: 'Tournaments and auctions', blurb: 'Run the whole event', ids: ['tournament', 'auctions', 'live'] },
+  { title: 'Calculators', blurb: 'Sort out the numbers', ids: ['nrr', 'expenses'] },
+];
+
+/** For someone who has starred and opened nothing yet. */
+export const POPULAR: ToolId[] = ['scorer', 'toss', 'teams', 'auctions'];
+
+const FAVS_KEY = 'tapturf_app_tool_favs_v1';
+const RECENT_KEY = 'tapturf_app_tool_recent_v1';
+const RECENT_MAX = 6;
+
+const isId = (x: unknown): x is ToolId => typeof x === 'string' && x in TOOLS;
+
+async function readIds(key: string): Promise<ToolId[]> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list) ? list.filter(isId) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Every screen showing tools hears a change made on another. */
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((f) => f());
+
+export async function toggleFavourite(id: ToolId) {
+  const now = await readIds(FAVS_KEY);
+  const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+  await AsyncStorage.setItem(FAVS_KEY, JSON.stringify(next)).catch(() => {});
+  changed();
+}
+
+/** Opens a tool and notes it as recently used. */
+export function openTool(id: ToolId) {
+  router.push(TOOLS[id].href);
+  void readIds(RECENT_KEY).then(async (now) => {
+    const next = [id, ...now.filter((x) => x !== id)].slice(0, RECENT_MAX);
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
+    changed();
+  });
+}
+
+export function useToolLists(): { favs: ToolId[]; recent: ToolId[]; ready: boolean } {
+  const [state, setState] = useState<{ favs: ToolId[]; recent: ToolId[]; ready: boolean }>({ favs: [], recent: [], ready: false });
+  const load = useCallback(() => {
+    void Promise.all([readIds(FAVS_KEY), readIds(RECENT_KEY)]).then(([favs, recent]) => setState({ favs, recent, ready: true }));
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(load, 0);
+    listeners.add(load);
+    return () => {
+      clearTimeout(t);
+      listeners.delete(load);
+    };
+  }, [load]);
+  return state;
+}

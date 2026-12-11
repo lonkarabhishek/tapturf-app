@@ -12,9 +12,8 @@ import {
 import { Colors } from "@/constants/theme";
 
 /**
- * Five tabs, the most a phone's tab bar holds, as the website's phone nav
- * (Home, Turfs, Games, Me): Home (live now and the tools), Games,
- * Calendar, Turfs, Me. The full Live page opens from Home.
+ * Five tabs, the most a phone's tab bar holds (docs/roadmap.md, decided 11 Dec 2026):
+ * Home, Games, Tools, Turfs, Me. The calendar opens from Home and Me.
  */
 export default function TabsLayout() {
   const c = Colors[useColorScheme() === "dark" ? "dark" : "light"];
@@ -43,9 +42,9 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="person.3" md="groups" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="calendar">
-          <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+        <NativeTabs.Trigger name="tools">
+          <NativeTabs.Trigger.Label>Tools</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver" md="handyman" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="turfs">
           <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
