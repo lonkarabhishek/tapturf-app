@@ -41,6 +41,8 @@ import { MedalCoin } from '@/components/medal';
 import { MEDALS, bestFirst } from '@/shared/profile/medals';
 import { profileUrl } from '@/lib/profile';
 import { useMyTurfs } from '@/lib/myTurfs';
+import { canManage, ownerProblem, setMode, useOwner } from '@/lib/owner';
+import { BUILD } from '@/build';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -191,6 +193,7 @@ export default function MeScreen() {
       <Medals ids={d.played?.medals ?? []} />
       <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
       <SavedTurfs />
+      <OwnerAccess />
       <Tabs tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
       {tab === 'requests' ? <RequestsTab d={d} reload={read} /> : null}
@@ -209,7 +212,7 @@ export default function MeScreen() {
           </ThemedText>
         </Pressable>
         <ThemedText type="small" themeColor="textSecondary">
-          {`TapTurf app ${Constants.expoConfig?.version ?? ''}`.trim()}
+          {`TapTurf app ${Constants.expoConfig?.version ?? ''} · ${BUILD}`}
         </ThemedText>
       </View>
     </Screen>
@@ -218,6 +221,33 @@ export default function MeScreen() {
 
 const SITE = 'https://www.tapturf.in';
 const openSite = (path: string) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {});
+
+/**
+ * Turf owner access, said plainly: Manage your turfs for an approved owner;
+ * for anyone else nothing, unless the check itself failed (then why).
+ */
+function OwnerAccess() {
+  const owner = useOwner();
+  const problem = ownerProblem();
+  if (owner === undefined) return null;
+  if (canManage(owner)) {
+    const n = owner!.venues.length;
+    return (
+      <Pressable
+        onPress={() => {
+          setMode('manage');
+          router.navigate('/');
+        }}
+        accessibilityRole="button">
+        <Line icon="🏟️" title="Manage your turfs" body={`${n === 1 ? '1 turf' : `${n} turfs`}${owner!.admin ? ' (admin view)' : ''} · or use Play | Manage at the top of Home`} />
+      </Pressable>
+    );
+  }
+  if (owner?.pending.length) return <Line icon="⏳" title="Turf claim waiting" body={`TapTurf is checking: ${owner.pending.map((p) => p.name).join(', ')}`} />;
+  if (problem?.kind === 'not_signed') return <Line icon="⚠️" title="Turf tools could not confirm this sign-in" body="TapTurf did not take this session as a Google sign-in. Sign out and sign in with Google again." />;
+  if (problem?.kind === 'error') return <Line icon="⚠️" title="Could not check turf owner access" body={problem.detail.slice(0, 160)} />;
+  return null;
+}
 
 /** Account and privacy: what the app does not do itself yet opens on tapturf.in. */
 function AccountLinks() {

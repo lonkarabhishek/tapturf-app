@@ -69,9 +69,27 @@ async function claimedTurfs(): Promise<Venue[]> {
   }));
 }
 
+/**
+ * Why the last check found nothing to manage, for the Me tab: 'not_signed'
+ * when the database did not take this session as a Google sign-in, 'error'
+ * when the call failed, null when it answered.
+ */
+let lastProblem: { kind: 'not_signed' | 'error'; detail: string } | null = null;
+export const ownerProblem = () => lastProblem;
+
 export async function loadOwner(): Promise<OwnerState | null> {
-  const home = await ownerRpc<OwnerHome>('owner_home');
-  if (!home || !home.signed_in) return null;
+  let home: OwnerHome;
+  try {
+    home = await ownerRpc<OwnerHome>('owner_home');
+  } catch (e) {
+    lastProblem = { kind: 'error', detail: e instanceof Error ? e.message : String(e) };
+    throw e;
+  }
+  if (!home || !home.signed_in) {
+    lastProblem = { kind: 'not_signed', detail: '' };
+    return null;
+  }
+  lastProblem = null;
   const mine: Venue[] = (home.turfs ?? []).map((t) => ({ id: t.id, name: t.name, city: t.city, area: t.area, cover: t.cover, status: t.status, since: t.since }));
   const active = mine.filter((t) => t.status === 'active');
   const pending = mine.filter((t) => t.status === 'pending');

@@ -323,3 +323,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Turfs tab (Manage): each turf with photo, place, Owner or Admin view, how complete its page is, last 7 days, Manage and See page; claims waiting for TapTurf; Claim another turf (tapturf.in/my).
 - The admin's look at other owners' turfs shows numbers and the page, but cannot answer requests or change slots: the database only lets a turf's own approved owner do that.
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles; stand-in browser tests: a player sees no switch; an owner sees it, Manage shows the owner Home and tabs, Confirm sent owner_answer_booking_request with the request id, the Turfs tab lists both turfs, Manage is remembered after a reload; every owner call went with p_token null; no page errors. Not checked with a real owner account: the first real check is the owner signing in on a phone.
+
+### Owner access shown on Me, build label
+- The owner said the Play | Manage switch did not show on their phone. Not yet known why: an update not yet loaded, or the owner check answering nothing.
+- Me now has an Owner access line: Manage your turfs (n turfs, admin view) for an approved owner; Turf claim waiting; or, when the check found nothing because of a problem, why (the session was not taken as a Google sign-in, or the call failed, with its message). A player with no turfs sees nothing.
+- Under Sign out: "TapTurf app 1.0.0 · 11 Dec · owners 2" (src/build.ts, changed with every publish), so a phone shows which update it runs.
+- Checked: tsc, lint, web / iOS / Android bundles, owner browser test re-run.
