@@ -58,10 +58,18 @@ export type TurfDetail = TurfCard & {
   opening_hours: Record<string, string> | null;
   call: NormalizedIndianPhone | null;
   whatsapp: NormalizedIndianPhone | null;
+  start_time: string | null;
+  end_time: string | null;
+  is_24x7: boolean | null;
+  closed_days: string | null;
+  roof: 'covered' | 'partly' | 'open' | null;
+  formats: string[];
+  number_of_grounds: number | null;
+  surface_type: string | null;
 };
 
 const DETAIL_COLUMNS =
-  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone';
+  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone, start_time, end_time, is_24x7, closed_days, roof, formats, number_of_grounds, surface_type';
 
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : []);
 const https = (x: string[]) => x.filter((u) => u.startsWith('https://'));
@@ -91,6 +99,14 @@ export async function fetchTurf(id: string): Promise<{ data: TurfDetail | null; 
       opening_hours: hours,
       call: links.call,
       whatsapp: links.whatsapp,
+      start_time: typeof row.start_time === 'string' ? row.start_time : null,
+      end_time: typeof row.end_time === 'string' ? row.end_time : null,
+      is_24x7: typeof row.is_24x7 === 'boolean' ? row.is_24x7 : null,
+      closed_days: typeof row.closed_days === 'string' ? row.closed_days : null,
+      roof: row.roof === 'covered' || row.roof === 'partly' || row.roof === 'open' ? row.roof : null,
+      formats: strings(row.formats),
+      number_of_grounds: typeof row.number_of_grounds === 'number' && row.number_of_grounds > 0 ? row.number_of_grounds : null,
+      surface_type: typeof row.surface_type === 'string' && row.surface_type.trim() ? row.surface_type.trim() : null,
     },
     error: null,
   };
@@ -107,9 +123,7 @@ export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 /** "From ₹1,000 an hour": the lowest price the turf lists, or null. */
 export function fromPrice(t: TurfCard): string | null {
-  const prices = [t.morning_price, t.afternoon_price, t.evening_price, t.weekend_morning_price, t.weekend_afternoon_price, t.weekend_evening_price].filter(
-    (p): p is number => typeof p === 'number' && p > 0,
-  );
+  const prices = [t.morning_price, t.afternoon_price, t.evening_price, t.weekend_morning_price, t.weekend_afternoon_price, t.weekend_evening_price].filter((p): p is number => typeof p === 'number' && p > 0);
   if (!prices.length) return null;
   const unit = t.price_unit === 'per_hour' || !t.price_unit ? ' an hour' : t.price_unit === 'per_slot' ? ' a slot' : '';
   return `From ${rupees(Math.min(...prices))}${unit}`;
@@ -132,9 +146,7 @@ export function directions(t: Pick<TurfCard, 'lat' | 'lng' | 'name' | 'address'>
   const label = encodeURIComponent(t.name);
   if (has) {
     const ll = `${t.lat},${t.lng}`;
-    return Linking.openURL(Platform.OS === 'ios' ? `https://maps.apple.com/?daddr=${ll}&q=${label}` : `geo:0,0?q=${ll}(${label})`).catch(() =>
-      Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${ll}`),
-    );
+    return Linking.openURL(Platform.OS === 'ios' ? `https://maps.apple.com/?daddr=${ll}&q=${label}` : `geo:0,0?q=${ll}(${label})`).catch(() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${ll}`));
   }
   const q = encodeURIComponent([t.name, t.address].filter(Boolean).join(', '));
   return Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);

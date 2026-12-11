@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -17,7 +17,9 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { whereAmI } from '@/lib/location';
+import { loadTrending } from '@/lib/map';
 import { readKey, writeKey } from '@/lib/store';
+import { trendingCards, type TrendCard } from '@/lib/turfExtras';
 import { fetchNearTurfs, remember, type NearAnswer, type TurfCard as Turf } from '@/lib/turfs';
 import { CITIES, type City } from '@/shared/cities';
 
@@ -25,6 +27,7 @@ const CITY_KEY = 'tapturf_near_city_v1';
 
 type Sort = 'near' | 'cheap' | 'rated';
 const PRICE_CAPS = [800, 1200, 1600, 2000];
+const TREND_W = 280;
 
 /** The lowest price a turf lists (any time, any day), or null. */
 function lowest(t: Turf): number | null {
@@ -65,6 +68,22 @@ export default function TurfsScreen() {
     if (params.view === 'map' || params.view === 'list') setView(params.view);
   }
   const insets = useSafeAreaInsets();
+  // Trending: the carousel above the list, and a chip on any card in the top 10 (GET /api/map/trending).
+  const [trend, setTrend] = useState<{ cards: TrendCard[]; local: boolean } | null>(null);
+  const [ranks, setRanks] = useState<Map<string, number>>(new Map());
+  const trendKey = source ? (source.kind === 'gps' ? `${source.lat.toFixed(2)},${source.lng.toFixed(2)}` : source.city.id) : '';
+  useEffect(() => {
+    if (!trendKey) return;
+    let live = true;
+    const [a, b] = trendKey.includes(',') ? trendKey.split(',').map(Number) : [NaN, NaN];
+    const city = CITIES.find((c) => c.id === trendKey);
+    const near = city ? { lat: city.lat, lng: city.lng } : Number.isFinite(a) ? { lat: a, lng: b } : null;
+    void trendingCards(near).then((r) => live && setTrend(r));
+    void loadTrending().then((t) => live && t && setRanks(new Map(t.list.map((x) => [x.k, x.r]))));
+    return () => {
+      live = false;
+    };
+  }, [trendKey]);
 
   const load = useCallback(async (s: Source) => {
     const { lat, lng } = s.kind === 'gps' ? s : s.city;
@@ -287,7 +306,7 @@ export default function TurfsScreen() {
   }
 
   return (
-    <Screen title="Turfs" subtitle="Turfs near you, with a Call button." refreshing={refreshing} onRefresh={source && !choosing ? refresh : undefined}>
+    <Screen title="Turfs" subtitle="Grounds near you. Call or ask for a slot in one tap." refreshing={refreshing} onRefresh={source && !choosing ? refresh : undefined}>
       {toggle}
       {!choosing ? <MyTurfs /> : null}
       {starting ? <Loading /> : null}
@@ -323,8 +342,24 @@ export default function TurfsScreen() {
               <Button label="Clear filters" onPress={clear} />
             </View>
           ) : null}
+          {trend && !narrowed && answer ? (
+            <View style={styles.trendBlock}>
+              <View style={styles.trendHead}>
+                <ThemedText style={styles.trendTitle}>🔥 {trend.local ? 'Trending near you' : 'Trending across India'}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Most viewed · last 7 days
+                </ThemedText>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trendRow} snapToInterval={TREND_W + Spacing.three} decelerationRate="fast">
+                {trend.cards.map((t) => (
+                  <TurfCard key={t.id} t={t} rank={t.rank} width={TREND_W} />
+                ))}
+              </ScrollView>
+              <ThemedText style={[styles.trendTitle, styles.padH]}>{source.kind === 'gps' ? 'Near you' : `In ${source.city.label}`}</ThemedText>
+            </View>
+          ) : null}
           {shown.map((t) => (
-            <TurfCard key={t.id} t={t} />
+            <TurfCard key={t.id} t={t} rank={ranks.get(t.id) ?? ranks.get(t.slug) ?? null} />
           ))}
         </>
       ) : null}
@@ -342,5 +377,10 @@ const styles = StyleSheet.create({
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 20, padding: Spacing.four, alignItems: 'center', gap: Spacing.two },
   centerText: { textAlign: 'center' },
   mapScreen: { flex: 1 },
+  trendBlock: { gap: Spacing.two, marginHorizontal: -Spacing.three },
+  trendHead: { paddingHorizontal: Spacing.three, gap: 0 },
+  trendTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3 },
+  padH: { paddingHorizontal: Spacing.three },
+  trendRow: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   mapHead: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.two, gap: Spacing.two },
 });
