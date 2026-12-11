@@ -5,7 +5,6 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Amount, AU, BigAmount, ClockRing, inkOn, Ink, Label, Panel, TeamMark } from '@/components/auction-arena';
 
-import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { imageUrl } from '@/lib/auctionApi';
 import { clockLeft, lotNext, money, soldWords, teamMoney, totals } from '@/shared/auction/rules';

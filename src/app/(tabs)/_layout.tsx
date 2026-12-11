@@ -1,22 +1,17 @@
-import { NativeTabs } from "expo-router/native-tabs";
-import { useState } from "react";
-import { useColorScheme } from "react-native";
+import { NativeTabs } from 'expo-router/native-tabs';
+import { useState } from 'react';
+import { useColorScheme } from 'react-native';
 
-import {
-  TAB_PHOTO_PT,
-  TabPhotoMaker,
-  useMePhotoUrl,
-  type TabPhoto,
-} from "@/components/me-tab-photo";
+import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/components/me-tab-photo';
 
-import { Colors } from "@/constants/theme";
+import { Colors } from '@/constants/theme';
 
 /**
  * Five tabs, the most a phone's tab bar holds (docs/roadmap.md, decided 11 Dec 2026):
  * Home, Games, Tools, Turfs, Me. The calendar opens from Home and Me.
  */
 export default function TabsLayout() {
-  const c = Colors[useColorScheme() === "dark" ? "dark" : "light"];
+  const c = Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // The Me tab shows your photo once it is drawn (components/me-tab-photo.tsx); until then, and signed out, the person icon.
   const url = useMePhotoUrl();
   const [photo, setPhoto] = useState<TabPhoto | null>(null);
@@ -28,12 +23,7 @@ export default function TabsLayout() {
   });
   return (
     <>
-      <NativeTabs
-        backgroundColor={c.background}
-        indicatorColor={c.backgroundSelected}
-        tintColor={c.primary}
-        labelStyle={{ selected: { color: c.primary } }}
-      >
+      <NativeTabs backgroundColor={c.background} indicatorColor={c.backgroundSelected} tintColor={c.primary} labelStyle={{ selected: { color: c.primary } }}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="house" md="home" />
@@ -61,10 +51,7 @@ export default function TabsLayout() {
               renderingMode="original"
             />
           ) : (
-            <NativeTabs.Trigger.Icon
-              sf="person.crop.circle"
-              md="account_circle"
-            />
+            <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
           )}
         </NativeTabs.Trigger>
       </NativeTabs>

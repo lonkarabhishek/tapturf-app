@@ -264,4 +264,5 @@ The owner's four phases, reordered slightly around what exists. Each item is one
 ## 4. Progress log
 - 11 Dec 2026: roadmap written.
 - 11 Dec 2026: Phase 1 step 1 done: Tools tab (favourites, recent, groups); Calendar moved to Home and Me.
-- Next: Phase 1 step 2, adaptive Home.
+- 11 Dec 2026: Phase 1 step 2 done: adaptive Home (main card by rules, quick actions, games you can join).
+- Next: Phase 1 step 3, Games (Discover / My games / Invitations, filters, empty states).

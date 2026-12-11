@@ -1,0 +1,130 @@
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/card';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { ownTitle, skillWords, type GameRow } from '@/lib/games';
+import { km } from '@/lib/turfs';
+
+/** An open game as the Games tab and Home list it: time, sport, venue, distance, spots left and the price. */
+
+export const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
+
+/** YYYY-MM-DD plus n days (calendar arithmetic, no time zones involved). */
+export function addDays(day: string, n: number) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "Today", "Tomorrow", or "Sat 13 Dec", by India's calendar. */
+export function dayTitle(day: string, today: string) {
+  if (day === today) return 'Today';
+  if (day === addDays(today, 1)) return 'Tomorrow';
+  const d = new Date(`${day}T00:00:00Z`);
+  return isNaN(d.getTime()) ? day : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** "7:30 pm" from "19:30:00". */
+export function clock(t: string | null) {
+  if (!t) return null;
+  const [h, m] = t.split(':').map(Number);
+  if (!Number.isFinite(h)) return null;
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const h12 = h % 12 || 12;
+  return m ? `${h12}:${String(m).padStart(2, '0')} ${ampm}` : `${h12} ${ampm}`;
+}
+
+export const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
+
+/** day: shown over the time when the list is not already grouped by day (Home). */
+export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: string }) {
+  const theme = useTheme();
+  const venue = g.turf?.name ?? g.venue_name ?? 'Venue to be confirmed';
+  const area = g.turf?.area ?? g.venue_area ?? g.turf?.city ?? g.venue_city;
+  const max = g.max_players ?? null;
+  const have = g.current_players ?? 0;
+  const left = max != null ? Math.max(0, max - have) : null;
+  const time = clock(g.start_time);
+  const end = clock(g.end_time);
+  const sport = (g.sport ?? '').toLowerCase();
+  const title = ownTitle(g.title, g.sport);
+  const sportLine = `${SPORT_ICON[sport] ?? '🎯'} ${cap(g.sport) || 'Game'}`;
+  return (
+    <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${title ?? `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
+      <View style={styles.cardRow}>
+        <View style={[styles.timeBox, { backgroundColor: theme.backgroundSelected }]}>
+          {day ? (
+            <ThemedText style={[styles.dayText, { color: theme.primary }]} numberOfLines={1}>
+              {day.toUpperCase()}
+            </ThemedText>
+          ) : null}
+          <ThemedText style={styles.timeText}>{time ?? 'Any'}</ThemedText>
+          {end ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              to {end}
+            </ThemedText>
+          ) : null}
+        </View>
+        <View style={styles.body}>
+          {title ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                {[sportLine, skillWords(g.skill_level)].filter(Boolean).join(' · ')}
+              </ThemedText>
+              <ThemedText type="smallBold" numberOfLines={2}>
+                {title}
+              </ThemedText>
+            </>
+          ) : (
+            <ThemedText type="smallBold" numberOfLines={2}>
+              {sportLine}
+              {g.skill_level ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {`  ·  ${skillWords(g.skill_level)}`}
+                </ThemedText>
+              ) : null}
+            </ThemedText>
+          )}
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            📍 {[venue, area].filter(Boolean).join(', ')}
+          </ThemedText>
+          {away != null ? (
+            <ThemedText type="small" style={{ color: theme.primary, fontWeight: 700 }}>
+              {km(away)}
+            </ThemedText>
+          ) : null}
+          {max != null ? (
+            <View style={styles.spots}>
+              <View style={[styles.bar, { backgroundColor: theme.backgroundSelected }]}>
+                <View style={[styles.fill, { width: `${Math.min(100, (have / Math.max(1, max)) * 100)}%`, backgroundColor: left === 0 ? theme.textSecondary : theme.primary }]} />
+              </View>
+              <ThemedText type="small" style={{ color: left === 0 ? theme.textSecondary : left! <= 2 ? theme.accent : theme.primary, fontWeight: 700 }}>
+                {left === 0 ? 'Full' : `${left} ${left === 1 ? 'spot' : 'spots'} left`}
+              </ThemedText>
+            </View>
+          ) : null}
+          {g.price_per_player ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              ₹{g.price_per_player} each
+            </ThemedText>
+          ) : null}
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  cardRow: { flexDirection: 'row', gap: Spacing.three },
+  timeBox: { width: 76, borderRadius: Radius.card / 1.5, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 4 },
+  dayText: { fontSize: 10, lineHeight: 13, fontWeight: 800, letterSpacing: 0.5, textAlign: 'center' },
+  timeText: { fontSize: 16, fontWeight: 800, textAlign: 'center' },
+  center: { textAlign: 'center' },
+  body: { flex: 1, gap: 2 },
+  spots: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: 4 },
+  bar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+});
