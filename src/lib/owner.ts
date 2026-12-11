@@ -234,6 +234,8 @@ export type OwnerTurf = {
   owner_phone?: string | null;
   landline_phone?: string | null;
   contact_phone?: string | null;
+  price_owner_confirmed?: boolean | null;
+  has_listed_bands?: boolean;
 };
 export type RecentReview = { id?: string; rating: number; comment: string | null; author: string; source: string; created_at: string };
 export type Dashboard = {
@@ -321,3 +323,43 @@ export function bookingError(e: string): string {
 
 /** Links to the website's myTapTurf for what the app does not do yet. */
 export const myTurfUrl = (id: string, tab?: 'page' | 'analytics') => `https://www.tapturf.in/my/turf/${id}${tab ? `?tab=${tab}` : ''}`;
+
+// ── Editing the page (owner_update_turf, owner_set_roof) ─────────────────
+
+/**
+ * The same database functions the website's editor (myTapturf, components/my/EditListing.tsx) calls. Each checks on the
+ * server that this sign-in may manage the turf (_can_manage) and every value; the app only sends what changed. A save
+ * is logged (turf_edit_log) and queues the website's turf page to refresh at the next minute (20261020_cache_queue.sql).
+ */
+export type Roof = 'covered' | 'partly' | 'open';
+export type SaveAnswer = { ok: true } | { ok: false; error: string; field?: string };
+
+const answerOf = (r: { ok?: boolean; error?: string; field?: string } | null): SaveAnswer => (r?.ok ? { ok: true } : { ok: false, error: r?.error ?? 'unknown', ...(r?.field ? { field: r.field } : {}) });
+
+export async function updateTurf(turfId: string, patch: Record<string, unknown>): Promise<SaveAnswer> {
+  try {
+    return answerOf(await ownerRpc<{ ok?: boolean; error?: string; field?: string }>('owner_update_turf', { p_turf_id: turfId, p_patch: patch }));
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function setRoof(turfId: string, roof: Roof | null): Promise<SaveAnswer> {
+  try {
+    return answerOf(await ownerRpc<{ ok?: boolean; error?: string; field?: string }>('owner_set_roof', { p_turf_id: turfId, p_roof: roof }));
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+/** What the owner said is over the ground (turfs.roof, a public column). undefined: could not read it, so the old Covered question stays. */
+export async function readRoof(turfId: string): Promise<{ roof: Roof | null } | undefined> {
+  try {
+    const { data, error } = await supabase().from('turfs').select('roof').eq('id', turfId).maybeSingle();
+    if (error || !data) return undefined;
+    const roof = (data as { roof?: unknown }).roof;
+    return { roof: roof === 'covered' || roof === 'partly' || roof === 'open' ? roof : null };
+  } catch {
+    return undefined;
+  }
+}

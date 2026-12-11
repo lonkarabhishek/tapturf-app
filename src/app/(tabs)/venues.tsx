@@ -140,6 +140,11 @@ function VenueCard({ v, d, current, onManage }: { v: Venue; d: Dashboard | null 
               Manage
             </ThemedText>
           </Pressable>
+          {v.status !== 'pending' ? (
+            <Pressable onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: v.id } })} accessibilityRole="button" style={[styles.btn, { borderColor: theme.border, borderWidth: 1 }]}>
+              <ThemedText type="smallBold">Edit</ThemedText>
+            </Pressable>
+          ) : null}
           <Pressable onPress={() => router.push({ pathname: '/turf/[id]', params: { id: v.id } })} accessibilityRole="button" style={[styles.btn, { borderColor: theme.border, borderWidth: 1 }]}>
             <ThemedText type="smallBold">See page</ThemedText>
           </Pressable>
