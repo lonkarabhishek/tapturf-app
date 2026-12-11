@@ -265,4 +265,5 @@ The owner's four phases, reordered slightly around what exists. Each item is one
 - 11 Dec 2026: roadmap written.
 - 11 Dec 2026: Phase 1 step 1 done: Tools tab (favourites, recent, groups); Calendar moved to Home and Me.
 - 11 Dec 2026: Phase 1 step 2 done: adaptive Home (main card by rules, quick actions, games you can join).
-- Next: Phase 1 step 3, Games (Discover / My games / Invitations, filters, empty states).
+- Done: Phase 1 step 3, Games (Discover / My games switch, level and spots-open filters, empty states that offer Host a game and Find a turf). Invitations moved to Phase 2 with Ready to Play.
+- Next: Phase 1 step 4, Turfs (search, price filter, distance sort, ratings, slot enquiry).

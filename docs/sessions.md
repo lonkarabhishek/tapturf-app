@@ -282,3 +282,11 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The game card moved to src/components/game-card.tsx (shared by Games and Home), with an optional day label.
 - Haptic taps on the main card and quick actions.
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser tests for hosting (2 requests waiting), a live auction you run, and a new user (right card, right button, no page errors); Tools tests re-run. The Resume scoring card was not tested in the browser.
+
+### Phase 1 step 3: Games
+- The Games tab now has a Discover / My games switch under Host a game.
+- My games (src/components/my-games.tsx): games you host (with "n waiting" when requests are pending), games you play in, and games you asked to join (Waiting), each with day, time, venue and players in. Signed out: a sign-in card. Nothing coming up: "No games coming up" with Host a game. Pull to refresh reloads it too.
+- Discover has two new filters: level (Beginner / Intermediate / Advanced; a game for all levels shows under every level) and Spots open (hides full games).
+- Empty results are no longer a plain notice: a card says why (no games, none within the distance, none in the city, none for the filters) and offers Host a game and Find a turf near you.
+- Invitations wait for Ready to Play (Phase 2); no placeholder was added.
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser tests (level and spots filters pick the right games; empty card shows; signed-in My games shows all three groups; signed out shows the sign-in card; no page errors).
