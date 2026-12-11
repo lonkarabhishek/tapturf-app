@@ -9,7 +9,7 @@ import { useMode } from '@/lib/owner';
 
 /**
  * Play: Home, Games, Tools, Turfs, Me (docs/roadmap.md, decided 11 Dec 2026). The calendar opens from Home and Me.
- * Manage (an approved turf owner who picked Manage on Home): Home, Requests, Turfs (theirs), Me.
+ * Manage (an approved turf owner who picked Manage on Home): Home, Calendar (the turf's hours, Booked or Free), Requests, Turfs (theirs), Me.
  * A hidden tab is left out of the bar, so a player never sees the owner tabs.
  */
 export default function TabsLayout() {
@@ -38,6 +38,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger name="tools" hidden={manage}>
           <NativeTabs.Trigger.Label>Tools</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver" md="handyman" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="schedule" hidden={!manage}>
+          <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="requests" hidden={!manage}>
           <NativeTabs.Trigger.Label>Requests</NativeTabs.Trigger.Label>

@@ -271,7 +271,8 @@ The owner's four phases, reordered slightly around what exists. Each item is one
 - Done: Host a game in five steps; Your stats on Home and a stats page (cricket from the Live Cricket Scorer, games per sport for the rest); medals open a sheet to share one or flaunt all as a story picture.
 - Done: haptics across the app with a switch in Me; live matches refresh by themselves; the map (List | Map on Turfs, Popular and Trending layers, On the map from a turf). Not done: open games on the map (owner chose turfs, Popular, Trending first).
 - Done: Owners chunk 2a, edit your page in the app (prices, hours, roof, facilities, formats, surface, description, numbers), through owner_update_turf and owner_set_roof.
-- Done: Owners chunk 2b, photos in the app (gallery or camera, shrunk on the phone, uploaded to the issued path, cover, remove, checking and held lists). Next for owners: free slots (3), then claim from the app (4).
+- Done: Owners chunk 2b, photos in the app (gallery or camera, shrunk on the phone, uploaded to the issued path, cover, remove, checking and held lists). 
+- Done: Owners chunk 3, the Calendar tab: each hour Booked or Free (owner_set_slots), confirmed TapTurf requests with name and Call, waiting requests, whole day and All correct. Names and notes on hand-marked hours need a database change (docs/proposals/owner-calendar-names.md, awaiting approval). Next for owners: claim from the app (4).
 - Next: Phase 1 wrap-up (a full pass on both phones), then EAS development builds before Phase 2.
 
 

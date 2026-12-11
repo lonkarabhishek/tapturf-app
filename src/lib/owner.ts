@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/auth';
 import { readKey, writeKey } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { parseOwner, type OwnerSlots, type SlotChange } from '@/shared/availability/slots';
 
 /**
  * Turf owners in the app: the website's myTapTurf, read and written through
@@ -361,5 +362,35 @@ export async function readRoof(turfId: string): Promise<{ roof: Roof | null } | 
     return { roof: roof === 'covered' || roof === 'partly' || roof === 'open' ? roof : null };
   } catch {
     return undefined;
+  }
+}
+
+// ── Free slots, the owner's calendar (20261105_turf_availability.sql) ──────
+
+/**
+ * The website's Free slots (myTapturf, components/my/FreeSlots.tsx): each hour of the turf's opening hours is Free or
+ * Booked, 8 days ahead. The database keeps only the marks (no names), and only for a sign-in with an active claim of its
+ * own on the turf (private.slots_guard: the admin's look does not count). Players see the free hours on the turf page
+ * for 24 hours after the last tap or All correct.
+ */
+export async function fetchSlots(turfId: string): Promise<OwnerSlots | { error: string }> {
+  try {
+    return parseOwner(await ownerRpc<unknown>('owner_slots', { p_turf_id: turfId })) ?? { error: 'other' };
+  } catch (e) {
+    return { error: e instanceof Error && /Could not find the function/i.test(e.message) ? 'missing' : 'network' };
+  }
+}
+
+/** Marks hours (at most MAX_CHANGES at once). Throws on no connection, as the website's does, so the queue puts taps back. */
+export async function setSlots(turfId: string, changes: SlotChange[]): Promise<OwnerSlots | { error: string }> {
+  return parseOwner(await ownerRpc<unknown>('owner_set_slots', { p_turf_id: turfId, p_changes: changes })) ?? { error: 'other' };
+}
+
+/** "All correct": the marks stay, players see them for another 24 hours. */
+export async function confirmSlots(turfId: string): Promise<OwnerSlots | { error: string }> {
+  try {
+    return parseOwner(await ownerRpc<unknown>('owner_confirm_slots', { p_turf_id: turfId })) ?? { error: 'other' };
+  } catch {
+    return { error: 'network' };
   }
 }

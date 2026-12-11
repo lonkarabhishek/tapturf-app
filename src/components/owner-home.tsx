@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
@@ -12,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
-import { fetchBookings, fetchDashboard, fetchSlotAsks, myTurfUrl, refreshOwner, setVenue, sum, useMode, type Bookings, type Dashboard, type SlotAsks, type Venue } from '@/lib/owner';
+import { fetchBookings, fetchDashboard, fetchSlotAsks, refreshOwner, setVenue, sum, useMode, type Bookings, type Dashboard, type SlotAsks, type Venue } from '@/lib/owner';
 
 /**
  * Manage mode's Home: one turf at a time (or All venues), and only real,
@@ -135,11 +134,8 @@ export function OwnerHome() {
             />
             <Action icon="✏️" label="Edit your page" onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: venue.id } })} />
             <Action icon="🖼️" label="Photos" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: venue.id } })} />
-            <Action icon="🗓️" label="Free slots" onPress={() => void WebBrowser.openBrowserAsync(myTurfUrl(venue.id)).catch(() => {})} />
+            <Action icon="🗓️" label="Calendar" onPress={() => router.navigate('/schedule')} />
           </View>
-          <ThemedText type="small" themeColor="textSecondary">
-            Free slots open your myTapTurf page on tapturf.in for now; they come into the app next.
-          </ThemedText>
 
           <Recent d={d} />
         </>
