@@ -265,3 +265,7 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Copied from the website at 9f93c54 into src/shared/tournament: about, activity, assist, draft, owners, payload, plan, and types (now with the activity type). src/lib/tournamentHost.ts holds the store, create, draft and venue search.
 - Not yet: running a tournament from the app (results, fixture edits, live score links, awards, helpers), My tournaments list, the follower extras (stats, summary, awards, activity).
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser test (draft request carries uid and text; create sent with Bearer, 64-char secret, 6 teams, league each 4 + IPL = 16 fixtures, venue; page moved to /tournament/<code>?new=1; secret kept). Not checked against the real server.
+
+### Me tab shows your photo
+- The Me tab's icon is now the signed-in person's photo (TapTurf profile photo, else the Google one), round, with a teal ring when the tab is selected. A tab icon must be an image file, so src/components/me-tab-photo.tsx draws the photo off screen and saves it with react-native-view-shot (28 pt at 3x), then the tabs layout passes the two PNGs to NativeTabs.Trigger.Icon (renderingMode original). Signed out, no photo, or until it is drawn: the person icon. Web keeps the person icon.
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles, web smoke test (no page errors). The icon itself is native only and was not seen from here.
