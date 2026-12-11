@@ -42,7 +42,7 @@ export function TurfCard({ t }: { t: Turf }) {
         </View>
         {price || t.sports?.length ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {[price, t.sports?.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}
+            {[price, t.sports?.slice(0, 3).map((x) => x.replace(/_/g, ' ')).join(', ')].filter(Boolean).join(' · ')}
           </ThemedText>
         ) : null}
       </View>

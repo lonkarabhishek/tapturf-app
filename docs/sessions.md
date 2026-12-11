@@ -300,3 +300,15 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Calendar: already had type filters, Mine / Everything, past events behind "Show earlier", cancelled games labelled, and add to phone or Google Calendar. Hiding test events was not done: the website has no rule for what a test event is, and guessing by name could hide real ones.
 - Not done: My squads (game series), app settings (none needed yet).
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser test (4 of 7 medals, then all 7 and Show fewer; Share profile, Saved turfs with 2 tiles, Account and privacy, version shown; no page errors). Sharing and the website links were not opened from here.
+
+### Games filters on one line
+- The Games filters are now one row that scrolls sideways (src/components/filter-bar.tsx, shared with Turfs): Where ▾ (near me within 5 / 10 / 25 / 50 km, All cities, or a city with its count), Sport ▾, Level ▾, Spots open, and Clear when anything is set. Each ▾ opens a small sheet from the bottom. A chip is filled when it narrows the list. The day strip stays below, a little smaller.
+- Checked: stand-in browser test (city, level, spots and sport pick the right games; Clear brings all back; no page errors).
+
+### Phase 1 step 4: Turfs
+- Search by name or area, and one row of filters: Where ▾ (Near me or any city; replaces the old Change link), Sport ▾ (from the turfs loaded), Sort ▾ (Nearest, Cheapest by the lowest listed price, Top rated by Google rating), Price ▾ (up to ₹800 / 1,200 / 1,600 / 2,000, lowest listed price), Floodlights, Clear. The list asks for the nearest 24 (the website's most). When filters leave nothing: a card with Clear filters (and a hint that prices go up in the evening and at weekends).
+- Ask for a slot (src/components/slot-ask-sheet.tsx) replaces the WhatsApp button on a turf's page, as on the website: day (today and 6 more), start time, how long (1, 1.5, 2, 3 h), sport, players (optional), then WhatsApp opens with the website's own message (copied: src/shared/slotAsk/message.ts and copy.ts). "Just message them" keeps the plain chat. Nothing is booked or paid.
+- Not yet as the website: the start times are the usual ones (5 AM to 1 AM), not the turf's own opening hours, and the owner's Free marks are not shown. The website also counts each ask (POST /api/slot-ask), but that route only takes asks from its own pages, so the app sends none.
+- Not done: TapTurf player reviews. The website's GET /api/reviews returns only your own review, not other players', so a list needs another read; the app shows the Google rating as before.
+- Sport names show "Box cricket", not "box_cricket", on turf cards and in the sheet.
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser test (search, sport, cheapest, price, floodlights, empty card, top rated; the WhatsApp message read back word for word; no writes to the API or database; no page errors).

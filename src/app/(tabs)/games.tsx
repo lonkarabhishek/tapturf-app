@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
 import { Segmented } from '@/components/inputs';
 import { MyGames } from '@/components/my-games';
 import { cap, dayTitle, GameCard } from '@/components/game-card';
@@ -96,23 +97,26 @@ export default function GamesScreen() {
     [radius],
   );
 
-  const nearMe = useCallback(async () => {
-    setLocating(true);
-    setDenied(false);
-    const p = await whereAmI(true);
-    setLocating(false);
-    if (p === 'denied') {
-      setDenied(true);
-      return;
-    }
-    if (!p) {
-      setError('Could not find where you are. Try again outside, or pick a city.');
-      return;
-    }
-    setError(null);
-    setHere(p);
-    pick({ kind: 'near' });
-  }, [pick]);
+  const nearMe = useCallback(
+    async (r: number = radius) => {
+      setLocating(true);
+      setDenied(false);
+      const p = await whereAmI(true);
+      setLocating(false);
+      if (p === 'denied') {
+        setDenied(true);
+        return;
+      }
+      if (!p) {
+        setError('Could not find where you are. Try again outside, or pick a city.');
+        return;
+      }
+      setError(null);
+      setHere(p);
+      pick({ kind: 'near' }, r);
+    },
+    [pick, radius],
+  );
 
   const load = useCallback(async () => {
     const r = await fetchOpenGames();
@@ -206,54 +210,70 @@ export default function GamesScreen() {
           {!games && !error ? <Loading /> : null}
           {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
           {games && games.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
-              <Pressable
-                onPress={() => void nearMe()}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: place.kind === 'near' }}
-                style={[styles.chip, { backgroundColor: place.kind === 'near' ? theme.primary : theme.backgroundSelected }]}>
-                <ThemedText type="small" style={{ color: place.kind === 'near' ? '#fff' : theme.text, fontWeight: 700 }}>
-                  {locating ? 'Finding you…' : '📍 Near me'}
-                </ThemedText>
-              </Pressable>
-              {[{ id: '', label: 'All cities', n: games.length }, ...cities].map((c) => {
-                const on = c.id ? place.kind === 'city' && place.id === c.id : place.kind === 'all';
-                return (
-                  <Pressable
-                    key={c.id || 'all'}
-                    onPress={() => pick(c.id ? { kind: 'city', id: c.id } : { kind: 'all' })}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-                    <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-                      {c.id ? `${c.label} · ${c.n}` : c.label}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-          {place.kind === 'near' ? (
-            <View style={[styles.chips, styles.center2]}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Within
-              </ThemedText>
-              {RADII.map((r) => {
-                const on = r === radius;
-                return (
-                  <Pressable
-                    key={r}
-                    onPress={() => pick({ kind: 'near' }, r)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.radius, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : 'transparent' }]}>
-                    <ThemedText type="small" style={{ color: on ? '#fff' : theme.text, fontWeight: on ? 700 : 500 }}>
-                      {`${r} km`}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <FilterBar>
+              <FilterPicker
+                title="Where"
+                label={locating ? 'Finding you…' : place.kind === 'near' ? `📍 Within ${radius} km` : place.kind === 'city' ? `📍 ${placeName}` : '📍 All cities'}
+                on={place.kind !== 'all'}
+                value={place.kind === 'near' ? `near:${radius}` : place.kind === 'city' ? `city:${place.id}` : 'all'}
+                options={[
+                  ...RADII.map((r) => ({ value: `near:${r}`, label: `Within ${r} km`, group: 'Near me' })),
+                  { value: 'all', label: 'All cities', sub: `${games.length} ${games.length === 1 ? 'game' : 'games'}`, group: 'Cities' },
+                  ...cities.map((c) => ({ value: `city:${c.id}`, label: c.label, sub: `${c.n} ${c.n === 1 ? 'game' : 'games'}`, group: 'Cities' })),
+                ]}
+                onPick={(v) => {
+                  if (v.startsWith('near:')) void nearMe(Number(v.slice(5)));
+                  else pick(v === 'all' ? { kind: 'all' } : { kind: 'city', id: v.slice(5) });
+                }}
+              />
+              {sports.length > 1 || sport ? (
+                <FilterPicker
+                  title="Sport"
+                  label={sport ?? 'All sports'}
+                  on={!!sport}
+                  value={sport ?? ''}
+                  options={[{ value: '', label: 'All sports' }, ...sports.map((x) => ({ value: x, label: x }))]}
+                  onPick={(v) => {
+                    setSport(v || null);
+                    setDay(null);
+                  }}
+                />
+              ) : null}
+              <FilterPicker
+                title="Level"
+                label={level ? level[0].toUpperCase() + level.slice(1) : 'Any level'}
+                on={!!level}
+                value={level ?? ''}
+                options={[
+                  { value: '', label: 'Any level' },
+                  ...(['beginner', 'intermediate', 'advanced'] as const).map((x) => ({ value: x, label: x[0].toUpperCase() + x.slice(1), sub: 'Games for all levels show too' })),
+                ]}
+                onPick={(v) => {
+                  setLevel((v || null) as typeof level);
+                  setDay(null);
+                }}
+              />
+              <FilterChip
+                label="Spots open"
+                on={openOnly}
+                onPress={() => {
+                  setOpenOnly(!openOnly);
+                  setDay(null);
+                }}
+              />
+              {sport || level || openOnly ? (
+                <FilterChip
+                  label="Clear"
+                  on={false}
+                  onPress={() => {
+                    setSport(null);
+                    setLevel(null);
+                    setOpenOnly(false);
+                    setDay(null);
+                  }}
+                />
+              ) : null}
+            </FilterBar>
           ) : null}
           {error && games ? (
             <ThemedText type="small" style={{ color: theme.accent }}>
@@ -264,7 +284,7 @@ export default function GamesScreen() {
             <Card>
               <ThemedText type="smallBold">Location is off for TapTurf</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {"Allow location in your phone's settings to see games near you, or pick a city above."}
+                {"Allow location in your phone's settings to see games near you, or pick a city."}
               </ThemedText>
               <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
                 <ThemedText type="smallBold" style={{ color: theme.primary }}>
@@ -272,62 +292,6 @@ export default function GamesScreen() {
                 </ThemedText>
               </Pressable>
             </Card>
-          ) : null}
-          {sports.length > 1 ? (
-            <View style={styles.chips}>
-              {[null, ...sports].map((s) => {
-                const on = s === sport;
-                return (
-                  <Pressable
-                    key={s ?? 'all'}
-                    onPress={() => {
-                      setSport(s);
-                      setDay(null);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-                    <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-                      {s ?? 'All sports'}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-          {inPlace.length ? (
-            <View style={styles.chips}>
-              {(['beginner', 'intermediate', 'advanced'] as const).map((lv) => {
-                const on = level === lv;
-                return (
-                  <Pressable
-                    key={lv}
-                    onPress={() => {
-                      setLevel(on ? null : lv);
-                      setDay(null);
-                    }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    style={[styles.radius, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : 'transparent' }]}>
-                    <ThemedText type="small" style={{ color: on ? '#fff' : theme.text, fontWeight: on ? 700 : 500 }}>
-                      {lv[0].toUpperCase() + lv.slice(1)}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-              <Pressable
-                onPress={() => {
-                  setOpenOnly(!openOnly);
-                  setDay(null);
-                }}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: openOnly }}
-                style={[styles.radius, { borderColor: openOnly ? theme.primary : theme.border, backgroundColor: openOnly ? theme.primary : 'transparent' }]}>
-                <ThemedText type="small" style={{ color: openOnly ? '#fff' : theme.text, fontWeight: openOnly ? 700 : 500 }}>
-                  Spots open
-                </ThemedText>
-              </Pressable>
-            </View>
           ) : null}
           {days.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
@@ -360,7 +324,7 @@ export default function GamesScreen() {
                 place.kind === 'near'
                   ? radius < RADII[RADII.length - 1]
                     ? 'Try a bigger distance, or host the first one near you.'
-                    : 'Host the first one near you, or pick a city above.'
+                    : 'Host the first one near you, or pick a city in Where.'
                   : 'Host the first one here, or look at All cities.'
               }
             />
@@ -368,7 +332,7 @@ export default function GamesScreen() {
           {inPlace.length > 0 && !bySport.length ? (
             <EmptyGames
               title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games ${openOnly ? 'with spots ' : ''}${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
-              body="Clear a filter above, or host one for exactly what you want."
+              body="Tap Clear above, or host one for exactly what you want."
             />
           ) : null}
           {shownDays.map(([d, list]) => (
@@ -403,12 +367,8 @@ const styles = StyleSheet.create({
   emptyBtn: { borderRadius: Radius.pill, paddingVertical: 12, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', marginTop: Spacing.one },
   host: { borderRadius: Radius.pill, paddingVertical: 12, alignItems: 'center' },
   hostText: { color: '#fff', fontWeight: 800, fontSize: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  center2: { alignItems: 'center' },
-  radius: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1 },
   dayStrip: { gap: Spacing.two, paddingVertical: 2 },
-  dayChip: { borderRadius: Radius.card, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', minWidth: 84 },
+  dayChip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', minWidth: 76 },
   dayGroup: { gap: Spacing.two },
   dayHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.two },
   dayTitle: { fontSize: 20, lineHeight: 26 },

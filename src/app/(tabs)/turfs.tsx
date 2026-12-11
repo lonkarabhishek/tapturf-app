@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
 import { TextField } from '@/components/inputs';
 import { MyTurfs } from '@/components/my-turfs';
 import { Loading, Notice } from '@/components/notice';
@@ -13,10 +14,25 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
-import { fetchNearTurfs, remember, type NearAnswer } from '@/lib/turfs';
+import { fetchNearTurfs, remember, type NearAnswer, type TurfCard as Turf } from '@/lib/turfs';
 import { CITIES, type City } from '@/shared/cities';
 
 const CITY_KEY = 'tapturf_near_city_v1';
+
+type Sort = 'near' | 'cheap' | 'rated';
+const PRICE_CAPS = [800, 1200, 1600, 2000];
+
+/** The lowest price a turf lists (any time, any day), or null. */
+function lowest(t: Turf): number | null {
+  const p = [t.morning_price, t.afternoon_price, t.evening_price, t.weekend_morning_price, t.weekend_afternoon_price, t.weekend_evening_price].filter((x): x is number => typeof x === 'number' && x > 0);
+  return p.length ? Math.min(...p) : null;
+}
+const sportName = (s: string) =>
+  s
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\w/, (m) => m.toUpperCase());
 
 type Source = { kind: 'gps'; lat: number; lng: number } | { kind: 'city'; city: City };
 
@@ -31,10 +47,15 @@ export default function TurfsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [sport, setSport] = useState<string | null>(null);
+  const [sort, setSort] = useState<Sort>('near');
+  const [cap, setCap] = useState<number | null>(null);
+  const [lights, setLights] = useState(false);
 
   const load = useCallback(async (s: Source) => {
     const { lat, lng } = s.kind === 'gps' ? s : s.city;
-    const r = await fetchNearTurfs(lat, lng);
+    const r = await fetchNearTurfs(lat, lng, 24);
     if (r.ok) {
       remember(r.body.turfs);
       setAnswer(r.body);
@@ -84,6 +105,36 @@ export default function TurfsScreen() {
     setRefreshing(false);
   };
 
+  const turfs = useMemo(() => answer?.turfs ?? [], [answer]);
+  const sports = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const t of turfs) for (const x of new Set((t.sports ?? []).map(sportName))) if (x) m.set(x, (m.get(x) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+  }, [turfs]);
+  const shown = useMemo(() => {
+    const q2 = search.trim().toLowerCase();
+    const list = turfs.filter((t) => {
+      if (q2 && ![t.name, t.area, t.address].some((x) => x?.toLowerCase().includes(q2))) return false;
+      if (sport && !(t.sports ?? []).some((x) => sportName(x) === sport)) return false;
+      if (cap != null) {
+        const p = lowest(t);
+        if (p == null || p > cap) return false;
+      }
+      if (lights && !t.has_floodlights) return false;
+      return true;
+    });
+    if (sort === 'cheap') return [...list].sort((a, b) => (lowest(a) ?? Infinity) - (lowest(b) ?? Infinity));
+    if (sort === 'rated') return [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.total_reviews ?? 0) - (a.total_reviews ?? 0));
+    return list;
+  }, [turfs, search, sport, cap, lights, sort]);
+  const narrowed = !!(search.trim() || sport || cap != null || lights);
+  const clear = () => {
+    setSearch('');
+    setSport(null);
+    setCap(null);
+    setLights(false);
+  };
+
   const q = filter.trim().toLowerCase();
   const cities = q ? CITIES.filter((c) => c.label.toLowerCase().includes(q)) : CITIES.slice(0, 12);
 
@@ -127,21 +178,99 @@ export default function TurfsScreen() {
       {!starting && (!source || choosing) ? chooser : null}
       {source && !choosing ? (
         <>
-          <View style={styles.between}>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-              {source.kind === 'gps' ? 'Nearest to you' : `Nearest to the centre of ${source.city.label}`}
-              {answer ? ` · ${answer.within10} within 10 km` : ''}
-            </ThemedText>
-            <Pressable onPress={() => setChoosing(true)} accessibilityRole="button">
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                Change
-              </ThemedText>
-            </Pressable>
+          <View style={[styles.search, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+            <ThemedText themeColor="textSecondary">⌕</ThemedText>
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search by name or area"
+              placeholderTextColor={theme.textSecondary}
+              style={[styles.searchInput, { color: theme.text }]}
+              autoCorrect={false}
+              returnKeyType="search"
+              accessibilityLabel="Search turfs by name or area"
+              clearButtonMode="while-editing"
+            />
           </View>
+          <FilterBar>
+            <FilterPicker
+              title="Where"
+              label={locating ? 'Finding you…' : source.kind === 'gps' ? '📍 Near me' : `📍 ${source.city.label}`}
+              on
+              value={source.kind === 'gps' ? 'gps' : source.city.id}
+              options={[{ value: 'gps', label: 'Near me', sub: 'Uses your location once, not stored' }, ...CITIES.map((c) => ({ value: c.id, label: c.label, group: 'Cities' }))]}
+              onPick={(v) => {
+                if (v === 'gps') void locate();
+                else {
+                  const c = CITIES.find((x) => x.id === v);
+                  if (c) choose({ kind: 'city', city: c });
+                }
+              }}
+            />
+            {sports.length > 1 || sport ? (
+              <FilterPicker
+                title="Sport"
+                label={sport ?? 'All sports'}
+                on={!!sport}
+                value={sport ?? ''}
+                options={[{ value: '', label: 'All sports' }, ...sports.map((x) => ({ value: x, label: x }))]}
+                onPick={(v) => setSport(v || null)}
+              />
+            ) : null}
+            <FilterPicker
+              title="Sort by"
+              label={sort === 'near' ? 'Nearest' : sort === 'cheap' ? 'Cheapest' : 'Top rated'}
+              on={sort !== 'near'}
+              value={sort}
+              options={[
+                { value: 'near', label: 'Nearest' },
+                { value: 'cheap', label: 'Cheapest', sub: 'By the lowest price the turf lists' },
+                { value: 'rated', label: 'Top rated', sub: 'By Google rating' },
+              ]}
+              onPick={setSort}
+            />
+            <FilterPicker
+              title="Price"
+              label={cap == null ? 'Any price' : `Up to ₹${cap.toLocaleString('en-IN')}`}
+              on={cap != null}
+              value={cap ?? 0}
+              options={[{ value: 0, label: 'Any price' }, ...PRICE_CAPS.map((c) => ({ value: c, label: `Up to ₹${c.toLocaleString('en-IN')}`, sub: 'Lowest listed price' }))]}
+              onPick={(v) => setCap(v || null)}
+            />
+            <FilterChip label="Floodlights" on={lights} onPress={() => setLights(!lights)} />
+            {narrowed ? <FilterChip label="Clear" on={false} onPress={clear} /> : null}
+          </FilterBar>
+          {denied ? (
+            <ThemedText type="small" style={{ color: theme.accent }}>
+              Location is off for TapTurf. Pick your city in Where, or turn location on in Settings.
+            </ThemedText>
+          ) : null}
+          {answer ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {narrowed
+                ? `${shown.length} of ${turfs.length} turfs`
+                : source.kind === 'gps'
+                  ? `Nearest ${turfs.length} to you · ${answer.within10} within 10 km`
+                  : `Nearest ${turfs.length} to the centre of ${source.city.label}`}
+            </ThemedText>
+          ) : null}
           {!answer && !error ? <Loading /> : null}
           {error && !answer ? <Notice title="Could not load turfs" body={error} onRetry={() => load(source)} /> : null}
-          {answer && !answer.turfs.length ? <Notice title="No turfs found near here yet" /> : null}
-          {answer?.turfs.map((t) => <TurfCard key={t.id} t={t} />)}
+          {answer && !turfs.length ? <Notice title="No turfs found near here yet" body="Pick another city in Where." /> : null}
+          {answer && turfs.length > 0 && !shown.length ? (
+            <View style={[styles.empty, { borderColor: theme.border }]}>
+              <ThemedText type="smallBold" style={styles.centerText}>
+                No turfs match these filters
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+                {cap != null ? 'Prices often go up in the evening and at weekends. Try a higher price, or clear the filters.' : 'Try fewer filters, or another city.'}
+              </ThemedText>
+              <Button label="Clear filters" onPress={clear} />
+            </View>
+          ) : null}
+          {shown.map((t) => (
+            <TurfCard key={t.id} t={t} />
+          ))}
         </>
       ) : null}
     </Screen>
@@ -150,8 +279,11 @@ export default function TurfsScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginTop: Spacing.two },
-  between: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: Spacing.three, minHeight: 44 },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 10 },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 20, padding: Spacing.four, alignItems: 'center', gap: Spacing.two },
+  centerText: { textAlign: 'center' },
 });

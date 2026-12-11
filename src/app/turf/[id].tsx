@@ -10,7 +10,8 @@ import { Loading, Notice } from '@/components/notice';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { call, cityLabel, directions, fetchTurf, km, rememberedTurf, rupees, whatsapp, type TurfDetail } from '@/lib/turfs';
+import { SlotAskSheet } from '@/components/slot-ask-sheet';
+import { call, cityLabel, directions, fetchTurf, km, rememberedTurf, rupees, type TurfDetail } from '@/lib/turfs';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { fetchTurfGames, ownTitle, todayIST, addDaysIST, type GameRow } from '@/lib/games';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
@@ -69,7 +70,8 @@ function hoursLines(h: Record<string, string> | null): string[] {
 /** "Today, 8 pm", "Tomorrow, 7:30 pm", "Sat 13 Dec, 6 am". */
 function gameWhen(g: GameRow): string {
   const today = todayIST();
-  const day = g.date === today ? 'Today' : g.date === addDaysIST(today, 1) ? 'Tomorrow' : new Date(`${g.date}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const day =
+    g.date === today ? 'Today' : g.date === addDaysIST(today, 1) ? 'Tomorrow' : new Date(`${g.date}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   if (!g.start_time) return day;
   const [h, m] = g.start_time.split(':').map(Number);
   return `${day}, ${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h >= 12 ? 'pm' : 'am'}`;
@@ -82,6 +84,7 @@ export default function TurfScreen() {
   const [turf, setTurf] = useState<TurfDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState(0);
+  const [asking, setAsking] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetchTurf(id);
@@ -260,14 +263,12 @@ export default function TurfScreen() {
                 </Card>
               ) : null}
               <Card onPress={() => router.push({ pathname: '/game/new', params: { turfId: id, turfName: turf.name } })} accessibilityLabel="Host a game here">
-                <ThemedText type="smallBold">⚽  Host a game here</ThemedText>
+                <ThemedText type="smallBold">⚽ Host a game here</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
                   Put up a game at this turf and let players ask to join.
                 </ThemedText>
               </Card>
-              {!turf.call && !turf.whatsapp ? (
-                <Notice title="No phone number yet" body="TapTurf does not have a number for this turf. Directions still work." />
-              ) : null}
+              {!turf.call && !turf.whatsapp ? <Notice title="No phone number yet" body="TapTurf does not have a number for this turf. Directions still work." /> : null}
             </>
           ) : null}
         </View>
@@ -276,10 +277,11 @@ export default function TurfScreen() {
       <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
         <View style={styles.barInner}>
           {turf?.call ? action('Call', () => call(turf.call!).catch(() => {}), true) : null}
-          {turf?.whatsapp ? action('WhatsApp', () => whatsapp(turf.whatsapp!, name).catch(() => {}), !turf.call) : null}
+          {turf?.whatsapp ? action('Ask for a slot', () => setAsking(true), !turf.call) : null}
           {turf || card ? action('Directions', () => directions((turf ?? card)!).catch(() => {}), !turf?.call && !turf?.whatsapp) : null}
         </View>
       </SafeAreaView>
+      {turf?.whatsapp ? <SlotAskSheet open={asking} onClose={() => setAsking(false)} turfName={name} slug={turf.slug ?? null} sports={turf.sports ?? []} whatsapp={turf.whatsapp} /> : null}
     </View>
   );
 }
