@@ -2,12 +2,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-
 import { Button } from '@/components/button';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
 import { askSignIn } from '@/components/live-panel';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useBelowHeader } from '@/hooks/use-below-header';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
@@ -62,6 +62,7 @@ const nowIST = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', m
 
 export default function HostGameScreen() {
   const theme = useTheme();
+  const below = useBelowHeader();
   const session = useSession();
   const params = useLocalSearchParams<{ turfId?: string; turfName?: string }>();
   const today = todayIST();
@@ -201,7 +202,7 @@ export default function HostGameScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: 'Host a game' }} />
-      <View style={[styles.progressWrap, { borderColor: theme.border }]}>
+      <View {...below.props} style={[styles.progressWrap, { borderColor: theme.border, marginTop: below.top }]}>
         <View style={styles.progress}>
           {STEPS.map((label, i) => (
             <Pressable key={label} onPress={() => (i < step ? go(i) : undefined)} disabled={i >= step} accessibilityRole="button" accessibilityLabel={`Step ${i + 1}: ${label}`} style={styles.progressStep}>
