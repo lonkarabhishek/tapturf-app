@@ -134,10 +134,11 @@ export function OwnerHome() {
               }}
             />
             <Action icon="✏️" label="Edit your page" onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: venue.id } })} />
+            <Action icon="🖼️" label="Photos" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: venue.id } })} />
             <Action icon="🗓️" label="Free slots" onPress={() => void WebBrowser.openBrowserAsync(myTurfUrl(venue.id)).catch(() => {})} />
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            Editing and free slots open your myTapTurf page on tapturf.in for now; they come into the app next.
+            Free slots open your myTapTurf page on tapturf.in for now; they come into the app next.
           </ThemedText>
 
           <Recent d={d} />
@@ -235,9 +236,8 @@ function Attention({ v, d, bookings }: { v: Venue; d: Dashboard; bookings: Booki
       icon: '🧩',
       title: 'Finish your page',
       body: `Add ${gaps.join(', ').replace(/, ([^,]*)$/, ' and $1')}. Players pick turfs with a full page.`,
-      action: gaps.length === 1 && gaps[0] === 'photos' ? 'Add on web' : 'Edit',
-      // Photos are still added on tapturf.in; everything else is edited in the app.
-      onPress: () => (gaps.length === 1 && gaps[0] === 'photos' ? void WebBrowser.openBrowserAsync(myTurfUrl(v.id, 'page')).catch(() => {}) : router.push({ pathname: '/edit-turf/[id]', params: { id: v.id } })),
+      action: gaps.length === 1 && gaps[0] === 'photos' ? 'Add photos' : 'Edit',
+      onPress: () => (gaps.length === 1 && gaps[0] === 'photos' ? router.push({ pathname: '/turf-photos/[id]', params: { id: v.id } }) : router.push({ pathname: '/edit-turf/[id]', params: { id: v.id } })),
     });
   if (bookings && bookings.confirmed.length)
     items.push({

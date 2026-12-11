@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -19,7 +19,7 @@ import { numberInput, numberKind, numberPatch, saveMessage, shownCallNumber, typ
  * Edit your page, in the app: the website's editor (myTapturf, components/my/EditListing.tsx) with the same fields, the
  * same rules and the same database functions (owner_update_turf, owner_set_roof). Only what changed is sent; the
  * database checks the sign-in may manage the turf, and every value, and says no with a reason the owner is shown.
- * Photos and free slots stay on tapturf.in for now.
+ * Photos have their own screen (turf-photos/[id]); free slots stay on tapturf.in for now.
  */
 
 type Flag = 'has_floodlights' | 'is_covered' | 'parking_available' | 'washroom_available' | 'changing_room_available' | 'has_cafeteria' | 'has_drinking_water' | 'equipment_provided';
@@ -484,7 +484,10 @@ function Editor({ turf, saved, onSaved, onEdit }: { turf: OwnerTurf; saved: bool
             </ThemedText>
           </Group>
 
-          <Group title="Photos and free slots" hint="These stay on tapturf.in for now.">
+          <Group title="Photos" hint="Add photos, pick the cover and remove the ones you added.">
+            <Button label="🖼️ Manage photos" variant="secondary" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: turf.id } })} />
+          </Group>
+          <Group title="Free slots" hint="These stay on tapturf.in for now.">
             <Button label="Open on tapturf.in" variant="secondary" onPress={() => void WebBrowser.openBrowserAsync(myTurfUrl(turf.id, 'page')).catch(() => {})} />
           </Group>
         </View>
