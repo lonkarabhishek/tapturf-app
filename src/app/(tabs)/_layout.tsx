@@ -5,15 +5,18 @@ import { useColorScheme } from 'react-native';
 import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/components/me-tab-photo';
 
 import { Colors } from '@/constants/theme';
+import { useMode } from '@/lib/owner';
 
 /**
- * Five tabs, the most a phone's tab bar holds (docs/roadmap.md, decided 11 Dec 2026):
- * Home, Games, Tools, Turfs, Me. The calendar opens from Home and Me.
+ * Play: Home, Games, Tools, Turfs, Me (docs/roadmap.md, decided 11 Dec 2026). The calendar opens from Home and Me.
+ * Manage (an approved turf owner who picked Manage on Home): Home, Requests, Turfs (theirs), Me.
+ * A hidden tab is left out of the bar, so a player never sees the owner tabs.
  */
 export default function TabsLayout() {
   const c = Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // The Me tab shows your photo once it is drawn (components/me-tab-photo.tsx); until then, and signed out, the person icon.
   const url = useMePhotoUrl();
+  const manage = useMode().mode === 'manage';
   const [photo, setPhoto] = useState<TabPhoto | null>(null);
   const img = (uri: string) => ({
     uri,
@@ -28,15 +31,23 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="house" md="home" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="games">
+        <NativeTabs.Trigger name="games" hidden={manage}>
           <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="person.3" md="groups" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="tools">
+        <NativeTabs.Trigger name="tools" hidden={manage}>
           <NativeTabs.Trigger.Label>Tools</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="wrench.and.screwdriver" md="handyman" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="turfs">
+        <NativeTabs.Trigger name="requests" hidden={!manage}>
+          <NativeTabs.Trigger.Label>Requests</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="tray" md="inbox" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="venues" hidden={!manage}>
+          <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="sportscourt" md="stadium" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="turfs" hidden={manage}>
           <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="mappin.and.ellipse" md="location_on" />
         </NativeTabs.Trigger>

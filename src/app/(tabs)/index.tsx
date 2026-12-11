@@ -6,6 +6,9 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { askSignIn } from '@/components/live-panel';
+import { ModeSwitch } from '@/components/mode-switch';
+import { OwnerHome } from '@/components/owner-home';
+import { useMode } from '@/lib/owner';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -453,7 +456,13 @@ function YourTools() {
 
 // ── Screen ───────────────────────────────────────────────────────────────
 
+/** Home: the player's, or for an account that manages a turf and picked Manage, the owner's (components/owner-home.tsx). */
 export default function HomeScreen() {
+  const { mode } = useMode();
+  return mode === 'manage' ? <OwnerHome /> : <PlayHome />;
+}
+
+function PlayHome() {
   const theme = useTheme();
   const session = useSession();
   const [live, setLive] = useState<LiveBrowse | null>(null);
@@ -532,6 +541,7 @@ export default function HomeScreen() {
           setRefreshing(false);
         }
       }}>
+      <ModeSwitch />
       {/* Greeting */}
       <View style={styles.hello}>
         <View style={styles.flex}>

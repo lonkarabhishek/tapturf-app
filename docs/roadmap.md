@@ -269,3 +269,32 @@ The owner's four phases, reordered slightly around what exists. Each item is one
 - Done: Phase 1 step 5 for Me (best medals first with See all, Share profile, Saved turfs row, Account and privacy links). Calendar already met step 5 except hiding test events (no website rule for it). Not done: choosing favourite medals (needs a website change, to be approved), My squads.
 - Done: Games filters on one line. Phase 1 step 4, Turfs: search, sport, sort (nearest, cheapest, top rated), price, floodlights, Ask for a slot on WhatsApp. Not done: the turf's own hours in Ask for a slot, TapTurf player reviews (no public read for them yet).
 - Next: Phase 1 wrap-up (a full pass on both phones), then EAS development builds before Phase 2.
+
+
+## Turf owners: one app, Play and Manage (owner's vision, 11 Dec 2026)
+
+### What exists on the website and works from the app
+Every owner action is a security-definer database function; the caller is worked out from the session (public._caller_key: a Google sign-in with amr oauth, as the app has) and the turf checked with _can_manage / turf_owners. Owner tables have RLS on and no grants, so the functions are the only way in.
+- My turfs: owner_home (active and pending claims, admin flag). Claim: owner_claim (pending until the admin approves; instant only on the website's phone-code path).
+- Numbers: owner_dashboard (views, call taps, WhatsApp taps per day, previous period, reviews, games, edits), owner_slot_asks.
+- Edit page: owner_update_turf (prices, hours, closed days, amenities, description, grounds, formats, call and WhatsApp numbers), owner_set_roof, photos (owner_photo_* and the turf-photos bucket), ground sizes (/api/my/ground-sizes with Bearer). Sports are not editable anywhere.
+- Free slots: owner_slots, owner_set_slots, owner_confirm_slots (no grounds, no customers).
+- Booking requests: owner_booking_requests, owner_answer_booking_request, owner_set_booking_requests (staff refused).
+- Roles: turf_owners.role is owner | manager | staff, but only booking requests look at it.
+
+### Does not exist (needs a database or website change, to be approved first)
+- Manager invites and per-turf permissions (Phase 2).
+- Venue calendar with grounds, manual bookings, maintenance, recurring bookings, conflict checks (Phase 3).
+- Admin approval from the app (/api/admin/owner-claims is cookie only).
+- Add a venue from the app (/api/listing-request drops requests that do not come from the website's own pages).
+- Contact outcomes for owners (only on the emailed report).
+
+### Decisions
+- No sign-up question; Manage appears only after TapTurf approves a claim.
+- Manage tabs: Home, Requests, Turfs, Me. A Calendar tab waits for Phase 3.
+- The admin sees every claimed turf in Manage.
+- Editing happens in the app (chunk 2).
+
+### Progress
+- Done: chunk 1, Play | Manage switch, owner Home, Requests, Turfs (Manage).
+- Next: chunk 2, edit the page in the app (details, prices, hours, contacts, amenities, then photos); chunk 3, free slots in the app; chunk 4, claim a turf from the app and claim status.
