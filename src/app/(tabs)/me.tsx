@@ -2,7 +2,9 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert as RNAlert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
+import { Alert as RNAlert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -36,7 +38,9 @@ import {
 } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
 import { MedalCoin } from '@/components/medal';
-import { MEDALS } from '@/shared/profile/medals';
+import { MEDALS, bestFirst } from '@/shared/profile/medals';
+import { profileUrl } from '@/lib/profile';
+import { useMyTurfs } from '@/lib/myTurfs';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -105,14 +109,7 @@ const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s
 async function loadAll(): Promise<State> {
   const profile = await fetchProfile();
   if (!profile.ok) return profile.login ? { kind: 'login' } : { kind: 'error', error: profile.error };
-  const [played, home, games, mine, incoming, alerts] = await Promise.all([
-    fetchPlayed(),
-    fetchHome(),
-    fetchMyGames(profile.data.id),
-    fetchMyRequests(),
-    fetchIncoming(),
-    fetchAlerts(),
-  ]);
+  const [played, home, games, mine, incoming, alerts] = await Promise.all([fetchPlayed(), fetchHome(), fetchMyGames(profile.data.id), fetchMyRequests(), fetchIncoming(), fetchAlerts()]);
   const asked = await fetchGameNames(mine.ok ? [...new Set(mine.data.map((r) => r.game_id))] : []);
   return {
     kind: 'ok',
@@ -193,15 +190,14 @@ export default function MeScreen() {
       <ProfileCard profile={d.profile} played={d.played} />
       <Medals ids={d.played?.medals ?? []} />
       <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
+      <SavedTurfs />
       <Tabs tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
       {tab === 'requests' ? <RequestsTab d={d} reload={read} /> : null}
       {tab === 'matches' ? <MatchesTab d={d} /> : null}
       {tab === 'alerts' ? <AlertsTab d={d} reload={read} /> : null}
+      <AccountLinks />
       <View style={styles.footer}>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          Edit your name, photo or username, and see your passport and turf bookings, on tapturf.in.
-        </ThemedText>
         <Pressable
           accessibilityRole="button"
           hitSlop={10}
@@ -212,8 +208,100 @@ export default function MeScreen() {
             Sign out
           </ThemedText>
         </Pressable>
+        <ThemedText type="small" themeColor="textSecondary">
+          {`TapTurf app ${Constants.expoConfig?.version ?? ''}`.trim()}
+        </ThemedText>
       </View>
     </Screen>
+  );
+}
+
+const SITE = 'https://www.tapturf.in';
+const openSite = (path: string) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {});
+
+/** Account and privacy: what the app does not do itself yet opens on tapturf.in. */
+function AccountLinks() {
+  return (
+    <Section title="Account and privacy">
+      <View style={styles.linkList}>
+        <LinkRow icon="✏️" title="Edit your name, photo or username" body="On tapturf.in, signed in with the same Google account" onPress={() => openSite('/dashboard')} />
+        <LinkRow icon="🛡️" title="Privacy policy" body="What TapTurf keeps, and how to ask for a copy or to delete your account" onPress={() => openSite('/privacy')} />
+        <LinkRow icon="📄" title="Terms" onPress={() => openSite('/terms')} />
+      </View>
+    </Section>
+  );
+}
+
+function LinkRow({ icon, title, body, onPress }: { icon: string; title: string; body?: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={title}
+      style={({ pressed }) => [styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      <View style={[styles.lineIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <ThemedText style={styles.lineIconText}>{icon}</ThemedText>
+      </View>
+      <View style={styles.flex}>
+        <ThemedText type="smallBold" numberOfLines={1}>
+          {title}
+        </ThemedText>
+        {body ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+            {body}
+          </ThemedText>
+        ) : null}
+      </View>
+      <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>↗</ThemedText>
+    </Pressable>
+  );
+}
+
+/** The turfs hearted on this phone (the same list the Turfs tab shows), a short row. */
+function SavedTurfs() {
+  const theme = useTheme();
+  const mine = useMyTurfs();
+  const favs = mine?.favs ?? [];
+  if (!mine) return null;
+  if (!favs.length) return <Line icon="❤️" title="Saved turfs" body="Tap the heart on a turf's page to keep it here" href="/turfs" />;
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <ThemedText style={styles.sectionTitle}>Saved turfs</ThemedText>
+        <Pressable onPress={() => router.navigate('/turfs')} accessibilityRole="link" hitSlop={8}>
+          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            {`All ${favs.length} ›`}
+          </ThemedText>
+        </Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.turfRow}>
+        {favs.slice(0, 8).map((t) => (
+          <Pressable
+            key={t.id}
+            onPress={() => router.push({ pathname: '/turf/[id]', params: { id: t.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.name}, ${t.place}`}
+            style={({ pressed }) => [styles.turfTile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+            {t.photo ? (
+              <Image source={{ uri: t.photo }} style={styles.turfPhoto} contentFit="cover" />
+            ) : (
+              <View style={[styles.turfPhoto, styles.turfNoPhoto, { backgroundColor: theme.backgroundSelected }]}>
+                <ThemedText style={styles.lineIconText}>🏟️</ThemedText>
+              </View>
+            )}
+            <View style={styles.turfText}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                {t.name}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                {t.place}
+              </ThemedText>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -305,13 +393,23 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
       </View>
       {profile.username ? (
         <Pressable
-          onPress={() =>
-            router.push({ pathname: '/u/[username]', params: { username: profile.username ?? '', ...(played?.medals[0] ? { medal: played.medals[0], medals: String(played.medals.length) } : {}) } })
-          }
+          onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username ?? '', ...(played?.medals[0] ? { medal: played.medals[0], medals: String(played.medals.length) } : {}) } })}
           accessibilityRole="link"
           accessibilityLabel={`@${profile.username}, view your public profile`}
           hitSlop={8}>
           <ThemedText style={styles.handle}>{`@${profile.username}  ·  View profile ›`}</ThemedText>
+        </Pressable>
+      ) : null}
+      {profile.username ? (
+        <Pressable
+          onPress={() => {
+            const url = profileUrl(profile.username ?? '');
+            void Share.share(Platform.OS === 'ios' ? { message: `${name} on TapTurf`, url } : { message: `${name} on TapTurf: ${url}` }).catch(() => {});
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Share your profile"
+          style={({ pressed }) => [styles.shareBtn, pressed && styles.pressed]}>
+          <ThemedText style={styles.shareText}>↗ Share profile</ThemedText>
         </Pressable>
       ) : null}
       {streak >= 2 ? (
@@ -341,15 +439,21 @@ function Stat({ n, label }: { n: number; label: string }) {
   );
 }
 
+/** Best first, as the website orders them (a playing medal before a tool one); the first few, then See all. */
+const MEDALS_SHOWN = 4;
+
 function Medals({ ids }: { ids: string[] }) {
-  const medals = ids.map((id) => MEDAL_NAME.get(id)).filter((m) => !!m);
-  if (!medals.length) return null;
+  const theme = useTheme();
+  const [all, setAll] = useState(false);
+  const earned = bestFirst(ids.map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
+  const medals = all ? earned : earned.slice(0, MEDALS_SHOWN);
+  if (!earned.length) return null;
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
         <ThemedText style={styles.sectionTitle}>Medals</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {`${medals.length} earned`}
+          {`${earned.length} earned`}
         </ThemedText>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.medalRow}>
@@ -361,6 +465,16 @@ function Medals({ ids }: { ids: string[] }) {
             </ThemedText>
           </View>
         ))}
+        {earned.length > MEDALS_SHOWN ? (
+          <Pressable onPress={() => setAll(!all)} accessibilityRole="button" style={[styles.medal, styles.medalMore]}>
+            <View style={[styles.moreCoin, { borderColor: theme.border }]}>
+              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                {all ? '‹' : `+${earned.length - MEDALS_SHOWN}`}
+              </ThemedText>
+            </View>
+            <ThemedText style={styles.medalName}>{all ? 'Show fewer' : 'See all'}</ThemedText>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -374,13 +488,7 @@ function Tabs({ tab, setTab, counts: n }: { tab: Tab; setTab: (t: Tab) => void; 
         const on = t.key === tab;
         const count = n[t.key];
         return (
-          <Pressable
-            key={t.key}
-            onPress={() => setTab(t.key)}
-            accessibilityRole="tab"
-            accessibilityLabel={count ? `${t.label}, ${count}` : t.label}
-            accessibilityState={{ selected: on }}
-            style={styles.tab}>
+          <Pressable key={t.key} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityLabel={count ? `${t.label}, ${count}` : t.label} accessibilityState={{ selected: on }} style={styles.tab}>
             <View style={styles.tabLabelRow}>
               <ThemedText numberOfLines={1} style={[styles.tabLabel, { color: on ? theme.text : theme.textSecondary, fontWeight: on ? 700 : 500 }]}>
                 {t.label}
@@ -550,7 +658,11 @@ function GamesTab({ d }: { d: Data }) {
       </Section>
       {past.length ? (
         <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-          <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={[styles.pastHead, open && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
+          <Pressable
+            onPress={() => setOpen((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            style={[styles.pastHead, open && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
             <ThemedText style={styles.pastIcon}>🗂️</ThemedText>
             <View style={styles.flex}>
               <ThemedText type="smallBold">Past games</ThemedText>
@@ -724,15 +836,7 @@ function MatchesTab({ d }: { d: Data }) {
                   : `${a.sold} of ${a.players} sold`;
             const status = a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Not started';
             return (
-              <Line
-                key={a.code}
-                icon="🔨"
-                title={a.name}
-                body={[role, extra].filter(Boolean).join(' · ')}
-                tag={status}
-                tagColor={a.status === 'live' && !a.paused ? liveColor : undefined}
-                href={`/auction/${a.code}`}
-              />
+              <Line key={a.code} icon="🔨" title={a.name} body={[role, extra].filter(Boolean).join(' · ')} tag={status} tagColor={a.status === 'live' && !a.paused ? liveColor : undefined} href={`/auction/${a.code}`} />
             );
           })
         ) : (
@@ -742,7 +846,13 @@ function MatchesTab({ d }: { d: Data }) {
       {h.contacted.length ? (
         <Section title="Turfs you contacted">
           {h.contacted.map((t) => (
-            <Line key={t.id} icon={t.lastKind === 'call' ? '📞' : '💬'} title={t.name} body={`${t.place ? `${t.place} · ` : ''}${t.lastKind === 'call' ? 'Call' : 'WhatsApp'} ${ago(t.lastAt, now)}`} href={`/turf/${t.id}`} />
+            <Line
+              key={t.id}
+              icon={t.lastKind === 'call' ? '📞' : '💬'}
+              title={t.name}
+              body={`${t.place ? `${t.place} · ` : ''}${t.lastKind === 'call' ? 'Call' : 'WhatsApp'} ${ago(t.lastAt, now)}`}
+              href={`/turf/${t.id}`}
+            />
           ))}
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
             From your Call and WhatsApp taps on tapturf.in while signed in. Only you see this.
@@ -885,6 +995,16 @@ const styles = StyleSheet.create({
   gap: { gap: 2 },
   alertRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three },
   when: { fontSize: 12, lineHeight: 16 },
+  linkList: { gap: Spacing.two },
+  shareBtn: { marginTop: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', paddingVertical: 8, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
+  shareText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  medalMore: { justifyContent: 'flex-start' },
+  moreCoin: { width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  turfRow: { gap: Spacing.two, paddingHorizontal: Spacing.three },
+  turfTile: { width: 168, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  turfPhoto: { width: '100%', height: 92 },
+  turfNoPhoto: { alignItems: 'center', justifyContent: 'center' },
+  turfText: { padding: Spacing.two, gap: 2 },
   footer: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three },
   buttons: { flexDirection: 'row', gap: Spacing.two },
   dot: { width: 8, height: 8, borderRadius: 4 },

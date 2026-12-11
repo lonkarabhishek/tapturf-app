@@ -290,3 +290,13 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Empty results are no longer a plain notice: a card says why (no games, none within the distance, none in the city, none for the filters) and offers Host a game and Find a turf near you.
 - Invitations wait for Ready to Play (Phase 2); no placeholder was added.
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser tests (level and spots filters pick the right games; empty card shows; signed-in My games shows all three groups; signed out shows the sign-in card; no page errors).
+
+### Phase 1 step 5 (part): Me
+- Done ahead of Turfs at the owner's request.
+- Medals: the best four first, in the website's order (bestFirst: a playing medal before a tool medal), then a "+n / See all" coin that shows the rest. Picking your own favourite medals is not built: the website has no such setting, and adding one needs a website and database change, which needs the owner's approval first.
+- Share profile button on the profile card (the www.tapturf.in/u/<username> link through the phone's share sheet).
+- Saved turfs: the turfs hearted on this phone (the same list as the Turfs tab, kept the website's way on the phone only), as a short row of tiles with "All n ›". With none saved, a line says how to save one.
+- Account and privacy: Edit your name, photo or username (opens tapturf.in/dashboard), Privacy policy (it says how to get a copy of your data or delete your account), Terms. The app version under Sign out.
+- Calendar: already had type filters, Mine / Everything, past events behind "Show earlier", cancelled games labelled, and add to phone or Google Calendar. Hiding test events was not done: the website has no rule for what a test event is, and guessing by name could hide real ones.
+- Not done: My squads (game series), app settings (none needed yet).
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles, stand-in browser test (4 of 7 medals, then all 7 and Show fewer; Share profile, Saved turfs with 2 tiles, Account and privacy, version shown; no page errors). Sharing and the website links were not opened from here.
