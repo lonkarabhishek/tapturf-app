@@ -1,0 +1,275 @@
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { askSignIn } from '@/components/live-panel';
+import { FormDots, loadStats, sportEmoji, type StatsData } from '@/components/my-stats';
+import { Loading } from '@/components/notice';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/lib/auth';
+import { todayIST } from '@/lib/games';
+import { careerTiles, dayWords, hasCareer, heroOf, resWord, rowLine, rowTitle, scorecardHref, STATS_COPY, type StatTile } from '@/shared/stats/career';
+import { importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
+
+/**
+ * All your stats: cricket from matches scored ball by ball on TapTurf
+ * where you were tagged (batting, bowling, fielding, and every match),
+ * the numbers you brought from CricHeroes (your own word, apart and
+ * labelled, never added in), and every sport you played on TapTurf with
+ * its games, turfs and cities. As the website's Me stats and passport.
+ */
+
+export default function StatsScreen() {
+  const theme = useTheme();
+  const session = useSession();
+  const [data, setData] = useState<StatsData | null>(null);
+  const [all, setAll] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const today = todayIST();
+
+  const load = useCallback(async () => setData(await loadStats()), []);
+  useEffect(() => {
+    if (!session) return;
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
+  }, [session, load]);
+
+  if (session === null) {
+    return (
+      <Screen title="Your stats">
+        <ThemedText themeColor="textSecondary">Sign in to see your stats.</ThemedText>
+        <Pressable onPress={() => void askSignIn()} accessibilityRole="button" style={[styles.btn, { backgroundColor: theme.primary }]}>
+          <ThemedText style={styles.white}>Sign in with Google</ThemedText>
+        </Pressable>
+      </Screen>
+    );
+  }
+  if (!data) {
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
+  }
+
+  const s = data.stats;
+  const c = s?.career;
+  const p = data.passport;
+  const tiles = hasCareer(c) ? careerTiles(c) : null;
+  const hero = hasCareer(c) ? heroOf(c) : null;
+  const rows = s?.rows.filter((r) => !r.hidden) ?? [];
+  const imp = s?.imported ? importedTiles(s.imported.n) : null;
+  const sports = (p?.sports ?? []).filter((x) => x.games > 0).sort((a, b) => b.games - a.games);
+
+  return (
+    <Screen
+      refreshing={refreshing}
+      onRefresh={async () => {
+        setRefreshing(true);
+        try {
+          await load();
+        } finally {
+          setRefreshing(false);
+        }
+      }}>
+      <Section title={`🏏  ${STATS_COPY.heading}`} right={hasCareer(c) ? STATS_COPY.record(c) : undefined}>
+        {hero && c && tiles ? (
+          <>
+            <View style={[styles.hero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+              {hero.big.map((t) => (
+                <View key={t.label} style={styles.heroCell}>
+                  <ThemedText style={styles.heroNum}>{t.value}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t.label}
+                  </ThemedText>
+                </View>
+              ))}
+            </View>
+            <View style={styles.formRow}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {STATS_COPY.form}
+              </ThemedText>
+              <FormDots rows={s!.rows} />
+            </View>
+            {c.potm ? <ThemedText type="smallBold">{`🏅 ${STATS_COPY.potm(c.potm)}`}</ThemedText> : null}
+            <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
+            <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
+            <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />
+            <ThemedText type="small" themeColor="textSecondary">
+              {SOURCE_COPY.tapturfLineMine}
+            </ThemedText>
+          </>
+        ) : (
+          <View style={[styles.empty, { borderColor: theme.border }]}>
+            <ThemedText type="smallBold">{STATS_COPY.none}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {STATS_COPY.how}
+            </ThemedText>
+            <Pressable onPress={() => router.push('/tools/cricket-scorer')} accessibilityRole="button" hitSlop={8}>
+              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                Score a match ›
+              </ThemedText>
+            </Pressable>
+          </View>
+        )}
+      </Section>
+
+      {rows.length ? (
+        <Section title={STATS_COPY.matchesHeading} right={String(rows.length)}>
+          {(all ? rows : rows.slice(0, 8)).map((r) => {
+            const href = scorecardHref(r, today);
+            return (
+              <Pressable
+                key={`${r.code}-${r.match}`}
+                disabled={!href}
+                onPress={() => href && router.push({ pathname: '/live/[code]', params: { code: r.code } })}
+                accessibilityRole={href ? 'button' : undefined}
+                style={[styles.match, { borderColor: theme.border }]}>
+                <View style={styles.flex}>
+                  <ThemedText type="smallBold" numberOfLines={1}>
+                    {rowTitle(r)}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {`${dayWords(r.on)}${resWord(r.res) ? ` · ${resWord(r.res)}` : ''}${r.pm ? ' · 🏅 POTM' : ''}`}
+                  </ThemedText>
+                </View>
+                <ThemedText type="smallBold" style={styles.matchLine}>
+                  {rowLine(r)}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+          {rows.length > 8 && !all ? (
+            <Pressable onPress={() => setAll(true)} accessibilityRole="button" hitSlop={8}>
+              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                {STATS_COPY.showAll(rows.length)}
+              </ThemedText>
+            </Pressable>
+          ) : null}
+          <ThemedText type="small" themeColor="textSecondary">
+            {STATS_COPY.matchesNote}
+          </ThemedText>
+        </Section>
+      ) : null}
+
+      {imp && s?.imported ? (
+        <Section title="From CricHeroes" right="Self-declared">
+          <ThemedText type="small" themeColor="textSecondary">
+            Numbers you added yourself. They are shown apart and never added to your TapTurf stats.
+          </ThemedText>
+          <Tiles title="" tiles={imp.head} />
+          <Tiles title={STATS_COPY.batting} tiles={imp.batting} />
+          <Tiles title={STATS_COPY.bowling} tiles={imp.bowling} />
+          <Tiles title={STATS_COPY.fielding} tiles={imp.fielding} />
+          {s.imported.link ? (
+            <Pressable onPress={() => void Linking.openURL(s.imported!.link!).catch(() => {})} accessibilityRole="link" hitSlop={8}>
+              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                See them on CricHeroes ↗
+              </ThemedText>
+            </Pressable>
+          ) : null}
+        </Section>
+      ) : null}
+
+      <Section title="Every sport you played" right={p ? `${p.numbers.games} ${p.numbers.games === 1 ? 'game' : 'games'}` : undefined}>
+        {sports.length ? (
+          <View style={styles.grid}>
+            {sports.map((x) => (
+              <View key={x.key} style={[styles.sport, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+                <ThemedText style={styles.sportIcon}>{sportEmoji(x.label)}</ThemedText>
+                <View style={styles.flex}>
+                  <ThemedText type="smallBold">{x.label}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {`${x.games} ${x.games === 1 ? 'game' : 'games'}${x.first ? ` · since ${dayWords(x.first).split(' ').slice(2).join(' ')}` : ''}`}
+                  </ThemedText>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <ThemedText type="small" themeColor="textSecondary">
+            Games you join or host on TapTurf show here, sport by sport.
+          </ThemedText>
+        )}
+        {p ? (
+          <Tiles
+            title=""
+            tiles={[
+              { label: 'Hosted', value: String(p.numbers.hosted) },
+              { label: 'Turfs', value: String(p.numbers.turfs) },
+              { label: 'Cities', value: String(p.numbers.cities) },
+              { label: 'Turfers', value: String(p.turfers) },
+            ]}
+          />
+        ) : null}
+        <Pressable onPress={() => router.push('/passport')} accessibilityRole="button" hitSlop={8}>
+          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            Your passport: turfs, cities, people ›
+          </ThemedText>
+        </Pressable>
+      </Section>
+    </Screen>
+  );
+}
+
+function Section({ title, right, children }: { title: string; right?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.head}>
+        <ThemedText style={styles.h2}>{title}</ThemedText>
+        {right ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {right}
+          </ThemedText>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Tiles({ title, tiles }: { title: string; tiles: StatTile[] }) {
+  const theme = useTheme();
+  if (!tiles.length) return null;
+  return (
+    <View style={styles.tilesWrap}>
+      {title ? <ThemedText style={styles.h3}>{title}</ThemedText> : null}
+      <View style={styles.grid}>
+        {tiles.map((t) => (
+          <View key={t.label} style={[styles.tile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+            <ThemedText style={styles.tileNum}>{t.value}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              {t.label}
+            </ThemedText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  white: { color: '#fff', fontWeight: '800' },
+  btn: { borderRadius: Radius.pill, paddingVertical: 12, alignItems: 'center' },
+  section: { gap: Spacing.two },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two },
+  h2: { fontSize: 20, lineHeight: 26, fontWeight: '800', flexShrink: 1 },
+  h3: { fontSize: 15, fontWeight: '800' },
+  hero: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, paddingVertical: Spacing.three },
+  heroCell: { flex: 1, alignItems: 'center' },
+  heroNum: { fontSize: 30, lineHeight: 36, fontWeight: '800' },
+  formRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  tilesWrap: { gap: Spacing.one },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  tile: { flexBasis: '22%', flexGrow: 1, borderWidth: 1, borderRadius: 14, paddingVertical: Spacing.two, paddingHorizontal: 6, alignItems: 'center' },
+  tileNum: { fontSize: 18, fontWeight: '800' },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 18, padding: Spacing.three, gap: Spacing.one },
+  match: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.two },
+  matchLine: { maxWidth: '45%', textAlign: 'right' },
+  sport: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: 16, padding: Spacing.two },
+  sportIcon: { fontSize: 24, lineHeight: 30 },
+});

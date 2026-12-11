@@ -7,6 +7,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { askSignIn } from '@/components/live-panel';
 import { ModeSwitch } from '@/components/mode-switch';
+import { MyStatsCard } from '@/components/my-stats';
 import { OwnerHome } from '@/components/owner-home';
 import { useMode } from '@/lib/owner';
 import { Screen } from '@/components/screen';
@@ -631,6 +632,9 @@ function PlayHome() {
           </View>
         </View>
       ) : null}
+
+      {/* Your stats: cricket from scored matches, then every sport played. */}
+      {session ? <MyStatsCard head={<SectionHead title="Your stats" right="All ›" onRight={() => router.push('/stats')} />} style={styles.section} /> : null}
 
       {nearby ? <NearbyGames n={nearby} /> : null}
 

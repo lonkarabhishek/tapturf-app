@@ -6,11 +6,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { MedalCoin } from '@/components/medal';
+import { MedalSheet } from '@/components/medal-sheet';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/lib/auth';
+import { fetchProfile } from '@/lib/me';
 import { fetchPassport, shortDay, type Passport, type PassportMedal, type Person, type PlaceStamp, type TurfStamp } from '@/lib/passport';
 
 /**
@@ -44,10 +47,13 @@ export default function PassportScreen() {
     setState(r.ok ? { kind: 'ok', data: r.data } : { kind: 'error', login: r.login, error: r.error });
   }, []);
 
+  // Wait until the saved sign-in is read, so a cold open does not ask before the token is there.
+  const session = useSession();
   useEffect(() => {
+    if (session === undefined) return;
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [load, session]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -163,9 +169,7 @@ function Big({ n, label }: { n: number; label: string }) {
 }
 
 function SportChip({ s }: { s: PlaceStamp }) {
-  return (
-    <Chip text={`${sportIcon(s.label)} ${s.label} · ${times(s.games)}`} />
-  );
+  return <Chip text={`${sportIcon(s.label)} ${s.label} · ${times(s.games)}`} />;
 }
 
 function Chip({ text }: { text: string }) {
@@ -258,6 +262,15 @@ function PersonRow({ p }: { p: Person }) {
 // ── Medals ─────────────────────────────────────────────────────────────
 
 function MedalsTab({ medals }: { medals: PassportMedal[] }) {
+  const [open, setOpen] = useState<PassportMedal | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchProfile().then((r) => live && r.ok && setUsername(r.data?.username ?? null));
+    return () => {
+      live = false;
+    };
+  }, []);
   if (!medals.length) return <Notice title="No medals to show" body="TapTurf did not send any medals. Pull down to try again." />;
   const earned = medals.filter((m) => m.earned).sort((a, b) => (b.earnedOn ?? '').localeCompare(a.earnedOn ?? ''));
   const locked = medals.filter((m) => !m.earned).sort((a, b) => b.progress - a.progress);
@@ -267,7 +280,7 @@ function MedalsTab({ medals }: { medals: PassportMedal[] }) {
         <Section title={`Earned · ${earned.length}`}>
           <View style={styles.list}>
             {earned.map((m) => (
-              <MedalRow key={m.id} m={m} />
+              <MedalRow key={m.id} m={m} onPress={() => setOpen(m)} />
             ))}
           </View>
         </Section>
@@ -276,19 +289,20 @@ function MedalsTab({ medals }: { medals: PassportMedal[] }) {
         <Section title={`To earn · ${locked.length}`}>
           <View style={styles.list}>
             {locked.map((m) => (
-              <MedalRow key={m.id} m={m} />
+              <MedalRow key={m.id} m={m} onPress={() => setOpen(m)} />
             ))}
           </View>
         </Section>
       ) : null}
+      <MedalSheet medal={open} username={username} onClose={() => setOpen(null)} />
     </View>
   );
 }
 
-function MedalRow({ m }: { m: PassportMedal }) {
+function MedalRow({ m, onPress }: { m: PassportMedal; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Card style={styles.row} accessibilityLabel={`${m.name}, ${m.earned ? `earned ${shortDay(m.earnedOn ?? '')}` : m.need}`}>
+    <Card style={styles.row} onPress={onPress} accessibilityLabel={`${m.name}, ${m.earned ? `earned ${shortDay(m.earnedOn ?? '')}` : m.need}`}>
       <View style={m.earned ? null : styles.dim}>
         <MedalCoin id={m.id} size={46} />
       </View>

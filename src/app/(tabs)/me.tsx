@@ -38,6 +38,7 @@ import {
 } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
 import { MedalCoin } from '@/components/medal';
+import { MedalSheet, type MedalInfo } from '@/components/medal-sheet';
 import { MEDALS, bestFirst } from '@/shared/profile/medals';
 import { profileUrl } from '@/lib/profile';
 import { useMyTurfs } from '@/lib/myTurfs';
@@ -190,7 +191,7 @@ export default function MeScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
       <ProfileCard profile={d.profile} played={d.played} />
-      <Medals ids={d.played?.medals ?? []} />
+      <Medals ids={d.played?.medals ?? []} username={d.profile.username ?? null} />
       <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
       <SavedTurfs />
       <OwnerAccess />
@@ -472,9 +473,10 @@ function Stat({ n, label }: { n: number; label: string }) {
 /** Best first, as the website orders them (a playing medal before a tool one); the first few, then See all. */
 const MEDALS_SHOWN = 4;
 
-function Medals({ ids }: { ids: string[] }) {
+function Medals({ ids, username }: { ids: string[]; username: string | null }) {
   const theme = useTheme();
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<MedalInfo | null>(null);
   const earned = bestFirst(ids.map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
   const medals = all ? earned : earned.slice(0, MEDALS_SHOWN);
   if (!earned.length) return null;
@@ -488,12 +490,17 @@ function Medals({ ids }: { ids: string[] }) {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.medalRow}>
         {medals.map((m) => (
-          <View key={m.id} style={styles.medal} accessibilityLabel={`${m.name}: ${m.blurb}`}>
+          <Pressable
+            key={m.id}
+            style={({ pressed }) => [styles.medal, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${m.name}: ${m.blurb}. Open to share`}
+            onPress={() => setOpen({ id: m.id, earned: true })}>
             <MedalCoin id={m.id} size={60} />
             <ThemedText style={styles.medalName} numberOfLines={2}>
               {m.name}
             </ThemedText>
-          </View>
+          </Pressable>
         ))}
         {earned.length > MEDALS_SHOWN ? (
           <Pressable onPress={() => setAll(!all)} accessibilityRole="button" style={[styles.medal, styles.medalMore]}>
@@ -506,6 +513,7 @@ function Medals({ ids }: { ids: string[] }) {
           </Pressable>
         ) : null}
       </ScrollView>
+      <MedalSheet medal={open} username={username} onClose={() => setOpen(null)} />
     </View>
   );
 }

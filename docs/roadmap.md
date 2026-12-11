@@ -268,6 +268,7 @@ The owner's four phases, reordered slightly around what exists. Each item is one
 - Done: Phase 1 step 3, Games (Discover / My games switch, level and spots-open filters, empty states that offer Host a game and Find a turf). Invitations moved to Phase 2 with Ready to Play.
 - Done: Phase 1 step 5 for Me (best medals first with See all, Share profile, Saved turfs row, Account and privacy links). Calendar already met step 5 except hiding test events (no website rule for it). Not done: choosing favourite medals (needs a website change, to be approved), My squads.
 - Done: Games filters on one line. Phase 1 step 4, Turfs: search, sport, sort (nearest, cheapest, top rated), price, floodlights, Ask for a slot on WhatsApp. Not done: the turf's own hours in Ask for a slot, TapTurf player reviews (no public read for them yet).
+- Done: Host a game in five steps; Your stats on Home and a stats page (cricket from the Live Cricket Scorer, games per sport for the rest); medals open a sheet to share one or flaunt all as a story picture.
 - Next: Phase 1 wrap-up (a full pass on both phones), then EAS development builds before Phase 2.
 
 
