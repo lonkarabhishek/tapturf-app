@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { NO_LEADERS, readLeaders, type AwardLeaders } from '@/shared/tournament/awards';
 import { TOURNAMENT_CODE_RE, type TournamentGetResponse } from '@/shared/tournament/types';
 
 /**
@@ -39,4 +40,15 @@ export async function fetchTournament(code: string) {
   const t = r.body?.tournament;
   if (!t || !Array.isArray(t.teams) || !Array.isArray(t.fixtures) || !t.settings) return { ok: false as const, status: 200, error: 'TapTurf sent a tournament the app cannot read.' };
   return { ...r, body: { ...r.body, live: r.body.live && typeof r.body.live === 'object' ? r.body.live : {} } };
+}
+
+/**
+ * Who leads each award on the scorecards (MVP, best batter, bowler,
+ * fielder), worked out on tapturf.in: GET /api/tournament/<code>/awards,
+ * the public read the website's tournament page makes. Nobody on failure.
+ */
+export async function fetchTournamentLeaders(code: string): Promise<AwardLeaders> {
+  if (!TOURNAMENT_CODE_RE.test(code)) return NO_LEADERS;
+  const r = await api<unknown>(`/api/tournament/${code}/awards`);
+  return r.ok ? readLeaders(r.body) : NO_LEADERS;
 }

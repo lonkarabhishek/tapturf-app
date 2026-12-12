@@ -545,3 +545,11 @@ Done:
 - Match cards: sport icon, both teams, the score line, red LIVE pill, tournament or sport above. Tournament cards: trophy, venue, progress bar of matches played, next match, LIVE pill.
 
 Notes: the live list has no per-team score fields, so the score is the one line the server sends. "Finished tournament" is worked out from played/total/live/next; not checked against the website's own rule. Tested on web with stand-ins only (the real API refuses the local test page's origin).
+
+## 2026-12-12: Tournament awards from the scorecards, floating Score button
+
+Done:
+- Tournament page awards now read GET /api/tournament/<code>/awards (the public read the website's tournament page makes), so MVP, best batter, bowler and fielder show the scorecard leaders with their numbers ("270 points: 130 runs, 5 wickets and 5 catches") and "Top of the scorecards" (or "Leading" while matches remain). An organiser's own named winner still wins. If the read fails, the cards fall back to "To be named".
+- Live: "Score a match live" is now a floating button at the bottom right (same style as Host a game on Games), opening the sport picker.
+
+Checked on web with the real Tri-Series data saved as stand-ins (read-only GETs). Not checked on real phones.

@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { qualifyWord, type Resolution } from '@/shared/tournament/standings';
-import { awardRows, readLeaders, type AwardRow } from '@/shared/tournament/awards';
+import { awardRows, NO_LEADERS, type AwardLeaders, type AwardRow } from '@/shared/tournament/awards';
 import type { Tournament } from '@/shared/tournament/types';
 
 /** Points table, live score's tournament strip and awards: shared by the tournament page and a live score. */
@@ -88,7 +88,7 @@ export function TournamentStrip({ code, name, match }: { code: string; name: str
   );
 }
 
-export type AwardCard = { key: string; title: string; name: string | null; sub: string | null };
+export type AwardCard = { key: string; title: string; name: string | null; sub: string | null; label?: string | null };
 
 /** Awards as cards: the first one big on lilac, the rest two across. Nothing when there are none. */
 export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; heading?: string }) {
@@ -104,6 +104,7 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
           {first.name ?? 'To be named'}
         </ThemedText>
         {first.sub ? <ThemedText style={styles.bigSub}>{first.sub}</ThemedText> : null}
+        {first.label ? <ThemedText style={styles.bigLabel}>{first.label}</ThemedText> : null}
       </View>
       {rest.length ? (
         <View style={styles.grid}>
@@ -116,8 +117,13 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
                 {c.name ?? 'To be named'}
               </ThemedText>
               {c.sub ? (
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                <ThemedText type="small" themeColor="textSecondary" numberOfLines={3}>
                   {c.sub}
+                </ThemedText>
+              ) : null}
+              {c.label ? (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.label}>
+                  {c.label}
                 </ThemedText>
               ) : null}
             </View>
@@ -129,13 +135,13 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
 }
 
 /**
- * A tournament's awards as cards. The app gets only the winners the organiser named: who leads on the scorecards
- * is worked out on tapturf.in from data this app does not read, so those show as "To be named".
+ * A tournament's awards as cards, as the website shows them: the winner the organiser named, else who leads on the
+ * scorecards (from tapturf.in's /awards read: "Top of the scorecards" once every match is played, "Leading" before).
  */
-export function tournamentAwardCards(t: Tournament, res: Resolution): AwardCard[] {
+export function tournamentAwardCards(t: Tournament, res: Resolution, leaders: AwardLeaders = NO_LEADERS): AwardCard[] {
   const teamName = (id: number | null) => (id == null ? null : (t.teams.find((x) => x.id === id)?.name ?? null));
-  const rows: AwardRow[] = awardRows(t.settings.awards, t.settings.format, readLeaders(null), { over: res.played === res.total, teamName });
-  return rows.filter((r) => r.key !== 'match').map((r) => ({ key: r.key, title: r.title, name: r.name, sub: r.team }));
+  const rows: AwardRow[] = awardRows(t.settings.awards, t.settings.format, leaders, { over: res.played === res.total, teamName });
+  return rows.filter((r) => r.key !== 'match').map((r) => ({ key: r.key, title: r.title, name: r.name, sub: [r.team, r.text].filter(Boolean).join(' · ') || null, label: r.label }));
 }
 
 const styles = StyleSheet.create({
@@ -156,6 +162,8 @@ const styles = StyleSheet.create({
   bigKicker: { color: Brand.onAccent, fontSize: 11, lineHeight: 14, fontWeight: 900, letterSpacing: 1, opacity: 0.75 },
   bigName: { color: Brand.onAccent, fontSize: 24, lineHeight: 30, fontWeight: 900 },
   bigSub: { color: Brand.onAccent, fontSize: 14, lineHeight: 20, fontWeight: 600, opacity: 0.85 },
+  bigLabel: { color: Brand.onAccent, fontSize: 12, lineHeight: 16, fontWeight: 700, opacity: 0.7, marginTop: 2 },
+  label: { fontSize: 11, lineHeight: 15, fontStyle: 'italic' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   small: { width: '48%', flexGrow: 1, borderRadius: Radius.card, borderWidth: 1, padding: 12, gap: 2 },
 });

@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
-import { Button } from '@/components/button';
 import { Icon, sportIconName } from '@/components/icons';
 import { Loading, Notice } from '@/components/notice';
 import { ScoreSheet } from '@/components/score-sheet';
@@ -248,153 +248,173 @@ export default function LiveScreen() {
   };
 
   return (
-    <Screen subtitle="Matches, tournaments and auctions on TapTurf: live now, coming up, and finished." refreshing={refreshing} onRefresh={refresh}>
-      {!data && !error ? <Loading /> : null}
-      {error && !data ? <Notice title="Could not load live matches" body={error} onRetry={load} /> : null}
-      <Button label="Score a match live" onPress={() => setPicking(true)} />
-      <ScoreSheet open={picking} onClose={() => setPicking(false)} />
-      {data ? (
-        <>
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search a team, tournament, auction or place"
-            placeholderTextColor={theme.textSecondary}
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-            accessibilityLabel="Search live matches, tournaments, auctions and results"
-            style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
-          />
+    <View style={[styles.page, { backgroundColor: theme.background }]}>
+      <Screen subtitle="Matches, tournaments and auctions on TapTurf: live now, coming up, and finished." refreshing={refreshing} onRefresh={refresh}>
+        {!data && !error ? <Loading /> : null}
+        {error && !data ? <Notice title="Could not load live matches" body={error} onRetry={load} /> : null}
+        {data ? (
+          <>
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder="Search a team, tournament, auction or place"
+              placeholderTextColor={theme.textSecondary}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+              accessibilityLabel="Search live matches, tournaments, auctions and results"
+              style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+            />
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsBleed} contentContainerStyle={styles.tabs}>
-            {TABS.map((t) => {
-              const on = t.key === tab;
-              return (
-                <Pressable
-                  key={t.key}
-                  onPress={() => {
-                    haptic.select();
-                    setTab(t.key);
-                  }}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.tab, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
-                  <ThemedText type="smallBold" style={{ color: on ? Brand.onPrimary : theme.text }}>
-                    {t.label}
-                  </ThemedText>
-                  {counts[t.key] ? (
-                    <View style={[styles.tabCount, { backgroundColor: on ? Brand.lilac : theme.backgroundSelected }]}>
-                      <ThemedText style={[styles.tabCountText, { color: on ? Brand.onAccent : theme.text }]}>{counts[t.key]}</ThemedText>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {show('matches') || show('auctions') ? (
-            <View style={styles.section}>
-              <Head title="Live now" count={liveNow} />
-              {show('matches') ? liveMatches.map((m) => <MatchCard key={m.code} m={m} />) : null}
-              {show('auctions') ? liveAucs.map((c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} />) : null}
-              {!liveNow ? (
-                searching ? (
-                  <ThemedText type="small" themeColor="textSecondary">{`Nothing live matches “${q.trim()}”.`}</ThemedText>
-                ) : tab === 'auctions' ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    No auction is live right now.
-                  </ThemedText>
-                ) : (
-                  <Notice title="Nothing live right now" body="Pull down to check again, or score your own match and share it live." actionLabel="Score a match" onRetry={() => setPicking(true)} />
-                )
-              ) : null}
-            </View>
-          ) : null}
-
-          {show('tournaments') ? (
-            <View style={styles.section}>
-              <Head title="Tournaments" count={runningTours.length} />
-              {runningTours.length ? (
-                runningTours.map((t) => <TournamentCard key={t.code} t={t} />)
-              ) : (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {searching ? 'No running tournament matches your search.' : 'No tournament is running right now.'}
-                </ThemedText>
-              )}
-            </View>
-          ) : null}
-
-          {show('auctions') ? (
-            <View style={styles.section}>
-              <Head
-                title="Auctions coming up"
-                count={soonAucs.length}
-                right={
-                  <Pressable onPress={() => router.push('/auctions')} accessibilityRole="link" hitSlop={8}>
-                    <ThemedText type="smallBold" style={{ color: theme.text, textDecorationLine: 'underline' }}>
-                      All auctions
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsBleed} contentContainerStyle={styles.tabs}>
+              {TABS.map((t) => {
+                const on = t.key === tab;
+                return (
+                  <Pressable
+                    key={t.key}
+                    onPress={() => {
+                      haptic.select();
+                      setTab(t.key);
+                    }}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    style={[styles.tab, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
+                    <ThemedText type="smallBold" style={{ color: on ? Brand.onPrimary : theme.text }}>
+                      {t.label}
                     </ThemedText>
+                    {counts[t.key] ? (
+                      <View style={[styles.tabCount, { backgroundColor: on ? Brand.lilac : theme.backgroundSelected }]}>
+                        <ThemedText style={[styles.tabCountText, { color: on ? Brand.onAccent : theme.text }]}>{counts[t.key]}</ThemedText>
+                      </View>
+                    ) : null}
                   </Pressable>
-                }
-              />
-              {soonAucs.length ? (
-                soonAucs.slice(0, tab === 'auctions' ? 50 : 4).map((c) => <SoonCard key={c.code} c={c} now={now} />)
-              ) : (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {searching ? 'No upcoming auction matches your search.' : 'No auction is set for later yet.'}
-                </ThemedText>
-              )}
-            </View>
-          ) : null}
+                );
+              })}
+            </ScrollView>
 
-          <Fold title={`Finished · ${finishedCount}`} sub={searching ? 'Matching your search' : 'Results of the last week, finished tournaments and auctions'} open={openDone} onToggle={() => setShowDone(!showDone)} />
-          {openDone ? (
-            <View style={styles.section}>
-              {show('matches') && results.length ? (
-                <>
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
-                    MATCH RESULTS
+            {show('matches') || show('auctions') ? (
+              <View style={styles.section}>
+                <Head title="Live now" count={liveNow} />
+                {show('matches') ? liveMatches.map((m) => <MatchCard key={m.code} m={m} />) : null}
+                {show('auctions') ? liveAucs.map((c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} />) : null}
+                {!liveNow ? (
+                  searching ? (
+                    <ThemedText type="small" themeColor="textSecondary">{`Nothing live matches “${q.trim()}”.`}</ThemedText>
+                  ) : tab === 'auctions' ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      No auction is live right now.
+                    </ThemedText>
+                  ) : (
+                    <Notice title="Nothing live right now" body="Pull down to check again, or score your own match and share it live." actionLabel="Score a match" onRetry={() => setPicking(true)} />
+                  )
+                ) : null}
+              </View>
+            ) : null}
+
+            {show('tournaments') ? (
+              <View style={styles.section}>
+                <Head title="Tournaments" count={runningTours.length} />
+                {runningTours.length ? (
+                  runningTours.map((t) => <TournamentCard key={t.code} t={t} />)
+                ) : (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {searching ? 'No running tournament matches your search.' : 'No tournament is running right now.'}
                   </ThemedText>
-                  {results.map((m) => (
-                    <MatchCard key={m.code} m={m} />
-                  ))}
-                </>
-              ) : null}
-              {show('tournaments') && doneTours.length ? (
-                <>
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
-                    FINISHED TOURNAMENTS
+                )}
+              </View>
+            ) : null}
+
+            {show('auctions') ? (
+              <View style={styles.section}>
+                <Head
+                  title="Auctions coming up"
+                  count={soonAucs.length}
+                  right={
+                    <Pressable onPress={() => router.push('/auctions')} accessibilityRole="link" hitSlop={8}>
+                      <ThemedText type="smallBold" style={{ color: theme.text, textDecorationLine: 'underline' }}>
+                        All auctions
+                      </ThemedText>
+                    </Pressable>
+                  }
+                />
+                {soonAucs.length ? (
+                  soonAucs.slice(0, tab === 'auctions' ? 50 : 4).map((c) => <SoonCard key={c.code} c={c} now={now} />)
+                ) : (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {searching ? 'No upcoming auction matches your search.' : 'No auction is set for later yet.'}
                   </ThemedText>
-                  {doneTours.map((t) => (
-                    <TournamentCard key={t.code} t={t} />
-                  ))}
-                </>
-              ) : null}
-              {show('auctions') && doneAucs.length ? (
-                <>
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
-                    FINISHED AUCTIONS
+                )}
+              </View>
+            ) : null}
+
+            <Fold title={`Finished · ${finishedCount}`} sub={searching ? 'Matching your search' : 'Results of the last week, finished tournaments and auctions'} open={openDone} onToggle={() => setShowDone(!showDone)} />
+            {openDone ? (
+              <View style={styles.section}>
+                {show('matches') && results.length ? (
+                  <>
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
+                      MATCH RESULTS
+                    </ThemedText>
+                    {results.map((m) => (
+                      <MatchCard key={m.code} m={m} />
+                    ))}
+                  </>
+                ) : null}
+                {show('tournaments') && doneTours.length ? (
+                  <>
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
+                      FINISHED TOURNAMENTS
+                    </ThemedText>
+                    {doneTours.map((t) => (
+                      <TournamentCard key={t.code} t={t} />
+                    ))}
+                  </>
+                ) : null}
+                {show('auctions') && doneAucs.length ? (
+                  <>
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
+                      FINISHED AUCTIONS
+                    </ThemedText>
+                    {doneAucs.slice(0, 20).map((c) => (
+                      <SoonCard key={c.code} c={c} now={now} />
+                    ))}
+                  </>
+                ) : null}
+                {!finishedCount ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {searching ? 'Nothing finished matches.' : 'Nothing finished this week.'}
                   </ThemedText>
-                  {doneAucs.slice(0, 20).map((c) => (
-                    <SoonCard key={c.code} c={c} now={now} />
-                  ))}
-                </>
-              ) : null}
-              {!finishedCount ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {searching ? 'Nothing finished matches.' : 'Nothing finished this week.'}
-                </ThemedText>
-              ) : null}
-            </View>
-          ) : null}
-        </>
-      ) : null}
-    </Screen>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        ) : null}
+      </Screen>
+      {/* Floats bottom right, as Host a game does on Games; the safe area view clears the home indicator. */}
+      <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={styles.fabLayer}>
+        <Pressable
+          onPress={() => {
+            haptic.tap();
+            setPicking(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Score a match live"
+          style={({ pressed }) => [styles.fab, { backgroundColor: theme.accent }, pressed && styles.fabPressed]}>
+          <Icon name="live" size={20} color={Brand.onAccent} />
+          <ThemedText style={styles.fabText}>Score a match</ThemedText>
+        </Pressable>
+      </SafeAreaView>
+      <ScoreSheet open={picking} onClose={() => setPicking(false)} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  page: { flex: 1 },
+  fabLayer: { position: 'absolute', right: 0, bottom: 0, left: 0, alignItems: 'flex-end', paddingRight: Spacing.three },
+  fab: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.pill, paddingVertical: 14, paddingHorizontal: 20, marginBottom: Spacing.three, boxShadow: '0 6px 18px rgba(0,0,0,0.25)' },
+  fabPressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+  fabText: { color: Brand.onAccent, fontWeight: 800, fontSize: 16 },
   pressed: { opacity: 0.75 },
   section: { gap: Spacing.two },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two, marginTop: Spacing.one },

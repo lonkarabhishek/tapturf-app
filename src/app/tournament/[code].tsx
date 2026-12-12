@@ -13,7 +13,8 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchTournament, validTournamentCode } from '@/lib/tournament';
+import { fetchTournament, fetchTournamentLeaders, validTournamentCode } from '@/lib/tournament';
+import { NO_LEADERS, type AwardLeaders } from '@/shared/tournament/awards';
 import { tournamentSecret } from '@/lib/tournamentHost';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
 import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
@@ -76,6 +77,7 @@ export default function TournamentScreen() {
     };
   }, [code]);
   const [data, setData] = useState<TournamentGetResponse | null>(null);
+  const [leaders, setLeaders] = useState<AwardLeaders>(NO_LEADERS);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
@@ -85,7 +87,8 @@ export default function TournamentScreen() {
       setError('This is not a TapTurf tournament link.');
       return;
     }
-    const r = await fetchTournament(code);
+    const [r, l] = await Promise.all([fetchTournament(code), fetchTournamentLeaders(code)]);
+    setLeaders(l);
     if (r.ok) {
       setData(r.body);
       setError(null);
@@ -97,8 +100,9 @@ export default function TournamentScreen() {
   useEffect(() => {
     let live = true;
     if (!validTournamentCode(code)) return;
-    fetchTournament(code).then((r) => {
+    Promise.all([fetchTournament(code), fetchTournamentLeaders(code)]).then(([r, l]) => {
       if (!live) return;
+      setLeaders(l);
       if (r.ok) setData(r.body);
       else setError(r.error);
     });
@@ -148,7 +152,7 @@ export default function TournamentScreen() {
   const url = tournamentUrl('https://www.tapturf.in', t.code);
   const groups = groupFixtures(res.fixtures, t.teams, s.format === 'bilateral', s.playoffs);
   const liveCount = res.fixtures.filter((r) => r.state === 'live').length;
-  const awards = tournamentAwardCards(t, res);
+  const awards = tournamentAwardCards(t, res, leaders);
   const live = res.fixtures.filter((r) => r.state === 'live');
   const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
   const recent = res.fixtures
