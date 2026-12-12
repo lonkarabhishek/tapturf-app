@@ -20,7 +20,7 @@ export function placeAll(all: MapTurf[], at: { lat: number; lng: number }): Plac
 }
 
 export type Sort = 'near' | 'cheap' | 'rated';
-export type Narrow = { search: string; sport: string | null; cap: number | null; owner: boolean; lit: Set<string> | null };
+export type Narrow = { search: string; sport: string | null; cap: number | null; owner: boolean; lit: Set<string> | null; open24?: boolean };
 
 const priceOf = (t: Placed) => t.hourly ?? t.reported;
 
@@ -34,6 +34,7 @@ export function narrowList(all: Placed[], n: Narrow, sort: Sort): Placed[] {
       if (p == null || p > n.cap) return false;
     }
     if (n.owner && !t.claimed) return false;
+    if (n.open24 && !t.open24) return false;
     if (n.lit && !n.lit.has(t.k)) return false;
     return true;
   });
@@ -136,4 +137,40 @@ export async function hotIndia(all: MapTurf[], at: { lat: number; lng: number } 
     if (t) out.push({ t: { ...t, km: at ? distanceKm(at, { lat: t.lat, lng: t.lng }) : NaN }, rank: x.r, level: null });
   }
   return out;
+}
+
+const sportKey = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+export const sportLabel = (s: string) => sportKey(s).replace(/^\w/, (m) => m.toUpperCase());
+
+/** The sports played at the most turfs within 25 km (at most `n`), as labels. */
+export function sportsNear(all: Placed[], n = 8): string[] {
+  const m = new Map<string, number>();
+  for (const t of all) {
+    if (t.km > 25) break;
+    for (const s of new Set(t.sports.map(sportKey))) if (s) m.set(s, (m.get(s) ?? 0) + 1);
+  }
+  return [...m.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([s]) => sportLabel(s));
+}
+
+/** Explore's area rows: the areas (the listing's locality) with the most turfs within 12 km, at least 3 each, at most `n`. */
+export function areaRows(all: Placed[], n = 4): { area: string; turfs: Placed[] }[] {
+  const m = new Map<string, Placed[]>();
+  for (const t of all) {
+    if (t.km > 12) break;
+    if (!t.place) continue;
+    m.set(t.place, [...(m.get(t.place) ?? []), t]);
+  }
+  return [...m.entries()]
+    .filter(([, l]) => l.length >= 3)
+    .sort((a, b) => b[1].length - a[1].length || a[1][0].km - b[1][0].km)
+    .slice(0, n)
+    .map(([area, turfs]) => ({ area, turfs: turfs.slice(0, 12) }));
+}
+
+/** Owner-managed (claimed) turfs within 100 km, nearest first. */
+export function ownersNear(all: Placed[]): Placed[] {
+  return all.filter((t) => t.claimed && t.km <= 100).slice(0, 12);
 }

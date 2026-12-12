@@ -25,16 +25,8 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(disabled || loading) }}
-      style={({ pressed }) => [
-        styles.button,
-        primary ? { backgroundColor: theme.primary } : { backgroundColor: theme.backgroundSelected },
-        (pressed || disabled) && { opacity: 0.6 },
-      ]}>
-      {loading ? (
-        <TennisBall size={20} bounce={false} />
-      ) : (
-        <Text style={[styles.label, { color: primary ? Brand.onPrimary : variant === 'danger' ? DANGER : theme.text }]}>{label}</Text>
-      )}
+      style={({ pressed }) => [styles.button, primary ? { backgroundColor: theme.primary } : { backgroundColor: theme.backgroundSelected }, (pressed || disabled) && { opacity: 0.6 }]}>
+      {loading ? <TennisBall size={20} bounce={false} /> : <Text style={[styles.label, { color: primary ? Brand.onPrimary : variant === 'danger' ? DANGER : theme.text }]}>{label}</Text>}
     </Pressable>
   );
 }

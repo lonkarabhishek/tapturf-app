@@ -12,11 +12,7 @@ export function Card({ children, onPress, style, accessibilityLabel }: Props) {
   const base = [styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [base, pressed && { opacity: 0.7 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [base, pressed && { opacity: 0.7 }]}>
       {children}
     </Pressable>
   );

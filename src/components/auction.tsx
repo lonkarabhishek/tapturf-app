@@ -33,7 +33,13 @@ export function Photo({ a, p, size, radius }: { a: Auction; p: Player; size: num
 }
 
 const statLine = (p: Player) =>
-  [p.role ? ROLE_LABEL[p.role] : null, p.stats.matches != null ? `${p.stats.matches} matches` : null, p.stats.runs != null ? `${p.stats.runs} runs` : null, p.stats.wickets != null ? `${p.stats.wickets} wkts` : null, p.stats.note ?? null]
+  [
+    p.role ? ROLE_LABEL[p.role] : null,
+    p.stats.matches != null ? `${p.stats.matches} matches` : null,
+    p.stats.runs != null ? `${p.stats.runs} runs` : null,
+    p.stats.wickets != null ? `${p.stats.wickets} wkts` : null,
+    p.stats.note ?? null,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -280,9 +286,7 @@ export function PlayerLine({ a, p, onOpen }: { a: Auction; p: Player; onOpen?: (
   const t = teamOf(a, p.team);
   const Row = onOpen ? Pressable : View;
   return (
-    <Row
-      {...(onOpen ? { onPress: () => onOpen(p), accessibilityRole: 'button' as const, accessibilityLabel: `${p.name}, open their card` } : {})}
-      style={styles.playerRow}>
+    <Row {...(onOpen ? { onPress: () => onOpen(p), accessibilityRole: 'button' as const, accessibilityLabel: `${p.name}, open their card` } : {})} style={styles.playerRow}>
       <Photo a={a} p={p} size={38} radius={12} />
       <View style={styles.flex}>
         <Ink style={styles.playerName} lines={1}>
@@ -362,7 +366,18 @@ const styles = StyleSheet.create({
   goldStrong: { color: AU.goldLight, fontWeight: '800' },
   goldText: { color: AU.goldLight, textShadowColor: 'rgba(245,196,81,0.5)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
   bidRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  leadBar: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: AU.line, backgroundColor: 'rgba(255,255,255,0.05)' },
+  leadBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 58,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: AU.line,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
   leadName: { fontSize: 18, fontWeight: '800' },
   waiting: { alignItems: 'center', minHeight: 200, justifyContent: 'center', gap: 8 },
   waitTitle: { color: AU.ink, fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },

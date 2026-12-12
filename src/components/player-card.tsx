@@ -64,7 +64,13 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
   const team = teamOf(a, p.team);
   const medal = tag?.medal ? MEDAL_BY_ID.get(tag.medal) : null;
   const s = p.stats;
-  const numbers = ([['Matches', s.matches], ['Runs', s.runs], ['Wickets', s.wickets]] as [string, number | undefined][]).filter((n): n is [string, number] => n[1] !== undefined);
+  const numbers = (
+    [
+      ['Matches', s.matches],
+      ['Runs', s.runs],
+      ['Wickets', s.wickets],
+    ] as [string, number | undefined][]
+  ).filter((n): n is [string, number] => n[1] !== undefined);
   const standColors: [string, string] = where.tone === 'gold' ? ['#FFE38A', '#F5B82E'] : where.tone === 'team' ? [team?.color ?? '#14C2B2', '#0B4D47'] : [theme.backgroundSelected, theme.backgroundSelected];
   const standText = where.tone === 'gold' ? '#3A2600' : where.tone === 'team' ? '#fff' : theme.text;
 

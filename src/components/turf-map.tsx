@@ -27,7 +27,18 @@ import { trendLegend } from '@/shared/map/trendWire';
 
 export type MapFocus = { lat: number; lng: number; k?: string | null; zoom?: number };
 
-type Props = { center: { lat: number; lng: number } | null; focus?: MapFocus | null; sport?: string | null; search?: string; cap?: number | null; bottomInset?: number };
+type Props = {
+  center: { lat: number; lng: number } | null;
+  focus?: MapFocus | null;
+  sport?: string | null;
+  search?: string;
+  cap?: number | null;
+  bottomInset?: number;
+  /** Only these turfs (keys), when given: the search screen's results. */
+  keys?: Set<string> | null;
+  /** Room for a header floating over the map's top. */
+  topInset?: number;
+};
 
 const INDIA = regionAt(22.5, 79, 4.2);
 /** Popular rings only from this zoom (a city), so the country view stays readable. */
@@ -36,7 +47,7 @@ const HEAT_MAX = 300;
 const HEAT_FILL = ['', 'rgba(255,56,92,0.10)', 'rgba(255,56,92,0.15)', 'rgba(255,56,92,0.21)', 'rgba(255,56,92,0.28)', 'rgba(255,56,92,0.36)'];
 const HEAT_RING = ['', '#F7B6A3', '#F8977E', '#F77A5E', '#FF5A4E', MAP_COLORS.hot];
 
-export function TurfMap({ center, focus, sport, search = '', cap = null, bottomInset = 0 }: Props) {
+export function TurfMap({ center, focus, sport, search = '', cap = null, bottomInset = 0, keys = null, topInset = 0 }: Props) {
   const theme = useTheme();
   const map = useRef<MapView>(null);
   const [turfs, setTurfs] = useState<MapTurf[] | null | 'error'>(null);
@@ -81,8 +92,8 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
 
   const shown = useMemo(() => {
     if (!Array.isArray(turfs)) return [];
-    return turfs.filter((t) => (!sport || playsSport(t, sport)) && matchesSearch(t, search) && (cap == null || (t.hourly != null && t.hourly <= cap)));
-  }, [turfs, sport, search, cap]);
+    return turfs.filter((t) => (keys ? keys.has(t.k) : (!sport || playsSport(t, sport)) && matchesSearch(t, search) && (cap == null || (t.hourly != null && t.hourly <= cap))));
+  }, [turfs, sport, search, cap, keys]);
 
   const trendRank = useMemo(() => new Map(trending && trend ? trend.list.map((t) => [t.k, t.r] as const) : []), [trending, trend]);
   const heatLevel = useMemo(() => new Map(popular && heat ? heat.map((h) => [h.k, h.level] as const) : []), [popular, heat]);
@@ -187,7 +198,7 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
         moveOnMarkerPress={false}
         rotateEnabled={false}
         pitchEnabled={false}
-        mapPadding={{ top: 0, left: 0, right: 0, bottom: bottomInset }}>
+        mapPadding={{ top: topInset, left: 0, right: 0, bottom: bottomInset }}>
         {heatShown.map((h) => (
           <Circle key={`h${h.k}`} center={{ latitude: h.lat, longitude: h.lng }} radius={250 + h.level * 220} fillColor={HEAT_FILL[h.level]} strokeColor="transparent" strokeWidth={0} zIndex={1} />
         ))}
@@ -219,7 +230,7 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
       </MapView>
 
       {/* Top: what is in view, and the layers. */}
-      <View style={styles.top} pointerEvents="box-none">
+      <View style={[styles.top, { top: topInset + Spacing.two }]} pointerEvents="box-none">
         <View style={[styles.countPill, { backgroundColor: theme.background }]}>
           {turfs === null ? <ActivityIndicator size="small" color={theme.primary} /> : null}
           <ThemedText type="smallBold">

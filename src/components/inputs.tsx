@@ -15,12 +15,7 @@ export function TextField({ label, hint, error, style, ...rest }: FieldProps) {
       <TextInput
         placeholderTextColor={theme.textSecondary}
         accessibilityLabel={label}
-        style={[
-          styles.input,
-          { color: theme.text, backgroundColor: theme.background, borderColor: error ? theme.accent : theme.border },
-          rest.multiline && styles.multiline,
-          style,
-        ]}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: error ? theme.accent : theme.border }, rest.multiline && styles.multiline, style]}
         {...rest}
       />
       {error ? (
@@ -44,12 +39,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable
-            key={o.value}
-            onPress={() => onChange(o.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            style={[styles.segment, on && { backgroundColor: theme.primary }]}>
+          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.segment, on && { backgroundColor: theme.primary }]}>
             <Text style={[styles.segmentText, { color: on ? '#fff' : theme.text }]}>{o.label}</Text>
           </Pressable>
         );

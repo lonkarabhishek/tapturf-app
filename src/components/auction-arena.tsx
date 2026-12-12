@@ -90,7 +90,14 @@ export function initials(name: string, short?: string | null): string {
 export function TeamMark({ code, team, size = 36 }: { code: string; team: Pick<Team, 'id' | 'name' | 'short' | 'color' | 'logo'>; size?: number }) {
   const [broken, setBroken] = useState(false);
   if (team.logo > 0 && !broken) {
-    return <Image source={{ uri: imageUrl(code, 't', team.id, team.logo) }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(255,255,255,0.1)' }} contentFit="cover" />;
+    return (
+      <Image
+        source={{ uri: imageUrl(code, 't', team.id, team.logo) }}
+        onError={() => setBroken(true)}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(255,255,255,0.1)' }}
+        contentFit="cover"
+      />
+    );
   }
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: team.color, alignItems: 'center', justifyContent: 'center' }}>
@@ -108,7 +115,11 @@ export function BigAmount({ value, unit, size = 52, gold = true }: { value: numb
   const color = gold ? AU.goldLight : 'rgba(255,255,255,0.88)';
   const glow = gold ? { textShadowColor: 'rgba(245,196,81,0.55)', textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : null;
   return (
-    <Text style={[{ color, fontWeight: '900', fontSize: size * shrink, lineHeight: size * shrink * 1.08, fontVariant: ['tabular-nums'], letterSpacing: -1 }, glow]} accessibilityLabel={text} numberOfLines={1} adjustsFontSizeToFit>
+    <Text
+      style={[{ color, fontWeight: '900', fontSize: size * shrink, lineHeight: size * shrink * 1.08, fontVariant: ['tabular-nums'], letterSpacing: -1 }, glow]}
+      accessibilityLabel={text}
+      numberOfLines={1}
+      adjustsFontSizeToFit>
       {m[1] ? <Text style={{ fontSize: size * shrink * 0.55 }}>₹</Text> : null}
       {main}
       {m[3] ? <Text style={{ fontSize: size * 0.32, fontWeight: '800' }}> pts</Text> : null}
@@ -159,12 +170,7 @@ export function ClockRing({ left, total, paused, size = 78 }: { left: number | n
 export function LivePill({ word, color }: { word: string; color: string }) {
   const [blink] = useState(() => new Animated.Value(1));
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(blink, { toValue: 0.25, duration: 700, useNativeDriver: true }),
-        Animated.timing(blink, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-    );
+    const loop = Animated.loop(Animated.sequence([Animated.timing(blink, { toValue: 0.25, duration: 700, useNativeDriver: true }), Animated.timing(blink, { toValue: 1, duration: 700, useNativeDriver: true })]));
     loop.start();
     return () => loop.stop();
   }, [blink]);

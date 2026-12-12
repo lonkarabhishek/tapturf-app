@@ -9,7 +9,18 @@ import { Spacing } from '@/constants/theme';
 
 export type MapFocus = { lat: number; lng: number; k?: string | null; zoom?: number };
 
-type Props = { center: { lat: number; lng: number } | null; focus?: MapFocus | null; sport?: string | null; search?: string; cap?: number | null; bottomInset?: number };
+type Props = {
+  center: { lat: number; lng: number } | null;
+  focus?: MapFocus | null;
+  sport?: string | null;
+  search?: string;
+  cap?: number | null;
+  bottomInset?: number;
+  /** Only these turfs (keys), when given: the search screen's results. */
+  keys?: Set<string> | null;
+  /** Room for a header floating over the map's top. */
+  topInset?: number;
+};
 
 export function TurfMap({ focus }: Props) {
   const url = focus?.k ? `https://www.tapturf.in/turf/${encodeURIComponent(focus.k)}` : 'https://www.tapturf.in/map';

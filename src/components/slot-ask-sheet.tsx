@@ -45,7 +45,23 @@ export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp }
   const [day, setDay] = useState(0);
   const [start, setStart] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<(typeof MINUTES)[number]>(60);
-  const choices = useMemo(() => [...new Set(sports.map((s) => s.replace(/_/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\w/, (m) => m.toUpperCase())).filter(Boolean))].slice(0, 12), [sports]);
+  const choices = useMemo(
+    () =>
+      [
+        ...new Set(
+          sports
+            .map((s) =>
+              s
+                .replace(/_/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .replace(/^\w/, (m) => m.toUpperCase()),
+            )
+            .filter(Boolean),
+        ),
+      ].slice(0, 12),
+    [sports],
+  );
   const [sport, setSport] = useState<string | null>(choices.length === 1 ? choices[0] : null);
   const [players, setPlayers] = useState<number | null>(null);
 
