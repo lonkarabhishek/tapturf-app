@@ -484,10 +484,10 @@ function Editor({ turf, saved, onSaved, onEdit }: { turf: OwnerTurf; saved: bool
           </Group>
 
           <Group title="Photos" hint="Add photos, pick the cover and remove the ones you added.">
-            <Button label="🖼️ Manage photos" variant="secondary" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: turf.id } })} />
+            <Button label="Manage photos" variant="secondary" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: turf.id } })} />
           </Group>
           <Group title="Free slots" hint="Mark booked hours on the Calendar tab. Players see the free ones on your page.">
-            <Button label="🗓️ Open the calendar" variant="secondary" onPress={() => router.navigate('/schedule')} />
+            <Button label="Open the calendar" variant="secondary" onPress={() => router.navigate('/schedule')} />
           </Group>
         </View>
       </ScrollView>

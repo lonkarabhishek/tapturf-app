@@ -84,11 +84,11 @@ export default function TrendingScreen() {
 
   const nearTitle = where ? (where.label === 'you' ? 'Near you' : `Near ${where.label}`) : 'Near you';
   return (
-    <Screen title="🔥 Trending" subtitle="The turfs players are looking at most on TapTurf.">
+    <Screen title="Trending" subtitle="The turfs players are looking at most on TapTurf.">
       <Segmented
         options={[
-          { value: 'near', label: `📍 ${nearTitle}` },
-          { value: 'india', label: '🇮🇳 India' },
+          { value: 'near', label: nearTitle },
+          { value: 'india', label: 'India' },
         ]}
         value={view}
         onChange={(v) => {

@@ -25,6 +25,7 @@ import { FavsSheet } from '@/components/my-turfs';
 import { MEDALS, bestFirst } from '@/shared/profile/medals';
 import { useMyTurfs } from '@/lib/myTurfs';
 import { canManage, ownerProblem, setMode, useOwner } from '@/lib/owner';
+import { Icon, sportIconName } from '@/components/icons';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -125,8 +126,8 @@ export default function MeScreen() {
     return (
       <Screen title="Me" subtitle="Your games, requests, live matches, auctions and alerts.">
         <SignInCard signedInButRefused={signedIn} />
-        <Line icon="📅" title="What's on" body="Games, tournament matches and auctions coming up on TapTurf" href="/calendar" />
-        <Line icon="⚙️" title="Settings" body="Haptics, privacy and terms" href="/settings" />
+        <Line icon="calendar" title="What's on" body="Games, tournament matches and auctions coming up on TapTurf" href="/calendar" />
+        <Line icon="settings" title="Settings" body="Haptics, privacy and terms" href="/settings" />
       </Screen>
     );
   }
@@ -150,8 +151,8 @@ export default function MeScreen() {
       <OwnerAccess />
       <SavedTurfs />
       <Section title="More">
-        <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
-        <Line icon="⚙️" title="Settings and profile" body="Your public profile, haptics, privacy, sign out" href="/settings" />
+        <Line icon="calendar" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
+        <Line icon="settings" title="Settings and profile" body="Your public profile, haptics, privacy, sign out" href="/settings" />
       </Section>
     </Screen>
   );
@@ -174,13 +175,14 @@ function OwnerAccess() {
           router.navigate('/');
         }}
         accessibilityRole="button">
-        <Line icon="🏟️" title="Manage your turfs" body={`${n === 1 ? '1 turf' : `${n} turfs`}${owner!.admin ? ' (admin view)' : ''} · or use Play | Manage at the top of Home`} />
+        <Line icon="venue" title="Manage your turfs" body={`${n === 1 ? '1 turf' : `${n} turfs`}${owner!.admin ? ' (admin view)' : ''} · or use Play | Manage at the top of Home`} />
       </Pressable>
     );
   }
-  if (owner?.pending.length) return <Line icon="⏳" title="Turf claim waiting" body={`TapTurf is checking: ${owner.pending.map((p) => p.name).join(', ')}`} />;
-  if (problem?.kind === 'not_signed') return <Line icon="⚠️" title="Turf tools could not confirm this sign-in" body="TapTurf did not take this session as a Google sign-in. Sign out and sign in with Google again." />;
-  if (problem?.kind === 'error') return <Line icon="⚠️" title="Could not check turf owner access" body={problem.detail.slice(0, 160)} />;
+  if (owner?.pending.length) return <Line icon="hourglass" title="Turf claim waiting" body={`TapTurf is checking: ${owner.pending.map((p) => p.name).join(', ')}`} />;
+  if (problem?.kind === 'not_signed')
+    return <Line icon="warning" title="Turf tools could not confirm this sign-in" body="TapTurf did not take this session as a Google sign-in. Sign out and sign in with Google again." />;
+  if (problem?.kind === 'error') return <Line icon="warning" title="Could not check turf owner access" body={problem.detail.slice(0, 160)} />;
   return null;
 }
 
@@ -191,7 +193,7 @@ function SavedTurfs() {
   const [all, setAll] = useState(false);
   const favs = mine?.favs ?? [];
   if (!mine) return null;
-  if (!favs.length) return <Line icon="❤️" title="Saved turfs" body="Tap the heart on a turf's page to keep it here" href="/turfs" />;
+  if (!favs.length) return <Line icon="heart" title="Saved turfs" body="Tap the heart on a turf's page to keep it here" href="/turfs" />;
   return (
     <Section title="Saved turfs" right={`${favs.length}`}>
       <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
@@ -206,7 +208,7 @@ function SavedTurfs() {
               <Image source={{ uri: t.photo }} style={styles.turfPhoto} contentFit="cover" />
             ) : (
               <View style={[styles.turfPhoto, styles.turfNoPhoto, { backgroundColor: theme.backgroundSelected }]}>
-                <ThemedText style={styles.lineIconText}>🏟️</ThemedText>
+                <Icon name="venue" size={18} color={theme.textSecondary} />
               </View>
             )}
             <View style={styles.flex}>
@@ -247,7 +249,7 @@ function Bell({ count }: { count: number }) {
       accessibilityLabel={count ? `Requests and alerts, ${count} new` : 'Requests and alerts'}
       hitSlop={6}
       style={({ pressed }) => [styles.bell, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <ThemedText style={styles.bellIcon}>🔔</ThemedText>
+      <Icon name="bell" size={21} color={theme.text} />
       {count > 0 ? (
         <View style={[styles.bellCount, { backgroundColor: LIVE_RED, borderColor: theme.background }]}>
           <ThemedText style={styles.countText}>{count > 99 ? '99+' : String(count)}</ThemedText>
@@ -265,7 +267,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
   return (
     <Card>
       <View style={[styles.welcomeIcon, { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText style={styles.welcomeEmoji}>👋</ThemedText>
+        <Icon name="user" size={28} color={theme.text} />
       </View>
       <ThemedText type="subtitle" style={styles.welcomeTitle}>
         {signedInButRefused ? 'TapTurf did not accept this sign-in' : 'Your TapTurf, in one place'}
@@ -308,9 +310,6 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
   );
 }
 
-const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
-const sportIcon = (s: string | null) => SPORT_ICON[(s ?? '').toLowerCase()] ?? '🎯';
-
 function ProfileCard({ profile, played }: { profile: Profile; played: Played | null }) {
   const name = profile.name || 'You';
   const streak = played?.streak?.current ?? 0;
@@ -345,7 +344,7 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
         <View style={styles.chips}>
           {streak >= 2 ? (
             <View style={styles.streak}>
-              <ThemedText style={styles.streakText}>{`🔥  ${streak}-week streak`}</ThemedText>
+              <ThemedText style={styles.streakText}>{`${streak}-week streak`}</ThemedText>
             </View>
           ) : null}
           {best ? (
@@ -373,7 +372,7 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
           <Stat n={played.sports} label={played.sports === 1 ? 'Sport' : 'Sports'} />
         </View>
       ) : null}
-      <Sheet title={`🏅  Your medals · ${earned.length}`} open={medalsOpen} onClose={() => setMedalsOpen(false)}>
+      <Sheet title={`Your medals · ${earned.length}`} open={medalsOpen} onClose={() => setMedalsOpen(false)}>
         <View style={styles.medalGrid}>
           {earned.map((m) => (
             <Pressable
@@ -431,7 +430,7 @@ function GameCard({ g }: { g: MyGame }) {
       <View style={styles.gameBody}>
         <View style={styles.gameTop}>
           <ThemedText type="smallBold" numberOfLines={1} style={styles.flex}>
-            {`${sportIcon(g.sport)}  ${ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}`}
+            {ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}
           </ThemedText>
           <View style={[styles.role, g.hosting ? { backgroundColor: theme.backgroundSelected } : { borderColor: theme.border, borderWidth: 1 }]}>
             <ThemedText style={[styles.roleText, { color: g.hosting ? theme.primary : theme.textSecondary }]}>{cancelled ? 'Cancelled' : g.hosting ? 'Hosting' : 'Playing'}</ThemedText>
@@ -439,12 +438,12 @@ function GameCard({ g }: { g: MyGame }) {
         </View>
         {time ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {`🕒  ${time}`}
+            {time}
           </ThemedText>
         ) : null}
         {g.venue ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {`📍  ${g.venue}`}
+            {g.venue}
           </ThemedText>
         ) : null}
         {max > 0 ? (
@@ -467,7 +466,7 @@ function PastRow({ g, last }: { g: MyGame; last: boolean }) {
       onPress={() => router.push(`/game/${g.id}`)}
       accessibilityRole="button"
       style={({ pressed }) => [styles.pastRow, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }, pressed && styles.pressed]}>
-      <ThemedText style={styles.pastIcon}>{sportIcon(g.sport)}</ThemedText>
+      <Icon name={sportIconName(g.sport)} size={20} color={theme.textSecondary} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}
@@ -492,7 +491,7 @@ function GamesTab({ d }: { d: Data }) {
     <>
       {d.gamesError ? <Notice title="Some games could not be read" body={d.gamesError} /> : null}
       <Section title="Upcoming" right={upcoming.length ? String(upcoming.length) : undefined}>
-        {upcoming.length ? upcoming.map((g) => <GameCard key={g.id} g={g} />) : <Empty icon="🏟️" text="No upcoming games yet." action={{ label: 'Find a game', onPress: () => router.navigate('/games') }} />}
+        {upcoming.length ? upcoming.map((g) => <GameCard key={g.id} g={g} />) : <Empty icon="venue" text="No upcoming games yet." action={{ label: 'Find a game', onPress: () => router.navigate('/games') }} />}
       </Section>
       {past.length ? (
         <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
@@ -501,7 +500,7 @@ function GamesTab({ d }: { d: Data }) {
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
             style={[styles.pastHead, open && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
-            <ThemedText style={styles.pastIcon}>🗂️</ThemedText>
+            <Icon name="archive" size={20} color={theme.textSecondary} />
             <View style={styles.flex}>
               <ThemedText type="smallBold">Past games</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
@@ -530,7 +529,7 @@ function MatchesTab({ d }: { d: Data }) {
           h.live.map((l) => (
             <Line
               key={l.code}
-              icon={l.status === 'live' ? '🔴' : '📊'}
+              icon={l.status === 'live' ? 'live' : 'chart'}
               title={l.title}
               body={`${l.sport ? `${cap(l.sport)} · ` : ''}${l.updatedAt ? `updated ${ago(l.updatedAt, now)}` : ''}`}
               tag={l.status === 'live' ? 'Live' : 'Done'}
@@ -539,13 +538,13 @@ function MatchesTab({ d }: { d: Data }) {
             />
           ))
         ) : (
-          <Empty icon="📡" text="None yet. Go live from the cricket scorer or a scoreboard." />
+          <Empty icon="live" text="None yet. Go live from the cricket scorer or a scoreboard." />
         )}
       </Section>
       {h.tagged.length ? (
         <Section title="Matches you are tagged in">
           {h.tagged.map((l) => (
-            <Line key={l.code} icon="🏷️" title={l.title} tag={l.status === 'live' ? 'Live' : 'Done'} tagColor={l.status === 'live' ? liveColor : undefined} href={`/live/${l.code}`} />
+            <Line key={l.code} icon="tag" title={l.title} tag={l.status === 'live' ? 'Live' : 'Done'} tagColor={l.status === 'live' ? liveColor : undefined} href={`/live/${l.code}`} />
           ))}
         </Section>
       ) : null}
@@ -554,7 +553,7 @@ function MatchesTab({ d }: { d: Data }) {
           h.tournaments.map((t) => (
             <Line
               key={t.code}
-              icon="🏆"
+              icon="trophy"
               title={t.name}
               body={`${t.played} of ${t.fixtures} ${t.fixtures === 1 ? 'match' : 'matches'} played`}
               tag={t.liveNow ? `${t.liveNow} live` : undefined}
@@ -563,7 +562,7 @@ function MatchesTab({ d }: { d: Data }) {
             />
           ))
         ) : (
-          <Empty icon="🏆" text="No tournaments you run." />
+          <Empty icon="trophy" text="No tournaments you run." />
         )}
       </Section>
       <Section title="Auctions">
@@ -583,11 +582,19 @@ function MatchesTab({ d }: { d: Data }) {
                   : `${a.sold} of ${a.players} sold`;
             const status = a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Not started';
             return (
-              <Line key={a.code} icon="🔨" title={a.name} body={[role, extra].filter(Boolean).join(' · ')} tag={status} tagColor={a.status === 'live' && !a.paused ? liveColor : undefined} href={`/auction/${a.code}`} />
+              <Line
+                key={a.code}
+                icon="gavel"
+                title={a.name}
+                body={[role, extra].filter(Boolean).join(' · ')}
+                tag={status}
+                tagColor={a.status === 'live' && !a.paused ? liveColor : undefined}
+                href={`/auction/${a.code}`}
+              />
             );
           })
         ) : (
-          <Empty icon="🔨" text="No auctions you run, own a team in or play in." />
+          <Empty icon="gavel" text="No auctions you run, own a team in or play in." />
         )}
       </Section>
       {h.contacted.length ? (
@@ -595,7 +602,7 @@ function MatchesTab({ d }: { d: Data }) {
           {h.contacted.map((t) => (
             <Line
               key={t.id}
-              icon={t.lastKind === 'call' ? '📞' : '💬'}
+              icon={t.lastKind === 'call' ? 'phone' : 'chat'}
               title={t.name}
               body={`${t.place ? `${t.place} · ` : ''}${t.lastKind === 'call' ? 'Call' : 'WhatsApp'} ${ago(t.lastAt, now)}`}
               href={`/turf/${t.id}`}
@@ -651,7 +658,6 @@ const styles = StyleSheet.create({
   medalName: { fontSize: 11, lineHeight: 14, fontWeight: 600, textAlign: 'center' },
 
   bell: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  bellIcon: { fontSize: 20, lineHeight: 26 },
   bellCount: { position: 'absolute', top: -4, right: -6, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 2, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, marginTop: Spacing.one },
   tab: { flex: 1, alignItems: 'center', paddingTop: Spacing.two },
@@ -666,7 +672,6 @@ const styles = StyleSheet.create({
 
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three },
   lineIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  lineIconText: { fontSize: 20, lineHeight: 26 },
   chev: { fontSize: 24, lineHeight: 26 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tag: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
@@ -688,7 +693,6 @@ const styles = StyleSheet.create({
   group: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   pastRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 12 },
   pastHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
-  pastIcon: { fontSize: 22, lineHeight: 28 },
   more: { alignSelf: 'center', paddingVertical: Spacing.two },
 
   reqCard: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: Spacing.two },
@@ -712,7 +716,6 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: Spacing.two },
   dot: { width: 8, height: 8, borderRadius: 4 },
   welcomeIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  welcomeEmoji: { fontSize: 28, lineHeight: 36 },
   welcomeTitle: { textAlign: 'center', fontSize: 22, lineHeight: 28 },
   perks: { gap: Spacing.two, marginVertical: Spacing.two },
   perk: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },

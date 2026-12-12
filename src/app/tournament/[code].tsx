@@ -161,7 +161,7 @@ export default function TournamentScreen() {
       <Stack.Screen options={{ title: 'Tournament' }} />
       {fresh === '1' ? (
         <Card>
-          <ThemedText type="smallBold">🎉 Your tournament is live</ThemedText>
+          <ThemedText type="smallBold">Your tournament is live</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Share the link so teams can follow the table and the fixtures. It is kept with your account and on this phone.
           </ThemedText>
@@ -193,7 +193,7 @@ export default function TournamentScreen() {
         </View>
         {champion ? (
           <View style={styles.champ}>
-            <Text style={styles.champText}>{`🏆 ${champion}`}</Text>
+            <Text style={styles.champText}>{champion}</Text>
           </View>
         ) : null}
         {t.status === 'removed' ? <Text style={styles.removed}>The organiser took this tournament down.</Text> : null}

@@ -7,7 +7,6 @@ import { Card } from '@/components/card';
 import { Sheet } from '@/components/filter-bar';
 import { TextField } from '@/components/inputs';
 import { MyTurfsButtons } from '@/components/my-turfs';
-import { sportEmoji } from '@/components/my-stats';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { SportChip } from '@/components/sport-chip';
@@ -21,6 +20,7 @@ import { loadMapTurfs, playsSport, type MapTurf } from '@/lib/map';
 import { areaRows, ownersNear, placeAll, sportsNear } from '@/lib/turfList';
 import { centreOf, locateMe, pickCity, placeName, useTurfPlace } from '@/lib/turfPlace';
 import { CITIES } from '@/shared/cities';
+import { Icon } from '@/components/icons';
 
 const TILE_W = 250;
 
@@ -91,7 +91,7 @@ export default function TurfsScreen() {
           accessibilityRole="search"
           accessibilityLabel="Find a turf"
           style={({ pressed }) => [styles.pill, { backgroundColor: theme.background, borderColor: theme.border }, pressed && styles.pressed]}>
-          <Text style={styles.pillIcon}>🔍</Text>
+          <Icon name="search" size={20} color={theme.text} />
           <View style={styles.flex}>
             <ThemedText type="smallBold" style={styles.pillTitle}>
               Find a turf
@@ -106,18 +106,18 @@ export default function TurfsScreen() {
 
       {sports.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-          <SportChip label="All" icon="🌐" on={!sport} onPress={() => setSport(null)} />
+          <SportChip label="All" on={!sport} onPress={() => setSport(null)} />
           {sports.map((s) => (
-            <SportChip key={s} label={s} icon={sportEmoji(s)} on={sport === s} onPress={() => setSport(sport === s ? null : s)} />
+            <SportChip key={s} label={s} on={sport === s} onPress={() => setSport(sport === s ? null : s)} />
           ))}
-          <SportChip label="Trending" icon="🔥" on={false} onPress={() => setTrendAsk(true)} />
+          <SportChip label="Trending" icon="flame" on={false} onPress={() => setTrendAsk(true)} />
         </ScrollView>
       ) : null}
 
       {source ? (
         <Pressable onPress={() => setWhereOpen(true)} accessibilityRole="button" accessibilityLabel={`Showing turfs ${placeName(source)}. Change`} hitSlop={6} style={styles.whereRow}>
           <ThemedText type="small" themeColor="textSecondary">
-            📍 Showing turfs {placeName(source)}
+            Showing turfs {placeName(source)}
           </ThemedText>
           <ThemedText type="smallBold" style={{ color: theme.primary }}>
             Change
@@ -125,11 +125,11 @@ export default function TurfsScreen() {
         </Pressable>
       ) : null}
       <WhereSheet open={whereOpen} onClose={() => setWhereOpen(false)} source={source} />
-      <Sheet title="🔥 See what's trending" open={trendAsk} onClose={() => setTrendAsk(false)}>
+      <Sheet title="See what's trending" open={trendAsk} onClose={() => setTrendAsk(false)}>
         {(
           [
-            ['near', source ? `📍 Trending ${placeName(source)}` : '📍 Trending near you', 'The most viewed turfs around you'],
-            ['india', '🇮🇳 Trending in India', 'The 10 most viewed turfs this week'],
+            ['near', source ? `Trending ${placeName(source)}` : 'Trending near you', 'The most viewed turfs around you'],
+            ['india', 'Trending in India', 'The 10 most viewed turfs this week'],
           ] as const
         ).map(([view, label, sub]) => (
           <Pressable
@@ -157,7 +157,7 @@ export default function TurfsScreen() {
       {source && pool ? (
         <>
           {owners.length ? (
-            <Row title="✓ Owner-managed" hint="Run by the turf’s own team on TapTurf" onMore={() => search({ owner: '1' })}>
+            <Row title="Owner-managed" hint="Run by the turf’s own team on TapTurf" onMore={() => search({ owner: '1' })}>
               {owners.map((t) => (
                 <TurfTile key={t.k} t={t} width={TILE_W} />
               ))}
@@ -180,7 +180,7 @@ export default function TurfsScreen() {
           ) : null}
           <Pressable onPress={() => search()} accessibilityRole="button" style={({ pressed }) => [styles.mapBtn, { backgroundColor: theme.text }, pressed && styles.pressed]}>
             <Text style={[styles.mapBtnText, { color: theme.background }]}>
-              🗺️ Show {within ? `all ${within.toLocaleString('en-IN')}` : 'all'} {sport ? `${sport.toLowerCase()} ` : ''}turfs on the map
+              Show {within ? `all ${within.toLocaleString('en-IN')}` : 'all'} {sport ? `${sport.toLowerCase()} ` : ''}turfs on the map
             </Text>
           </Pressable>
         </>

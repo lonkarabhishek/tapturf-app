@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { Icon, type IconName } from '@/components/icons';
 
 /** Pieces shared by the Me tab and the Inbox page (requests and alerts). */
 
@@ -43,11 +44,11 @@ export function Section({ title, children, right }: { title: string; children: R
   );
 }
 
-export function Empty({ text, icon = '✨', action }: { text: string; icon?: string; action?: { label: string; onPress: () => void } }) {
+export function Empty({ text, icon, action }: { text: string; icon?: IconName; action?: { label: string; onPress: () => void } }) {
   const theme = useTheme();
   return (
     <View style={[styles.empty, { borderColor: theme.border }]}>
-      <ThemedText style={styles.emptyIcon}>{icon}</ThemedText>
+      {icon ? <Icon name={icon} size={26} color={theme.textSecondary} /> : null}
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
         {text}
       </ThemedText>
@@ -56,7 +57,7 @@ export function Empty({ text, icon = '✨', action }: { text: string; icon?: str
   );
 }
 
-export function Line({ title, body, tag, href, tagColor, icon }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: string }) {
+export function Line({ title, body, tag, href, tagColor, icon }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: IconName }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -67,7 +68,7 @@ export function Line({ title, body, tag, href, tagColor, icon }: { title: string
       style={({ pressed }) => [styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
       {icon ? (
         <View style={[styles.lineIcon, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText style={styles.lineIconText}>{icon}</ThemedText>
+          <Icon name={icon} size={18} color={theme.text} />
         </View>
       ) : null}
       <View style={styles.flex}>
@@ -137,7 +138,6 @@ export const partStyles = StyleSheet.create({
   emptyIcon: { fontSize: 30, lineHeight: 38 },
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three },
   lineIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  lineIconText: { fontSize: 20, lineHeight: 26 },
   chev: { fontSize: 24, lineHeight: 26 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },

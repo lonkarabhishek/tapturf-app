@@ -16,6 +16,7 @@ import { addMinutes, HOST_SPORTS, hostGame, MAX_PLAYERS, MAX_PRICE, NOTES_MAX, s
 import { distanceKm, whereAmI } from '@/lib/location';
 import { fetchNearTurfs, km } from '@/lib/turfs';
 import { CITIES } from '@/shared/cities';
+import { Icon, sportIconName, type IconName } from '@/components/icons';
 
 /**
  * Host a game (the website's /game/create), one question at a time: the
@@ -207,7 +208,7 @@ export default function HostGameScreen() {
     setStep(n);
   };
   const stepOk = [true, placeOk, !!startShown, priceOk, !missing][step];
-  const sportIcon = HOST_SPORTS.find((s) => s.name === sport)?.icon ?? '🎯';
+  const sportIcon = sportIconName(sport);
   const placeName = where === 'turf' ? (turf?.name ?? '') : venue.name.trim();
   const groups = [
     { label: 'Morning', from: '05:00', to: '12:00' },
@@ -249,7 +250,7 @@ export default function HostGameScreen() {
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
                     style={({ pressed }) => [styles.tile, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }, pressed && styles.pressed]}>
-                    <ThemedText style={styles.tileIcon}>{x.icon}</ThemedText>
+                    <Icon name={sportIconName(x.name)} size={26} color={on ? '#fff' : theme.text} />
                     <ThemedText style={[styles.tileName, { color: on ? '#fff' : theme.text }]}>{x.name}</ThemedText>
                     <ThemedText type="small" style={{ color: on ? 'rgba(255,255,255,0.85)' : theme.textSecondary }}>
                       {`Up to ${x.max} players`}
@@ -287,7 +288,7 @@ export default function HostGameScreen() {
                   </>
                 ) : null}
                 <Pressable onPress={() => setWhere('venue')} accessibilityRole="button" style={[styles.other, { borderColor: theme.border }]}>
-                  <ThemedText style={styles.big}>📍</ThemedText>
+                  <Icon name="pin" size={26} color={theme.text} />
                   <View style={styles.flex}>
                     <ThemedText type="smallBold">Somewhere else</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
@@ -411,13 +412,13 @@ export default function HostGameScreen() {
           <>
             <Title big="Ready to post?" small="Tap any line to change it." />
             <View style={[styles.review, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-              <ThemedText style={styles.reviewIcon}>{sportIcon}</ThemedText>
+              <Icon name={sportIcon} size={36} color={theme.text} />
               <ThemedText style={styles.reviewTitle}>{sport}</ThemedText>
-              <ReviewLine icon="📍" text={placeName || 'Pick a place'} onPress={() => go(1)} />
-              <ReviewLine icon="🗓️" text={startShown && end ? `${dayLabel(date, today)}, ${clock(startShown)} to ${clock(end)}` : 'Pick a time'} onPress={() => go(2)} />
-              <ReviewLine icon="👥" text={`${maxPlayers} players · ${SKILLS.find((x) => x.value === skill)?.long}`} onPress={() => go(3)} />
-              <ReviewLine icon="💰" text={`${priceNum ? `₹${priceNum.toLocaleString('en-IN')} each` : 'Free to join'}${booked ? ' · turf booked' : ''}`} onPress={() => go(3)} />
-              {notes.trim() ? <ReviewLine icon="📝" text={notes.trim()} onPress={() => go(3)} /> : null}
+              <ReviewLine icon="pin" text={placeName || 'Pick a place'} onPress={() => go(1)} />
+              <ReviewLine icon="calendar" text={startShown && end ? `${dayLabel(date, today)}, ${clock(startShown)} to ${clock(end)}` : 'Pick a time'} onPress={() => go(2)} />
+              <ReviewLine icon="people" text={`${maxPlayers} players · ${SKILLS.find((x) => x.value === skill)?.long}`} onPress={() => go(3)} />
+              <ReviewLine icon="rupee" text={`${priceNum ? `₹${priceNum.toLocaleString('en-IN')} each` : 'Free to join'}${booked ? ' · turf booked' : ''}`} onPress={() => go(3)} />
+              {notes.trim() ? <ReviewLine icon="note" text={notes.trim()} onPress={() => go(3)} /> : null}
             </View>
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               You are the first player. Players ask to join, and you say yes or no.
@@ -486,7 +487,7 @@ function TurfRow({ t, away, on, onPress }: { t: TurfPick; away?: number | null; 
       accessibilityState={{ selected: on }}
       accessibilityLabel={`Pick ${t.name}`}
       style={({ pressed }) => [styles.turfRow, { backgroundColor: on ? theme.backgroundSelected : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }, pressed && styles.pressed]}>
-      <ThemedText style={styles.big}>🏟️</ThemedText>
+      <Icon name="venue" size={26} color={theme.text} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {t.name}
@@ -500,11 +501,11 @@ function TurfRow({ t, away, on, onPress }: { t: TurfPick; away?: number | null; 
   );
 }
 
-function ReviewLine({ icon, text, onPress }: { icon: string; text: string; onPress: () => void }) {
+function ReviewLine({ icon, text, onPress }: { icon: IconName; text: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${text}. Change`} style={[styles.reviewLine, { borderColor: theme.border }]}>
-      <ThemedText>{icon}</ThemedText>
+      <Icon name={icon} size={18} color={theme.textSecondary} />
       <ThemedText style={styles.flex} numberOfLines={3}>
         {text}
       </ThemedText>

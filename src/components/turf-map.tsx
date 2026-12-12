@@ -13,6 +13,7 @@ import { loadHeat, loadMapTurfs, loadTrending, matchesSearch, playsSport, turfId
 import { buildIndex, openZoom, regionAt, spotsIn, zoomOf, type Region, type Spot } from '@/lib/mapClusters';
 import { MAP_COLORS, avgPriceShort, avgPriceWords, countText } from '@/shared/map/clusters';
 import { trendLegend } from '@/shared/map/trendWire';
+import { Icon } from '@/components/icons';
 
 /**
  * The turf map (the website's /map, drawn with the phone's own map: Apple
@@ -238,8 +239,8 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
           </ThemedText>
         </View>
         <View style={styles.layers}>
-          <LayerChip label="🔥 Popular" on={popular} onPress={() => void toggleLayer('popular')} />
-          <LayerChip label="📈 Trending" on={trending} onPress={() => void toggleLayer('trending')} />
+          <LayerChip label="Popular" on={popular} onPress={() => void toggleLayer('popular')} />
+          <LayerChip label="Trending" on={trending} onPress={() => void toggleLayer('trending')} />
           {layerBusy ? <ActivityIndicator size="small" color={theme.primary} /> : null}
         </View>
         {popular && heat?.length ? (
@@ -289,7 +290,7 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
       {/* Bottom: locate, the trending strip and the picked turf's card. */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + Spacing.two }]} pointerEvents="box-none">
         <Pressable onPress={() => void locate()} style={[styles.locate, { backgroundColor: theme.background }]} accessibilityRole="button" accessibilityLabel="Show turfs around me">
-          <ThemedText style={styles.locateIcon}>📍</ThemedText>
+          <Icon name="compass" size={22} color={theme.text} />
         </Pressable>
         {picked ? (
           <TurfCardSheet t={picked} rank={trending ? (trendRank.get(picked.k) ?? null) : null} level={popular ? (heatLevel.get(picked.k) ?? 0) : 0} onClose={() => setPicked(null)} />
@@ -351,7 +352,7 @@ function BubbleView({ count, avg, trending, heat }: { count: number; avg: number
       ) : null}
       {trending ? (
         <View style={[styles.badge, { backgroundColor: MAP_COLORS.trend }]}>
-          <ThemedText style={styles.badgeText}>{`📈${trending}`}</ThemedText>
+          <ThemedText style={styles.badgeText}>{`#${trending}`}</ThemedText>
         </View>
       ) : null}
     </View>
@@ -405,7 +406,7 @@ function TurfCardSheet({ t, rank, level, onClose }: { t: MapTurf; rank: number |
           <Image source={{ uri: t.photo }} style={styles.photo} contentFit="cover" />
         ) : (
           <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
-            <ThemedText>🏟️</ThemedText>
+            <Icon name="venue" size={18} color={theme.textSecondary} />
           </View>
         )}
         <View style={styles.flexShrink}>
@@ -430,7 +431,7 @@ function TurfCardSheet({ t, rank, level, onClose }: { t: MapTurf; rank: number |
           ) : null}
           {rank || level ? (
             <ThemedText type="small" style={{ color: MAP_COLORS.trend, fontWeight: 700 }}>
-              {[rank ? `📈 Trending #${rank}` : null, level ? `🔥 Popular ${level} of 5` : null].filter(Boolean).join('  ·  ')}
+              {[rank ? `Trending #${rank}` : null, level ? `Popular ${level} of 5` : null].filter(Boolean).join('  ·  ')}
             </ThemedText>
           ) : null}
         </View>

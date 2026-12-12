@@ -4,7 +4,6 @@ import { Animated, FlatList, PanResponder, type PanResponderInstance, Pressable,
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Sheet } from '@/components/filter-bar';
-import { sportEmoji } from '@/components/my-stats';
 import { Notice } from '@/components/notice';
 import { SportChip } from '@/components/sport-chip';
 import { ThemedText } from '@/components/themed-text';
@@ -17,6 +16,7 @@ import { haptic } from '@/lib/haptics';
 import { loadMapTurfs, type MapTurf } from '@/lib/map';
 import { floodlitKeys, narrowList, placeAll, sportLabel, sportsNear, type Sort } from '@/lib/turfList';
 import { centreOf, placeName, useTurfPlace } from '@/lib/turfPlace';
+import { Icon } from '@/components/icons';
 
 const PAGE = 10;
 const PEEK = 92;
@@ -188,10 +188,10 @@ export default function TurfSearchScreen() {
                 {searching
                   ? 'All of India'
                   : source
-                    ? `📍 ${placeName(source)
+                    ? `${placeName(source)
                         .replace(/^in /, '')
                         .replace(/^near you$/, 'Near you')}`
-                    : '📍 Pick where'}{' '}
+                    : 'Pick where'}{' '}
                 · {sport ?? 'Any sport'}
               </ThemedText>
             </Pressable>
@@ -202,23 +202,23 @@ export default function TurfSearchScreen() {
             accessibilityRole="button"
             accessibilityLabel={narrowed ? 'Filters, some on' : 'Filters'}
             style={[styles.round, { borderColor: theme.border, borderWidth: 1 }]}>
-            <Text style={[styles.roundText, { color: theme.text }]}>⚙︎</Text>
+            <Icon name="settings" size={20} color={theme.text} />
             {narrowed ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
           </Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
           <SportChip label="All sports" on={!sport} onPress={() => setSport(null)} />
           {sports.map((s) => (
-            <SportChip key={s} label={s} icon={sportEmoji(s)} on={sport === s} onPress={() => setSport(sport === s ? null : s)} />
+            <SportChip key={s} label={s} on={sport === s} onPress={() => setSport(sport === s ? null : s)} />
           ))}
-          {sport && !sports.includes(sport) ? <SportChip label={sportLabel(sport)} icon={sportEmoji(sport)} on onPress={() => setSport(null)} /> : null}
+          {sport && !sports.includes(sport) ? <SportChip label={sportLabel(sport)} on onPress={() => setSport(null)} /> : null}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-          <SportChip label="✓ Owner-managed" on={owner} onPress={() => setOwner(!owner)} />
-          <SportChip label="💡 Floodlights" on={lights} onPress={() => setLights(!lights)} />
+          <SportChip label="Owner-managed" on={owner} onPress={() => setOwner(!owner)} />
+          <SportChip label="Floodlights" on={lights} onPress={() => setLights(!lights)} />
           <SportChip label="Under ₹1,000/hr" on={cap === 1000} onPress={() => setCap(cap === 1000 ? null : 1000)} />
-          <SportChip label="★ Top rated" on={sort === 'rated'} onPress={() => setSort(sort === 'rated' ? 'near' : 'rated')} />
-          <SportChip label="🌙 Open 24x7" on={open24} onPress={() => setOpen24(!open24)} />
+          <SportChip label="Top rated" on={sort === 'rated'} onPress={() => setSort(sort === 'rated' ? 'near' : 'rated')} />
+          <SportChip label="Open 24x7" on={open24} onPress={() => setOpen24(!open24)} />
         </ScrollView>
       </SafeAreaView>
 
@@ -287,7 +287,7 @@ export default function TurfSearchScreen() {
 
       {snap === 'full' ? (
         <Pressable onPress={() => go('peek')} accessibilityRole="button" style={[styles.mapPill, { bottom: insets.bottom + Spacing.four, backgroundColor: theme.text }]}>
-          <Text style={[styles.mapPillText, { color: theme.background }]}>🗺️ Map</Text>
+          <Text style={[styles.mapPillText, { color: theme.background }]}>Map</Text>
         </Pressable>
       ) : null}
 
@@ -297,7 +297,7 @@ export default function TurfSearchScreen() {
           Where
         </ThemedText>
         <Choice
-          label={source ? (source.kind === 'gps' ? '📍 Near me' : `📍 ${source.city.label}`) : '📍 Pick where'}
+          label={source ? (source.kind === 'gps' ? 'Near me' : source.city.label) : 'Pick where'}
           sub="Change"
           on={false}
           onPress={() => {

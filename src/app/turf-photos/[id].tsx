@@ -211,11 +211,11 @@ export default function TurfPhotosScreen() {
 
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Button label="🖼️ Add from gallery" onPress={() => void add('gallery')} disabled={busy || room <= 0} loading={busy} />
+            <Button label="Add from gallery" onPress={() => void add('gallery')} disabled={busy || room <= 0} loading={busy} />
           </View>
           {Platform.OS !== 'web' ? (
             <View style={styles.flex}>
-              <Button label="📷 Take a photo" variant="secondary" onPress={() => void add('camera')} disabled={busy || room <= 0} />
+              <Button label="Take a photo" variant="secondary" onPress={() => void add('camera')} disabled={busy || room <= 0} />
             </View>
           ) : null}
         </View>
@@ -254,9 +254,7 @@ export default function TurfPhotosScreen() {
           </ThemedText>
         ) : null}
 
-        <ThemedText style={styles.heading}>
-          On your page
-        </ThemedText>
+        <ThemedText style={styles.heading}>On your page</ThemedText>
         {list.images.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary">
             No photos yet. Add a few so players can see the ground before they call.
@@ -296,9 +294,7 @@ export default function TurfPhotosScreen() {
 
         {checking.length > 0 ? (
           <>
-            <ThemedText style={styles.heading}>
-              Being checked
-            </ThemedText>
+            <ThemedText style={styles.heading}>Being checked</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               TapTurf checks every photo before it goes on your page, usually within a few minutes. Pull down to see the latest.
             </ThemedText>
@@ -317,9 +313,7 @@ export default function TurfPhotosScreen() {
 
         {held.length > 0 ? (
           <>
-            <ThemedText style={styles.heading}>
-              Kept off your page
-            </ThemedText>
+            <ThemedText style={styles.heading}>Kept off your page</ThemedText>
             {held.map((m) => (
               <View key={m.id} style={styles.heldRow}>
                 {shown(m.url) ? <Image source={m.url} style={styles.upThumb} contentFit="cover" /> : <View style={[styles.upThumb, { backgroundColor: theme.border }]} />}
@@ -338,9 +332,7 @@ export default function TurfPhotosScreen() {
 
         {list.flagged.length > 0 ? (
           <>
-            <ThemedText style={styles.heading}>
-              Hidden by TapTurf
-            </ThemedText>
+            <ThemedText style={styles.heading}>Hidden by TapTurf</ThemedText>
             {list.flagged.map((f) => (
               <View key={f.url} style={styles.heldRow}>
                 {shown(f.url) ? <Image source={f.url} style={styles.upThumb} contentFit="cover" /> : <View style={[styles.upThumb, { backgroundColor: theme.border }]} />}
@@ -360,7 +352,7 @@ export default function TurfPhotosScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {isCover ? 'Players see this one first, on cards and at the top of your page.' : selectedMine ? 'You added this photo.' : 'TapTurf added this photo from public listings.'}
             </ThemedText>
-            {onPage && !isCover ? <Button label="⭐ Make it the cover" onPress={() => void cover()} loading={acting} disabled={acting} /> : null}
+            {onPage && !isCover ? <Button label="Make it the cover" onPress={() => void cover()} loading={acting} disabled={acting} /> : null}
             {selectedMine ? <Button label="Remove from my page" variant="secondary" onPress={() => remove(selectedMine)} disabled={acting} /> : null}
             {!selectedMine ? (
               <ThemedText type="small" themeColor="textSecondary">

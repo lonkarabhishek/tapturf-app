@@ -6,7 +6,6 @@ import { use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Dimensions, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { sportEmoji } from '@/components/my-stats';
 import { Loading, Notice } from '@/components/notice';
 import { SlotAskSheet } from '@/components/slot-ask-sheet';
 import { ThemedText } from '@/components/themed-text';
@@ -21,6 +20,7 @@ import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, km, remember, r
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
+import { Icon, sportIconName } from '@/components/icons';
 
 /**
  * A turf's page: its photos big at the top (they stretch when pulled, drift when scrolled, and open full screen),
@@ -57,23 +57,6 @@ const clock = (t: string | null) => {
   if (!Number.isFinite(h)) return null;
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h >= 12 && h < 24 ? 'pm' : 'am'}`;
 };
-
-const AMENITY_ICON: [RegExp, string][] = [
-  [/park/i, '🅿️'],
-  [/wash|toilet|rest ?room/i, '🚻'],
-  [/chang/i, '👕'],
-  [/water/i, '🚰'],
-  [/caf|food|snack|canteen/i, '☕'],
-  [/light/i, '💡'],
-  [/seat|sitting|stand/i, '🪑'],
-  [/equip|gear|bat|ball/i, '🎒'],
-  [/coach/i, '🧑‍🏫'],
-  [/first ?aid|medical/i, '🩹'],
-  [/wifi/i, '📶'],
-  [/locker/i, '🔐'],
-  [/shower/i, '🚿'],
-];
-const amenityIcon = (a: string) => AMENITY_ICON.find(([r]) => r.test(a))?.[1] ?? '✓';
 
 function ago(iso: string): string {
   const t = Date.parse(iso);
@@ -192,9 +175,9 @@ export default function TurfScreen() {
     },
   });
 
-  const roundBtn = (label: string, text: string, onPress: () => void) => (
+  const roundBtn = (label: string, icon: ReactNode, onPress: () => void) => (
     <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={[styles.round, solid && { backgroundColor: 'transparent' }]}>
-      <Text style={[styles.roundText, solid && { color: theme.primary }]}>{text}</Text>
+      {icon}
     </Pressable>
   );
 
@@ -212,21 +195,21 @@ export default function TurfScreen() {
         primary ? { backgroundColor: theme.primary } : { backgroundColor: theme.backgroundSelected },
         pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
       ]}>
-      <Text style={[styles.actionText, { color: primary ? '#fff' : theme.text }]}>{label}</Text>
+      {a11y ? <Icon name="compass" size={22} color={primary ? '#fff' : theme.text} /> : <Text style={[styles.actionText, { color: primary ? '#fff' : theme.text }]}>{label}</Text>}
     </Pressable>
   );
 
   const facts: string[] = [];
   if (turf) {
-    if (turf.has_floodlights) facts.push('💡 Floodlights');
-    if (turf.roof === 'covered') facts.push('🏠 Covered');
-    else if (turf.roof === 'partly') facts.push('⛱️ Partly covered');
-    else if (turf.roof === 'open') facts.push('☀️ Open air');
-    if (turf.is_24x7) facts.push('🕐 Open 24 hours');
-    else if (turf.start_time && turf.end_time) facts.push(`🕐 ${clock(turf.start_time)} to ${clock(turf.end_time)}`);
-    if (turf.number_of_grounds && turf.number_of_grounds > 1) facts.push(`🏟️ ${turf.number_of_grounds} grounds`);
-    if (turf.surface_type) facts.push(`🌱 ${cap(turf.surface_type)}`);
-    for (const f of turf.formats.slice(0, 4)) facts.push(`👥 ${cap(f)}`);
+    if (turf.has_floodlights) facts.push('Floodlights');
+    if (turf.roof === 'covered') facts.push('Covered');
+    else if (turf.roof === 'partly') facts.push('Partly covered');
+    else if (turf.roof === 'open') facts.push('Open air');
+    if (turf.is_24x7) facts.push('Open 24 hours');
+    else if (turf.start_time && turf.end_time) facts.push(`${clock(turf.start_time)} to ${clock(turf.end_time)}`);
+    if (turf.number_of_grounds && turf.number_of_grounds > 1) facts.push(`${turf.number_of_grounds} grounds`);
+    if (turf.surface_type) facts.push(`${cap(turf.surface_type)}`);
+    for (const f of turf.formats.slice(0, 4)) facts.push(`${cap(f)}`);
   }
 
   return (
@@ -242,15 +225,19 @@ export default function TurfScreen() {
           ),
           headerRight: () => (
             <View style={styles.headRight}>
-              {roundBtn('Share this turf', '↗', () => {
+              {roundBtn('Share this turf', <Icon name="share" size={19} color={solid ? theme.primary : '#fff'} />, () => {
                 haptic.select();
                 void Share.share({ message: `${name} on TapTurf: ${pageUrl}` }).catch(() => {});
               })}
               {tile
-                ? roundBtn(fav ? `${name} is in your favourites. Tap to take it out` : `Add ${name} to your favourites`, fav ? '❤️' : '🤍', () => {
-                    haptic.select();
-                    void toggleFav(tile);
-                  })
+                ? roundBtn(
+                    fav ? `${name} is in your favourites. Tap to take it out` : `Add ${name} to your favourites`,
+                    <Icon name="heart" size={20} filled={fav} color={fav ? '#E5484D' : solid ? theme.primary : '#fff'} />,
+                    () => {
+                      haptic.select();
+                      void toggleFav(tile);
+                    },
+                  )
                 : null}
             </View>
           ),
@@ -268,7 +255,7 @@ export default function TurfScreen() {
             </ScrollView>
           ) : (
             <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.heroEmpty, { height: HERO_H }]}>
-              <Text style={styles.heroEmoji}>{sports.length ? sportEmoji(sports[0]) : '🏟️'}</Text>
+              <Icon name={sports.length ? sportIconName(sports[0]) : 'venue'} size={110} strokeWidth={1.2} color="rgba(255,255,255,0.35)" />
             </LinearGradient>
           )}
           <LinearGradient colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={[styles.heroTopFade, { height: headerHeight + 30 }]} pointerEvents="none" />
@@ -296,14 +283,14 @@ export default function TurfScreen() {
                     hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={`Trending number ${rank} in India. See what is trending`}>
-                    <Badge text={`🔥 Trending #${rank}  ›`} bg="#FFECE6" fg="#D84315" />
+                    <Badge text={`Trending #${rank}  ›`} bg="#FFECE6" fg="#D84315" />
                   </Pressable>
                 ) : null}
-                {free ? <Badge text="🟢 Free hours today" bg="#E8F5E9" fg="#2E7D32" /> : null}
+                {free ? <Badge text="Free hours today" bg="#E8F5E9" fg="#2E7D32" /> : null}
               </View>
               <ThemedText style={styles.title}>{name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                📍 {turf?.address ?? card?.address ?? place}
+                {turf?.address ?? card?.address ?? place}
                 {away ? `  ·  ${away}` : ''}
               </ThemedText>
               {rating || extras?.reviews.count ? (
@@ -338,7 +325,7 @@ export default function TurfScreen() {
                 <View style={styles.ownerBody}>
                   <Text style={styles.ownerTitle}>Owner-managed turf</Text>
                   <Text style={styles.ownerLine}>This turf’s own team runs this page on TapTurf. They can update its prices, hours and photos, and mark the hours that are free.</Text>
-                  {free ? <Text style={styles.ownerFree}>🟢 The owner has marked free hours today. See Free today below.</Text> : null}
+                  {free ? <Text style={styles.ownerFree}>The owner has marked free hours today. See Free today below.</Text> : null}
                 </View>
               </LinearGradient>
             ) : null}
@@ -347,7 +334,7 @@ export default function TurfScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow}>
                 {sports.map((x) => (
                   <View key={x} style={[styles.sportTile, { backgroundColor: theme.backgroundElement }]}>
-                    <Text style={styles.sportEmoji}>{sportEmoji(x)}</Text>
+                    <Icon name={sportIconName(x)} size={24} color={theme.text} />
                     <ThemedText type="small" style={styles.sportName}>
                       {cap(x)}
                     </ThemedText>
@@ -373,7 +360,7 @@ export default function TurfScreen() {
 
                 {free ? (
                   <Section
-                    title={`🟢 Free ${free.day.chip === 'Today' ? 'today' : free.day.chip.toLowerCase()}`}
+                    title={`Free ${free.day.chip === 'Today' ? 'today' : free.day.chip.toLowerCase()}`}
                     hint={turf.whatsapp ? 'The owner marked these hours free in the last 24 hours. Tap one to ask for it.' : 'The owner marked these hours free in the last 24 hours. Call to book them.'}>
                     <View style={styles.slots}>
                       {free.free.slice(0, 12).map((sl) => (
@@ -403,14 +390,14 @@ export default function TurfScreen() {
                 <PlayersSay extras={extras} sports={sports} pageUrl={pageUrl} />
 
                 {games.length ? (
-                  <Section title="⚽ Games here">
+                  <Section title="Games here">
                     {games.slice(0, 5).map((g) => (
                       <Pressable
                         key={g.id}
                         onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })}
                         accessibilityRole="button"
                         style={({ pressed }) => [styles.gameRow, { backgroundColor: theme.backgroundElement }, pressed && { opacity: 0.7 }]}>
-                        <Text style={styles.gameEmoji}>{g.sport ? sportEmoji(g.sport) : '🎯'}</Text>
+                        <Icon name={sportIconName(g.sport)} size={22} color={theme.text} />
                         <View style={styles.flex}>
                           <ThemedText type="smallBold" numberOfLines={1}>
                             {ownTitle(g.title, g.sport) ?? (g.sport ? cap(g.sport) : 'Game')}
@@ -428,7 +415,7 @@ export default function TurfScreen() {
                 ) : null}
 
                 {hours.length ? (
-                  <Section title="🕐 Hours">
+                  <Section title="Hours">
                     {hours.map((l) => (
                       <ThemedText key={l} type="small">
                         {l}
@@ -438,11 +425,11 @@ export default function TurfScreen() {
                 ) : null}
 
                 {turf.amenities.length ? (
-                  <Section title="✨ Amenities">
+                  <Section title="Amenities">
                     <View style={styles.amenities}>
                       {turf.amenities.map((a) => (
                         <View key={a} style={[styles.amenity, { backgroundColor: theme.backgroundElement }]}>
-                          <Text style={styles.amenityIcon}>{amenityIcon(a)}</Text>
+                          <Icon name="check" size={16} color={theme.primary} />
                           <ThemedText type="small" numberOfLines={2} style={styles.flex}>
                             {a}
                           </ThemedText>
@@ -467,7 +454,7 @@ export default function TurfScreen() {
                     accessibilityLabel="See this turf on the map"
                     style={({ pressed }) => [styles.bigLink, pressed && { opacity: 0.85 }]}>
                     <LinearGradient colors={['#2A3B30', '#7A68A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bigLinkInner}>
-                      <Text style={styles.bigLinkIcon}>🗺️</Text>
+                      <Icon name="map" size={28} color="#fff" />
                       <View style={styles.flex}>
                         <Text style={styles.bigLinkTitle}>See it on the map</Text>
                         <Text style={styles.bigLinkSub}>And the turfs around it, with their prices.</Text>
@@ -483,7 +470,7 @@ export default function TurfScreen() {
                   accessibilityLabel="Host a game here"
                   style={({ pressed }) => [styles.bigLink, pressed && { opacity: 0.85 }]}>
                   <LinearGradient colors={['#FF7A45', '#FF4D6D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bigLinkInner}>
-                    <Text style={styles.bigLinkIcon}>⚡</Text>
+                    <Icon name="plus" size={28} color="#fff" />
                     <View style={styles.flex}>
                       <Text style={styles.bigLinkTitle}>Host a game here</Text>
                       <Text style={styles.bigLinkSub}>Put up a game and let players ask to join.</Text>
@@ -499,7 +486,7 @@ export default function TurfScreen() {
 
           {nearby.length ? (
             <View style={styles.nearBlock}>
-              <ThemedText style={[styles.sectionTitle, styles.padH]}>📍 Turfs nearby</ThemedText>
+              <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.nearRow} snapToInterval={260 + Spacing.three} decelerationRate="fast">
                 {nearby.map((t) => (
                   <TurfCard key={t.id} t={t} width={260} />
@@ -512,12 +499,12 @@ export default function TurfScreen() {
 
       <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
         <View style={styles.barInner}>
-          {turf?.call ? action('📞 Call', () => call(turf.call!).catch(() => {}), true) : null}
-          {turf?.whatsapp ? action('💬 Ask for a slot', () => setAsking(true), !turf.call) : null}
+          {turf?.call ? action('Call', () => call(turf.call!).catch(() => {}), true) : null}
+          {turf?.whatsapp ? action('Ask for a slot', () => setAsking(true), !turf.call) : null}
           {turf || card
             ? turf?.call || turf?.whatsapp
-              ? action('🧭', () => directions((turf ?? card)!).catch(() => {}), false, 'Directions')
-              : action('🧭 Directions', () => directions((turf ?? card)!).catch(() => {}), true)
+              ? action('Directions', () => directions((turf ?? card)!).catch(() => {}), false, 'Directions')
+              : action('Directions', () => directions((turf ?? card)!).catch(() => {}), true)
             : null}
         </View>
       </SafeAreaView>
@@ -565,17 +552,17 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 function Prices({ t }: { t: TurfDetail }) {
   const theme = useTheme();
-  const rows: [string, string, number | null | undefined, number | null | undefined][] = [
-    ['🌅', 'Morning', t.morning_price, t.weekend_morning_price],
-    ['☀️', 'Afternoon', t.afternoon_price, t.weekend_afternoon_price],
-    ['🌙', 'Evening', t.evening_price, t.weekend_evening_price],
+  const rows: [string, number | null | undefined, number | null | undefined][] = [
+    ['Morning', t.morning_price, t.weekend_morning_price],
+    ['Afternoon', t.afternoon_price, t.weekend_afternoon_price],
+    ['Evening', t.evening_price, t.weekend_evening_price],
   ];
-  const shown = rows.filter(([, , a, b]) => (a ?? 0) > 0 || (b ?? 0) > 0);
+  const shown = rows.filter(([, a, b]) => (a ?? 0) > 0 || (b ?? 0) > 0);
   if (!shown.length) return null;
   const cell = (n: number | null | undefined) => (n && n > 0 ? rupees(n) : '–');
   const unit = t.price_unit === 'per_hour' || !t.price_unit ? 'an hour' : t.price_unit === 'per_slot' ? `a ${t.slot_minutes ? `${t.slot_minutes}-minute ` : ''}slot` : 'a person';
   return (
-    <Section title="💰 Prices" hint={`${cap(unit)}, as listed. Confirm with the turf before you go.`}>
+    <Section title="Prices" hint={`${cap(unit)}, as listed. Confirm with the turf before you go.`}>
       <View style={[styles.priceBox, { backgroundColor: theme.backgroundElement }]}>
         <View style={styles.tr}>
           <View style={styles.th} />
@@ -586,10 +573,10 @@ function Prices({ t }: { t: TurfDetail }) {
             Weekends
           </ThemedText>
         </View>
-        {shown.map(([icon, label, a, b]) => (
+        {shown.map(([label, a, b]) => (
           <View key={label} style={[styles.tr, { borderTopColor: theme.border }, styles.trLine]}>
             <ThemedText type="small" style={styles.th}>
-              {icon} {label}
+              {label}
             </ThemedText>
             <ThemedText style={[styles.td, styles.price]}>{cell(a)}</ThemedText>
             <ThemedText style={[styles.td, styles.price]}>{cell(b)}</ThemedText>
@@ -617,7 +604,7 @@ function PlayersSay({ extras, sports, pageUrl }: { extras: TurfExtras | null; sp
   const write = () => void Linking.openURL(pageUrl).catch(() => {});
   if (!r.count && !r.reviews.length)
     return (
-      <Section title="💬 Players say">
+      <Section title="Players say">
         <Pressable onPress={write} accessibilityRole="link" style={[styles.emptyReviews, { borderColor: theme.border }]}>
           <ThemedText type="smallBold">No player reviews yet</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -631,7 +618,7 @@ function PlayersSay({ extras, sports, pageUrl }: { extras: TurfExtras | null; sp
   const max = Math.max(1, ...r.histogram);
   const list = all ? r.reviews : r.reviews.slice(0, 3);
   return (
-    <Section title="💬 Players say">
+    <Section title="Players say">
       <View style={[styles.sayBox, { backgroundColor: theme.backgroundElement }]}>
         <View style={styles.sayLeft}>
           <Text style={[styles.bigRating, { color: theme.text }]}>{r.average.toFixed(1)}</Text>

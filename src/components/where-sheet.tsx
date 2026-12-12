@@ -15,7 +15,7 @@ export function WhereSheet({ open, onClose, source }: { open: boolean; onClose: 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   return (
-    <Sheet title="📍 Where" open={open} onClose={onClose}>
+    <Sheet title="Where" open={open} onClose={onClose}>
       <Pressable
         onPress={async () => {
           setBusy(true);
@@ -26,7 +26,7 @@ export function WhereSheet({ open, onClose, source }: { open: boolean; onClose: 
         }}
         accessibilityRole="button"
         style={[styles.item, source?.kind === 'gps' && { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText type="smallBold">{busy ? 'Finding you…' : '📍 Near me'}</ThemedText>
+        <ThemedText type="smallBold">{busy ? 'Finding you…' : 'Near me'}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Uses your location once, not stored
         </ThemedText>

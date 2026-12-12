@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
+import type { IconName } from '@/components/icons';
+
 /**
  * Every working tool in the app, grouped by what someone is doing
  * (docs/roadmap.md, Tools), and the ones this phone has starred or
@@ -11,20 +13,20 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type ToolId = 'scorer' | 'toss' | 'teams' | 'umpire' | 'boards' | 'scorecard' | 'tournament' | 'auctions' | 'live' | 'nrr' | 'expenses';
 export type Tint = 'sage' | 'lilac' | 'oat' | 'sky' | 'peach';
-export type Tool = { id: ToolId; title: string; body: string; icon: string; href: Href; offline?: boolean; tint: Tint };
+export type Tool = { id: ToolId; title: string; body: string; icon: IconName; href: Href; offline?: boolean; tint: Tint };
 
 export const TOOLS: Record<ToolId, Tool> = {
-  scorer: { id: 'scorer', title: 'Cricket scorer', body: 'Ball by ball, live on tapturf.in', icon: '🏏', href: '/tools/cricket-scorer', tint: 'sage' },
-  toss: { id: 'toss', title: 'Cricket toss', body: 'Heads or tails', icon: '🪙', href: '/tools/cricket-toss', offline: true, tint: 'oat' },
-  teams: { id: 'teams', title: 'Team generator', body: 'Fair teams in a tap', icon: '👥', href: '/tools/team-generator', offline: true, tint: 'lilac' },
-  umpire: { id: 'umpire', title: 'Umpire counter', body: 'Balls, overs, wickets', icon: '🔢', href: '/tools/umpire-counter', offline: true, tint: 'sky' },
-  boards: { id: 'boards', title: 'Scoreboards', body: 'Football, badminton and more', icon: '⚽', href: '/tools/sport-scoreboard', offline: true, tint: 'peach' },
-  scorecard: { id: 'scorecard', title: 'Scorecard maker', body: 'A result card to share', icon: '🖼️', href: '/tools/scorecard-maker', offline: true, tint: 'sage' },
-  tournament: { id: 'tournament', title: 'Host a tournament', body: 'League, playoffs or a series, live', icon: '🏆', href: '/tournament/new', tint: 'lilac' },
-  auctions: { id: 'auctions', title: 'Player auctions', body: 'Run one, bid, or follow live', icon: '🔨', href: '/auctions', tint: 'peach' },
-  live: { id: 'live', title: 'Live', body: 'Scores, tournaments and auctions now', icon: '📡', href: '/live', tint: 'sky' },
-  nrr: { id: 'nrr', title: 'NRR calculator', body: 'Net run rate', icon: '📈', href: '/tools/nrr-calculator', offline: true, tint: 'oat' },
-  expenses: { id: 'expenses', title: 'Expense splitter', body: 'Who pays whom', icon: '💸', href: '/tools/expense-splitter', offline: true, tint: 'sage' },
+  scorer: { id: 'scorer', title: 'Cricket scorer', body: 'Ball by ball, live on tapturf.in', icon: 'bat', href: '/tools/cricket-scorer', tint: 'sage' },
+  toss: { id: 'toss', title: 'Cricket toss', body: 'Heads or tails', icon: 'coin', href: '/tools/cricket-toss', offline: true, tint: 'oat' },
+  teams: { id: 'teams', title: 'Team generator', body: 'Fair teams in a tap', icon: 'people', href: '/tools/team-generator', offline: true, tint: 'lilac' },
+  umpire: { id: 'umpire', title: 'Umpire counter', body: 'Balls, overs, wickets', icon: 'counter', href: '/tools/umpire-counter', offline: true, tint: 'sky' },
+  boards: { id: 'boards', title: 'Scoreboards', body: 'Football, badminton and more', icon: 'board', href: '/tools/sport-scoreboard', offline: true, tint: 'peach' },
+  scorecard: { id: 'scorecard', title: 'Scorecard maker', body: 'A result card to share', icon: 'image', href: '/tools/scorecard-maker', offline: true, tint: 'sage' },
+  tournament: { id: 'tournament', title: 'Host a tournament', body: 'League, playoffs or a series, live', icon: 'trophy', href: '/tournament/new', tint: 'lilac' },
+  auctions: { id: 'auctions', title: 'Player auctions', body: 'Run one, bid, or follow live', icon: 'gavel', href: '/auctions', tint: 'peach' },
+  live: { id: 'live', title: 'Live', body: 'Scores, tournaments and auctions now', icon: 'live', href: '/live', tint: 'sky' },
+  nrr: { id: 'nrr', title: 'NRR calculator', body: 'Net run rate', icon: 'chart', href: '/tools/nrr-calculator', offline: true, tint: 'oat' },
+  expenses: { id: 'expenses', title: 'Expense splitter', body: 'Who pays whom', icon: 'rupee', href: '/tools/expense-splitter', offline: true, tint: 'sage' },
 };
 
 export const TOOL_GROUPS: { title: string; blurb: string; ids: ToolId[] }[] = [

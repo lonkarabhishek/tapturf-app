@@ -11,6 +11,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { completeness, fetchDashboard, refreshOwner, setVenue, sum, useMode, type Dashboard, type Venue } from '@/lib/owner';
+import { Icon } from '@/components/icons';
 
 /**
  * Manage mode's Turfs: every turf this account may manage (its approved
@@ -102,7 +103,7 @@ function VenueCard({ v, d, current, onManage }: { v: Venue; d: Dashboard | null 
         <Image source={{ uri: v.cover }} style={styles.photo} contentFit="cover" />
       ) : (
         <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText style={styles.big}>🏟️</ThemedText>
+          <Icon name="venue" size={26} color={theme.textSecondary} />
         </View>
       )}
       <View style={styles.body}>

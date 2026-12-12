@@ -5,12 +5,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
 import { ThemedText } from '@/components/themed-text';
-import { clock, dayTitle, SPORT_ICON } from '@/components/game-card';
+import { clock, dayTitle } from '@/components/game-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { todayIST } from '@/lib/games';
 import { fetchGamesByIds, fetchIncoming, fetchMyGames, fetchMyRequests, gameOver, type MyGame } from '@/lib/me';
+import { Icon } from '@/components/icons';
 
 /**
  * Games, My games: the games you host and play in that are still to come,
@@ -34,7 +35,6 @@ async function load(userId: string): Promise<Data | string> {
 
 function Row({ g, tag, tagColor }: { g: MyGame; tag?: string; tagColor?: string }) {
   const theme = useTheme();
-  const sport = (g.sport ?? '').toLowerCase();
   const max = g.max_players;
   const have = g.current_players ?? 0;
   return (
@@ -50,11 +50,11 @@ function Row({ g, tag, tagColor }: { g: MyGame; tag?: string; tagColor?: string 
       </View>
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
-          {`${SPORT_ICON[sport] ?? '🎯'} ${g.title || (g.sport ? g.sport.replace(/_/g, ' ') : 'Game')}`}
+          {g.title || (g.sport ? g.sport.replace(/_/g, ' ') : 'Game')}
         </ThemedText>
         {g.venue ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            📍 {g.venue}
+            {g.venue}
           </ThemedText>
         ) : null}
         {max ? (
@@ -99,7 +99,7 @@ export function MyGames() {
   if (!session) {
     return (
       <View style={[styles.empty, { borderColor: theme.border }]}>
-        <ThemedText style={styles.emptyIcon}>🎟️</ThemedText>
+        <Icon name="ticket" size={28} color={theme.textSecondary} />
         <ThemedText type="smallBold" style={styles.center}>
           Your games, in one place
         </ThemedText>
@@ -117,7 +117,7 @@ export function MyGames() {
   if (!data.hosting.length && !data.playing.length && !data.asked.length) {
     return (
       <View style={[styles.empty, { borderColor: theme.border }]}>
-        <ThemedText style={styles.emptyIcon}>🏟️</ThemedText>
+        <Icon name="venue" size={28} color={theme.textSecondary} />
         <ThemedText type="smallBold" style={styles.center}>
           No games coming up
         </ThemedText>

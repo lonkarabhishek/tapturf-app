@@ -299,7 +299,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
     return (
       <View style={styles.gap}>
         <Notice title="Add your opening hours first" body="The calendar shows one row for each hour your turf is open. Set your hours on Edit your page." />
-        <Button label="✏️ Edit your page" onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: turfId } })} />
+        <Button label="Edit your page" onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: turfId } })} />
       </View>
     );
 
@@ -414,7 +414,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
       ) : null}
 
       {data.bookings?.waiting.length ? (
-        <Button label={`📥 ${data.bookings.waiting.length} ${data.bookings.waiting.length === 1 ? 'request' : 'requests'} waiting for your answer`} variant="secondary" onPress={() => router.navigate('/requests')} />
+        <Button label={`${data.bookings.waiting.length} ${data.bookings.waiting.length === 1 ? 'request' : 'requests'} waiting for your answer`} variant="secondary" onPress={() => router.navigate('/requests')} />
       ) : null}
       <ThemedText type="small" themeColor="textSecondary">
         Booked here means you marked it, or you confirmed a player’s request on TapTurf. TapTurf can’t see calls or WhatsApp chats, so it never marks an hour booked by itself. Players see your free hours on your page for
@@ -429,7 +429,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
               {open.name ?? 'A player'} asked on TapTurf and you confirmed. They pay at the turf.
             </ThemedText>
             {open.note ? <ThemedText type="small">“{open.note}”</ThemedText> : null}
-            {open.phone ? <Button label={`📞 Call ${open.name ?? 'the player'}`} onPress={() => void Linking.openURL(`tel:${open.phone}`).catch(() => {})} /> : null}
+            {open.phone ? <Button label={`Call ${open.name ?? 'the player'}`} onPress={() => void Linking.openURL(`tel:${open.phone}`).catch(() => {})} /> : null}
             <Button label="Cancel this booking" variant="danger" onPress={() => void cancelBooking(open)} loading={busy} disabled={busy} />
           </View>
         ) : null}

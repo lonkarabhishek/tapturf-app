@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { sportEmoji } from '@/components/my-stats';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -12,6 +11,7 @@ import { turfIdFor } from '@/lib/map';
 import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import type { Placed } from '@/lib/turfList';
 import { cityLabel, rupees } from '@/lib/turfs';
+import { Icon, sportIconName } from '@/components/icons';
 
 const OWNER = '#2A3B30';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,7 +46,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
           <Image source={t.photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
           <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
-            <Text style={styles.noPhotoIcon}>{t.sports[0] ? sportEmoji(t.sports[0]) : '🏟️'}</Text>
+            <Icon name={t.sports[0] ? sportIconName(t.sports[0]) : 'venue'} size={52} strokeWidth={1.3} color="rgba(255,255,255,0.4)" />
           </LinearGradient>
         )}
         <View style={styles.top} pointerEvents="box-none">
@@ -68,7 +68,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
             accessibilityRole="button"
             accessibilityLabel={fav ? `${t.name} is saved. Tap to remove it` : `Save ${t.name}`}
             style={styles.heart}>
-            <Text style={styles.heartText}>{fav ? '❤️' : '🤍'}</Text>
+            <Icon name="heart" size={20} filled={fav} color={fav ? '#E5484D' : '#fff'} />
           </Pressable>
         </View>
       </View>

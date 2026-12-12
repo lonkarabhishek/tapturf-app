@@ -6,6 +6,7 @@ import { Photo, teamOf } from '@/components/auction';
 import { Amount, AU, BigAmount, Ink, Label, Panel, TeamMark } from '@/components/auction-arena';
 import { money, squadOf, teamMoney, topBuys, totals } from '@/shared/auction/rules';
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
+import { Icon } from '@/components/icons';
 
 /**
  * What a finished auction leaves behind (website Results): the headline numbers and the dearest buy,
@@ -26,7 +27,7 @@ export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => voi
         <LinearGradient colors={['rgba(245,196,81,0.28)', 'rgba(245,196,81,0.04)', 'rgba(5,7,15,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={styles.heroTop}>
           <LinearGradient colors={[AU.goldLight, AU.gold, AU.goldDeep]} style={styles.trophy}>
-            <Text style={styles.trophyIcon}>🏆</Text>
+            <Icon name="trophy" size={26} color="#3A2600" />
           </LinearGradient>
           <View style={styles.flex}>
             <Text style={styles.kicker}>AUCTION COMPLETE</Text>

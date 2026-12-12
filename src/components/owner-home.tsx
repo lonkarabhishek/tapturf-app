@@ -8,10 +8,11 @@ import { ModeSwitch } from '@/components/mode-switch';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { fetchBookings, fetchDashboard, fetchSlotAsks, refreshOwner, setVenue, sum, useMode, type Bookings, type Dashboard, type SlotAsks, type Venue } from '@/lib/owner';
+import { Icon, type IconName } from '@/components/icons';
 
 /**
  * Manage mode's Home: one turf at a time (or All venues), and only real,
@@ -123,18 +124,18 @@ export function OwnerHome() {
 
           <ThemedText style={styles.h2}>Quick actions</ThemedText>
           <View style={styles.actions}>
-            <Action icon="👀" label="See your page" onPress={() => router.push({ pathname: '/turf/[id]', params: { id: venue.id } })} />
+            <Action icon="search" label="See your page" onPress={() => router.push({ pathname: '/turf/[id]', params: { id: venue.id } })} />
             <Action
-              icon="↗"
+              icon="external"
               label="Share your page"
               onPress={() => {
                 const url = `${SITE}/turf/${venue.id}`;
                 void Share.share(Platform.OS === 'ios' ? { message: `${venue.name} on TapTurf`, url } : { message: `${venue.name} on TapTurf: ${url}` }).catch(() => {});
               }}
             />
-            <Action icon="✏️" label="Edit your page" onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: venue.id } })} />
-            <Action icon="🖼️" label="Photos" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: venue.id } })} />
-            <Action icon="🗓️" label="Calendar" onPress={() => router.navigate('/schedule')} />
+            <Action icon="edit" label="Edit your page" onPress={() => router.push({ pathname: '/edit-turf/[id]', params: { id: venue.id } })} />
+            <Action icon="image" label="Photos" onPress={() => router.push({ pathname: '/turf-photos/[id]', params: { id: venue.id } })} />
+            <Action icon="calendar" label="Calendar" onPress={() => router.navigate('/schedule')} />
           </View>
 
           <Recent d={d} />
@@ -176,7 +177,7 @@ function Thumb({ uri }: { uri: string | null }) {
     <Image source={{ uri }} style={styles.thumb} contentFit="cover" />
   ) : (
     <View style={[styles.thumb, styles.thumbEmpty, { backgroundColor: theme.backgroundSelected }]}>
-      <ThemedText>🏟️</ThemedText>
+      <Icon name="venue" size={18} color={theme.textSecondary} />
     </View>
   );
 }
@@ -207,12 +208,12 @@ function VenueChip({ v, many, onPress }: { v: Venue; many: boolean; onPress: () 
 /** What needs the owner now, most urgent first. Nothing when all is well. */
 function Attention({ v, d, bookings }: { v: Venue; d: Dashboard; bookings: Bookings | null }) {
   const theme = useTheme();
-  const items: { key: string; icon: string; title: string; body: string; action: string; onPress: () => void; hot?: boolean }[] = [];
+  const items: { key: string; icon: IconName; title: string; body: string; action: string; onPress: () => void; hot?: boolean }[] = [];
   const waiting = bookings?.waiting.length ?? 0;
   if (waiting)
     items.push({
       key: 'req',
-      icon: '📩',
+      icon: 'inbox',
       title: waiting === 1 ? '1 booking request waiting' : `${waiting} booking requests waiting`,
       body: 'Players are waiting for your answer.',
       action: 'Answer',
@@ -229,7 +230,7 @@ function Attention({ v, d, bookings }: { v: Venue; d: Dashboard; bookings: Booki
   if (gaps.length)
     items.push({
       key: 'gaps',
-      icon: '🧩',
+      icon: 'grid',
       title: 'Finish your page',
       body: `Add ${gaps.join(', ').replace(/, ([^,]*)$/, ' and $1')}. Players pick turfs with a full page.`,
       action: gaps.length === 1 && gaps[0] === 'photos' ? 'Add photos' : 'Edit',
@@ -238,7 +239,7 @@ function Attention({ v, d, bookings }: { v: Venue; d: Dashboard; bookings: Booki
   if (bookings && bookings.confirmed.length)
     items.push({
       key: 'next',
-      icon: '✅',
+      icon: 'check',
       title: `Next confirmed: ${bookings.confirmed[0].when}`,
       body: bookings.confirmed[0].name ? `For ${bookings.confirmed[0].name}` : 'Confirmed on TapTurf',
       action: 'See all',
@@ -253,7 +254,7 @@ function Attention({ v, d, bookings }: { v: Venue; d: Dashboard; bookings: Booki
           onPress={i.onPress}
           accessibilityRole="button"
           style={({ pressed }) => [styles.task, { backgroundColor: i.hot ? theme.primary : theme.backgroundElement, borderColor: i.hot ? theme.primary : theme.border }, pressed && { opacity: 0.85 }]}>
-          <ThemedText style={styles.taskIcon}>{i.icon}</ThemedText>
+          <Icon name={i.icon} size={20} color={i.hot ? Brand.onPrimary : theme.text} />
           <View style={styles.flex}>
             <ThemedText type="smallBold" style={i.hot ? styles.white : undefined}>
               {i.title}
@@ -306,11 +307,11 @@ function Bars({ series }: { series: Dashboard['series'] }) {
   );
 }
 
-function Action({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function Action({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.action, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && { opacity: 0.8 }]}>
-      <ThemedText style={styles.actionIcon}>{icon}</ThemedText>
+      <Icon name={icon} size={20} color={theme.text} />
       <ThemedText type="smallBold" numberOfLines={2}>
         {label}
       </ThemedText>
@@ -344,13 +345,13 @@ function Recent({ d }: { d: Dashboard }) {
   const rows = [
     ...d.reviews.recent.slice(0, 3).map((r) => ({
       at: r.created_at,
-      icon: '⭐',
+      icon: 'star' as IconName,
       title: `${r.rating}★ from ${r.author}${r.source === 'google' ? ' on Google' : ''}`,
       body: r.comment ?? '',
     })),
     ...d.edits.slice(0, 3).map((e) => ({
       at: e.created_at,
-      icon: '✏️',
+      icon: 'edit' as IconName,
       title: `Page updated: ${[...new Set(e.fields.map((f) => FIELD[f] ?? f.replace(/_/g, ' ')))].join(', ')}`,
       body: '',
     })),
@@ -368,7 +369,7 @@ function Recent({ d }: { d: Dashboard }) {
       ) : null}
       {rows.map((r, i) => (
         <View key={`${r.at}-${i}`} style={[styles.recent, { borderColor: theme.border }]}>
-          <ThemedText>{r.icon}</ThemedText>
+          <Icon name={r.icon} size={18} color={theme.textSecondary} />
           <View style={styles.flex}>
             <ThemedText type="smallBold" numberOfLines={1}>
               {r.title}

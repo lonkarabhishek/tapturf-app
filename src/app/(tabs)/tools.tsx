@@ -15,10 +15,10 @@ export default function ToolsScreen() {
   const { favs, recent, ready } = useToolLists();
   const recentShown = recent.filter((id) => !favs.includes(id)).slice(0, 6);
   return (
-    <Screen title="Tools" subtitle="Free, and most need no sign-in. Tap ☆ to keep a tool on Home.">
+    <Screen title="Tools" subtitle="Free, and most need no sign-in. Tap the star on a tool to keep it on Home.">
       {ready && favs.length ? (
         <View style={styles.section}>
-          <ThemedText style={styles.h}>★ Your favourites</ThemedText>
+          <ThemedText style={styles.h}>Your favourites</ThemedText>
           <ToolStrip ids={favs} />
         </View>
       ) : null}

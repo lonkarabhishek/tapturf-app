@@ -6,9 +6,9 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { canManage, setMode, useMode, type Mode } from '@/lib/owner';
 
-const MODES: { value: Mode; label: string; icon: string }[] = [
-  { value: 'play', label: 'Play', icon: '⚽' },
-  { value: 'manage', label: 'Manage', icon: '🏟️' },
+const MODES: { value: Mode; label: string }[] = [
+  { value: 'play', label: 'Play' },
+  { value: 'manage', label: 'Manage' },
 ];
 
 /**
@@ -36,7 +36,7 @@ export function ModeSwitch() {
             accessibilityState={{ selected: on }}
             accessibilityLabel={m.label}
             style={[styles.seg, on && { backgroundColor: theme.primary }]}>
-            <ThemedText style={[styles.label, { color: on ? '#fff' : theme.textSecondary }]}>{`${m.icon}  ${m.label}`}</ThemedText>
+            <ThemedText style={[styles.label, { color: on ? '#fff' : theme.textSecondary }]}>{m.label}</ThemedText>
           </Pressable>
         );
       })}

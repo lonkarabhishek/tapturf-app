@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { fetchProfile } from '@/lib/me';
 import { fetchPassport, shortDay, type Passport, type PassportMedal, type Person, type PlaceStamp, type TurfStamp } from '@/lib/passport';
+import { Icon, sportIconName } from '@/components/icons';
 
 /**
  * What the Home number tiles open: Games (turfs and sports played), Turfers
@@ -29,8 +30,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'medals', label: 'Medals' },
 ];
 const TITLE: Record<Tab, string> = { games: 'Your games', turfers: 'Your Turfers', medals: 'Your medals' };
-const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
-const sportIcon = (s: string) => SPORT_ICON[s.toLowerCase()] ?? '🎯';
 const times = (n: number) => (n === 1 ? '1 game' : `${n} games`);
 
 type State = { kind: 'loading' } | { kind: 'ok'; data: Passport } | { kind: 'error'; login: boolean; error: string };
@@ -147,7 +146,7 @@ function GamesTab({ p }: { p: Passport }) {
         <Section title="Cities">
           <View style={styles.chips}>
             {p.cities.map((c) => (
-              <Chip key={c.key} text={`📍 ${c.label} · ${times(c.games)}`} />
+              <Chip key={c.key} text={`${c.label} · ${times(c.games)}`} />
             ))}
           </View>
         </Section>
@@ -169,7 +168,7 @@ function Big({ n, label }: { n: number; label: string }) {
 }
 
 function SportChip({ s }: { s: PlaceStamp }) {
-  return <Chip text={`${sportIcon(s.label)} ${s.label} · ${times(s.games)}`} />;
+  return <Chip text={`${s.label} · ${times(s.games)}`} />;
 }
 
 function Chip({ text }: { text: string }) {
@@ -187,7 +186,7 @@ function TurfRow({ t }: { t: TurfStamp }) {
   return (
     <Card onPress={() => router.push({ pathname: '/turf/[id]', params: { id: t.turfId } })} accessibilityLabel={`${t.name}, ${where}`} style={styles.row}>
       <View style={[styles.rowIcon, { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText style={styles.rowEmoji}>{t.sport ? sportIcon(t.sport) : '🏟️'}</ThemedText>
+        <Icon name={t.sport ? sportIconName(t.sport) : 'venue'} size={20} color={theme.text} />
       </View>
       <View style={styles.rowText}>
         <ThemedText style={styles.rowTitle} numberOfLines={1}>

@@ -25,6 +25,7 @@ import { addDaysIST, todayIST } from '@/lib/games';
 import { loadAwards, type AwardItem } from '@/lib/home';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from '@/lib/me';
+import { Icon, type IconName } from '@/components/icons';
 
 /**
  * Home: what is on for you first, as the website's signed-in home does
@@ -40,24 +41,6 @@ const KIND_COLOR: Record<Kind, [string, string]> = {
   auction: ['#FFB27D', '#E07A4F'],
   live: ['#FF7A7F', '#E5484D'],
 };
-const KIND_ICON: Record<Kind, string> = {
-  game: '🎯',
-  tournament: '🏆',
-  auction: '🔨',
-  live: '🔴',
-};
-const SPORT_ICON: Record<string, string> = {
-  cricket: '🏏',
-  'box cricket': '🏏',
-  box_cricket: '🏏',
-  football: '⚽',
-  badminton: '🏸',
-  pickleball: '🏓',
-  tennis: '🎾',
-  basketball: '🏀',
-  volleyball: '🏐',
-};
-const iconOf = (e: CalEvent) => (e.kind === 'game' ? (SPORT_ICON[(e.sport ?? '').toLowerCase()] ?? KIND_ICON.game) : KIND_ICON[e.kind]);
 
 type Mine = {
   profile: Profile;
@@ -173,7 +156,7 @@ function NextItem({ e, today }: { e: CalEvent; today: string }) {
       </LinearGradient>
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
-          {`${iconOf(e)}  ${e.title}`}
+          {e.title}
         </ThemedText>
         {e.note ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
@@ -182,7 +165,7 @@ function NextItem({ e, today }: { e: CalEvent; today: string }) {
         ) : null}
         {e.place ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {`📍 ${e.place}`}
+            {e.place}
           </ThemedText>
         ) : null}
       </View>
@@ -206,7 +189,7 @@ function StreakCard({ played }: { played: Played }) {
   return (
     <LinearGradient colors={['#FF9A5A', '#F2545B', '#B8336A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.streak}>
       <View style={styles.streakTop}>
-        <ThemedText style={styles.streakFire}>🔥</ThemedText>
+        <Icon name="flame" size={30} color="#fff" />
         <View style={styles.flex}>
           <ThemedText style={styles.streakTitle}>{title}</ThemedText>
           <ThemedText style={styles.streakSub}>{sub}</ThemedText>
@@ -230,7 +213,7 @@ function StreakCard({ played }: { played: Played }) {
   );
 }
 
-function StatTile({ n, label, icon, onPress }: { n: number | string; label: string; icon: string; onPress?: () => void }) {
+function StatTile({ n, label, icon, onPress }: { n: number | string; label: string; icon: IconName; onPress?: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -239,7 +222,7 @@ function StatTile({ n, label, icon, onPress }: { n: number | string; label: stri
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${n} ${label}`}
       style={({ pressed }) => [styles.statTile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <ThemedText style={styles.statIcon}>{icon}</ThemedText>
+      <Icon name={icon} size={20} color={theme.textSecondary} />
       <ThemedText style={styles.statNum}>{String(n)}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
         {onPress ? `${label} ›` : label}
@@ -252,7 +235,7 @@ function AwardCard({ a }: { a: AwardItem }) {
   const theme = useTheme();
   const body = (
     <>
-      <ThemedText style={styles.awardIcon}>{a.you ? '🥇' : '🏆'}</ThemedText>
+      <Icon name="trophy" size={22} color={a.you ? '#5A3B00' : theme.textSecondary} />
       <ThemedText style={[styles.awardName, { color: a.you ? '#5A3B00' : theme.textSecondary }]} numberOfLines={1}>
         {a.award.toUpperCase()}
       </ThemedText>
@@ -335,14 +318,14 @@ const FOCUS_COLORS: Record<Focus['kind'], [string, string, string]> = {
   tournament: ['#7EA2F0', '#3F6AC8', '#1B2D5C'],
   start: ['#4E7A5E', '#2A3B30', '#16211A'],
 };
-const FOCUS_ICON: Record<Focus['kind'], string> = {
-  scoring: '🏏',
-  auction: '🔨',
-  owner: '🛡️',
-  hosting: '📣',
-  joined: '🎯',
-  tournament: '🏆',
-  start: '👋',
+const FOCUS_ICON: Record<Focus['kind'], IconName> = {
+  scoring: 'bat',
+  auction: 'gavel',
+  owner: 'shield',
+  hosting: 'megaphone',
+  joined: 'ticket',
+  tournament: 'trophy',
+  start: 'sparkle',
 };
 
 /** The one card Home leads with (lib/focus.ts): what you are in the middle of, and the way back into it. */
@@ -361,7 +344,7 @@ function FocusCard({ f }: { f: Focus }) {
         </ThemedText>
       </View>
       <View style={styles.focusTop}>
-        <ThemedText style={styles.focusIcon}>{FOCUS_ICON[f.kind]}</ThemedText>
+        <Icon name={FOCUS_ICON[f.kind]} size={30} color={dark ? '#1A1206' : '#fff'} />
         <View style={styles.flex}>
           <ThemedText style={[styles.focusTitle, dark && { color: '#1A1206' }]} numberOfLines={2}>
             {f.title}
@@ -387,11 +370,11 @@ function FocusCard({ f }: { f: Focus }) {
   );
 }
 
-const QUICK: { label: string; icon: string; href: Href }[] = [
-  { label: 'Find a game', icon: '🔎', href: '/games' },
-  { label: 'Host a game', icon: '📣', href: '/game/new' },
-  { label: 'Find a turf', icon: '📍', href: '/turfs' },
-  { label: 'Calendar', icon: '📅', href: '/calendar' },
+const QUICK: { label: string; icon: IconName; href: Href }[] = [
+  { label: 'Find a game', icon: 'search', href: '/games' },
+  { label: 'Host a game', icon: 'megaphone', href: '/game/new' },
+  { label: 'Find a turf', icon: 'pin', href: '/turfs' },
+  { label: 'Calendar', icon: 'calendar', href: '/calendar' },
 ];
 
 function QuickActions() {
@@ -416,7 +399,7 @@ function QuickActions() {
                 borderColor: theme.border,
               },
             ]}>
-            <ThemedText style={styles.quickEmoji}>{q.icon}</ThemedText>
+            <Icon name={q.icon} size={22} color={theme.text} />
           </View>
           <ThemedText type="small" numberOfLines={1} style={styles.quickText}>
             {q.label}
@@ -591,7 +574,7 @@ function PlayHome() {
             nextShown.slice(0, 4).map((e) => <NextItem key={e.key} e={e} today={today} />)
           ) : d ? (
             <View style={[styles.empty, { borderColor: theme.border }]}>
-              <ThemedText style={styles.emptyIcon}>🏟️</ThemedText>
+              <Icon name="venue" size={26} color={theme.textSecondary} />
               <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
                 Nothing on in the next 2 days. Find a game or host one above.
               </ThemedText>
@@ -606,9 +589,9 @@ function PlayHome() {
           <SectionHead title="Your form" right="Me ›" onRight={() => router.push('/me')} />
           <StreakCard played={d.played} />
           <View style={styles.statsRow}>
-            <StatTile icon="⚽" n={d.played.games} label={d.played.games === 1 ? 'Game' : 'Games'} onPress={() => router.push({ pathname: '/passport', params: { tab: 'games' } })} />
+            <StatTile icon="ball" n={d.played.games} label={d.played.games === 1 ? 'Game' : 'Games'} onPress={() => router.push({ pathname: '/passport', params: { tab: 'games' } })} />
             <StatTile
-              icon="🤝"
+              icon="people"
               n={d.played.people}
               label="Turfers"
               onPress={() =>
@@ -619,7 +602,7 @@ function PlayHome() {
               }
             />
             <StatTile
-              icon="🏅"
+              icon="trophy"
               n={d.played.medals.length}
               label="Medals"
               onPress={() =>

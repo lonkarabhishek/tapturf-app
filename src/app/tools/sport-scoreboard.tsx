@@ -56,7 +56,7 @@ function Setup({ onStart }: { onStart: (b: Board) => void }) {
               accessibilityState={{ selected: on }}
               style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
               <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-                {s.icon} {s.label}
+                {s.label}
               </ThemedText>
             </Pressable>
           );

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { askSignIn } from '@/components/live-panel';
-import { FormDots, loadStats, sportEmoji, type StatsData } from '@/components/my-stats';
+import { FormDots, loadStats, type StatsData } from '@/components/my-stats';
 import { Loading } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -13,6 +13,7 @@ import { useSession } from '@/lib/auth';
 import { todayIST } from '@/lib/games';
 import { careerTiles, dayWords, hasCareer, heroOf, resWord, rowLine, rowTitle, scorecardHref, STATS_COPY, type StatTile } from '@/shared/stats/career';
 import { importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
+import { Icon, sportIconName } from '@/components/icons';
 
 /**
  * All your stats: cricket from matches scored ball by ball on TapTurf
@@ -75,7 +76,7 @@ export default function StatsScreen() {
           setRefreshing(false);
         }
       }}>
-      <Section title={`🏏  ${STATS_COPY.heading}`} right={hasCareer(c) ? STATS_COPY.record(c) : undefined}>
+      <Section title={STATS_COPY.heading} right={hasCareer(c) ? STATS_COPY.record(c) : undefined}>
         {hero && c && tiles ? (
           <>
             <View style={[styles.hero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
@@ -94,7 +95,7 @@ export default function StatsScreen() {
               </ThemedText>
               <FormDots rows={s!.rows} />
             </View>
-            {c.potm ? <ThemedText type="smallBold">{`🏅 ${STATS_COPY.potm(c.potm)}`}</ThemedText> : null}
+            {c.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(c.potm)}</ThemedText> : null}
             <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
             <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
             <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />
@@ -133,7 +134,7 @@ export default function StatsScreen() {
                     {rowTitle(r)}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {`${dayWords(r.on)}${resWord(r.res) ? ` · ${resWord(r.res)}` : ''}${r.pm ? ' · 🏅 POTM' : ''}`}
+                    {`${dayWords(r.on)}${resWord(r.res) ? ` · ${resWord(r.res)}` : ''}${r.pm ? ' · POTM' : ''}`}
                   </ThemedText>
                 </View>
                 <ThemedText type="smallBold" style={styles.matchLine}>
@@ -179,7 +180,7 @@ export default function StatsScreen() {
           <View style={styles.grid}>
             {sports.map((x) => (
               <View key={x.key} style={[styles.sport, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                <ThemedText style={styles.sportIcon}>{sportEmoji(x.label)}</ThemedText>
+                <Icon name={sportIconName(x.label)} size={22} color={theme.text} />
                 <View style={styles.flex}>
                   <ThemedText type="smallBold">{x.label}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">

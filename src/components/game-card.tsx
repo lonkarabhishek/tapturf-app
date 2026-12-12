@@ -37,8 +37,6 @@ export function clock(t: string | null) {
   return m ? `${h12}:${String(m).padStart(2, '0')} ${ampm}` : `${h12} ${ampm}`;
 }
 
-export const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
-
 /** day: shown over the time when the list is not already grouped by day (Home). */
 export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: string }) {
   const theme = useTheme();
@@ -49,9 +47,8 @@ export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: st
   const left = max != null ? Math.max(0, max - have) : null;
   const time = clock(g.start_time);
   const end = clock(g.end_time);
-  const sport = (g.sport ?? '').toLowerCase();
   const title = ownTitle(g.title, g.sport);
-  const sportLine = `${SPORT_ICON[sport] ?? '🎯'} ${cap(g.sport) || 'Game'}`;
+  const sportLine = cap(g.sport) || 'Game';
   return (
     <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${title ?? `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
       <View style={styles.cardRow}>
@@ -89,7 +86,7 @@ export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: st
             </ThemedText>
           )}
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            📍 {[venue, area].filter(Boolean).join(', ')}
+            {[venue, area].filter(Boolean).join(', ')}
           </ThemedText>
           {away != null ? (
             <ThemedText type="small" style={{ color: theme.primary, fontWeight: 700 }}>

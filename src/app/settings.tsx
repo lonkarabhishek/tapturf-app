@@ -15,6 +15,7 @@ import { signOut, useSession } from '@/lib/auth';
 import { setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
+import { Icon, type IconName } from '@/components/icons';
 
 /**
  * Settings and profile, opened from Me: your public profile, sharing it,
@@ -46,10 +47,10 @@ export default function SettingsScreen() {
     <Screen>
       {session ? (
         <Group title="Your profile">
-          {username ? <Item icon="👤" title="View your public profile" body={`@${username}`} onPress={() => router.push({ pathname: '/u/[username]', params: { username } })} /> : null}
+          {username ? <Item icon="user" title="View your public profile" body={`@${username}`} onPress={() => router.push({ pathname: '/u/[username]', params: { username } })} /> : null}
           {username ? (
             <Item
-              icon="↗️"
+              icon="external"
               title="Share your profile"
               onPress={() => {
                 const url = profileUrl(username);
@@ -57,13 +58,13 @@ export default function SettingsScreen() {
               }}
             />
           ) : null}
-          <Item icon="✏️" title="Edit name, photo or username" body="On tapturf.in, with the same Google account" external onPress={() => openSite('/dashboard')} />
+          <Item icon="edit" title="Edit name, photo or username" body="On tapturf.in, with the same Google account" external onPress={() => openSite('/dashboard')} />
         </Group>
       ) : null}
 
       <Group title="On this phone">
         <Item
-          icon="📳"
+          icon="vibrate"
           title="Vibration and haptics"
           body="Sixes, wickets, players sold, games joined. Your phone's own setting also applies."
           right={<BallSwitch value={haptics} onChange={setHapticsOn} accessibilityLabel="Vibration and haptics" />}
@@ -71,14 +72,14 @@ export default function SettingsScreen() {
       </Group>
 
       <Group title="Privacy and terms">
-        <Item icon="🛡️" title="Privacy policy" body="What TapTurf keeps, and how to get a copy or delete your account" external onPress={() => openSite('/privacy')} />
-        <Item icon="📄" title="Terms" external onPress={() => openSite('/terms')} />
+        <Item icon="shield" title="Privacy policy" body="What TapTurf keeps, and how to get a copy or delete your account" external onPress={() => openSite('/privacy')} />
+        <Item icon="note" title="Terms" external onPress={() => openSite('/terms')} />
       </Group>
 
       {session ? (
         <Group>
           <Item
-            icon="🚪"
+            icon="exit"
             title="Sign out"
             danger
             onPress={async () => {
@@ -115,7 +116,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-function Item({ icon, title, body, onPress, right, external, danger }: { icon: string; title: string; body?: string; onPress?: () => void; right?: ReactNode; external?: boolean; danger?: boolean }) {
+function Item({ icon, title, body, onPress, right, external, danger }: { icon: IconName; title: string; body?: string; onPress?: () => void; right?: ReactNode; external?: boolean; danger?: boolean }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -125,7 +126,7 @@ function Item({ icon, title, body, onPress, right, external, danger }: { icon: s
       accessibilityLabel={title}
       style={({ pressed }) => [styles.item, pressed && onPress && styles.pressed]}>
       <View style={[styles.icon, { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText style={styles.iconText}>{icon}</ThemedText>
+        <Icon name={icon} size={18} color={danger ? LIVE_RED : theme.text} />
       </View>
       <View style={styles.flex}>
         <ThemedText type="smallBold" style={danger ? { color: LIVE_RED } : undefined}>

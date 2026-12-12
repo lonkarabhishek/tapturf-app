@@ -82,7 +82,10 @@ async function auctionFocus(auctions: HomeAuction[]): Promise<Focus | null> {
       kind: 'auction',
       label: a.status === 'live' ? (a.paused ? 'YOUR AUCTION · PAUSED' : 'YOUR AUCTION · LIVE') : 'YOUR AUCTION · TODAY',
       title: a.name,
-      lines: a.status === 'live' ? [sold, a.player ? `On the block: ${a.player.name}` : ''].filter(Boolean) : [`${a.teams} teams · ${a.players} players`, a.at && a.at.length > 10 ? `Starts ${a.at.slice(11, 16)}` : ''].filter(Boolean),
+      lines:
+        a.status === 'live'
+          ? [sold, a.player ? `On the block: ${a.player.name}` : ''].filter(Boolean)
+          : [`${a.teams} teams · ${a.players} players`, a.at && a.at.length > 10 ? `Starts ${a.at.slice(11, 16)}` : ''].filter(Boolean),
       action: desk ? { label: a.status === 'live' ? 'Resume auction' : 'Open the desk', href: `/auction/${a.code}/manage` } : { label: 'Open auction', href: `/auction/${a.code}` },
       second: desk ? { label: 'Watch view', href: `/auction/${a.code}` } : undefined,
       live: a.status === 'live' && !a.paused,
@@ -136,7 +139,7 @@ function gameFocus(games: MyGame[], incoming: GameRequest[]): Focus | null {
       kind: 'hosting',
       label: waiting ? `YOU'RE HOSTING · ${waiting} ${waiting === 1 ? 'REQUEST' : 'REQUESTS'} WAITING` : "YOU'RE HOSTING",
       title: gameName(host),
-      lines: [[dayWord(host.date), clock(host.start_time)].filter(Boolean).join(', '), host.venue ? `📍 ${host.venue}` : '', max ? `${have} of ${max} players in` : ''].filter(Boolean),
+      lines: [[dayWord(host.date), clock(host.start_time)].filter(Boolean).join(', '), host.venue ?? '', max ? `${have} of ${max} players in` : ''].filter(Boolean),
       action: { label: waiting ? 'Answer requests' : 'Manage game', href: `/game/${host.id}` },
     };
   }
@@ -148,7 +151,7 @@ function gameFocus(games: MyGame[], incoming: GameRequest[]): Focus | null {
       kind: 'joined',
       label: "YOU'RE PLAYING",
       title: gameName(joined),
-      lines: [[dayWord(joined.date), clock(joined.start_time)].filter(Boolean).join(', '), joined.venue ? `📍 ${joined.venue}` : ''].filter(Boolean),
+      lines: [[dayWord(joined.date), clock(joined.start_time)].filter(Boolean).join(', '), joined.venue ?? ''].filter(Boolean),
       action: { label: 'Game details', href: `/game/${joined.id}` },
     };
   }

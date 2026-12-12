@@ -9,14 +9,14 @@ import { supabase } from '@/lib/supabase';
  */
 
 export const HOST_SPORTS = [
-  { name: 'Cricket', icon: '🏏', max: 22 },
-  { name: 'Box Cricket', icon: '🏏', max: 12 },
-  { name: 'Football', icon: '⚽', max: 14 },
-  { name: '5v5 Football', icon: '⚽', max: 10 },
-  { name: 'Basketball', icon: '🏀', max: 10 },
-  { name: 'Tennis', icon: '🎾', max: 4 },
-  { name: 'Pickleball', icon: '🏓', max: 4 },
-  { name: 'Badminton', icon: '🏸', max: 4 },
+  { name: 'Cricket', max: 22 },
+  { name: 'Box Cricket', max: 12 },
+  { name: 'Football', max: 14 },
+  { name: '5v5 Football', max: 10 },
+  { name: 'Basketball', max: 10 },
+  { name: 'Tennis', max: 4 },
+  { name: 'Pickleball', max: 4 },
+  { name: 'Badminton', max: 4 },
 ] as const;
 
 export type Skill = 'all' | 'beginner' | 'intermediate' | 'advanced';
@@ -99,7 +99,11 @@ export async function hostGame(g: HostGame): Promise<{ ok: true; id: string } | 
   }
   if (r.status === 401) return { ok: false, login: true, error: 'Sign in again to host a game.' };
   const field = r.field;
-  return { ok: false, login: false, error: (field && FIELD_WORDS[field]) || (r.reason && REASON_WORDS[r.reason]) || (r.error && r.error.length > 12 ? r.error : 'TapTurf could not save the game. Check the details and try again.') };
+  return {
+    ok: false,
+    login: false,
+    error: (field && FIELD_WORDS[field]) || (r.reason && REASON_WORDS[r.reason]) || (r.error && r.error.length > 12 ? r.error : 'TapTurf could not save the game. Check the details and try again.'),
+  };
 }
 
 /** "HH:MM" plus minutes, kept within the day (at most 23:59). */

@@ -19,6 +19,7 @@ import { fetchOpenGames, gameCity, gamePoint, todayIST, type GameRow } from '@/l
 import { distanceKm, whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
+import { Icon } from '@/components/icons';
 
 type Place = { kind: 'all' } | { kind: 'near' } | { kind: 'city'; id: string };
 const PLACE_KEY = 'tapturf_games_place_v1';
@@ -29,7 +30,7 @@ function EmptyGames({ title, body }: { title: string; body: string }) {
   const theme = useTheme();
   return (
     <View style={[styles.empty, { borderColor: theme.border }]}>
-      <ThemedText style={styles.emptyIcon}>🏟️</ThemedText>
+      <Icon name="venue" size={28} color={theme.textSecondary} />
       <ThemedText type="smallBold" style={styles.center}>
         {title}
       </ThemedText>
@@ -214,7 +215,7 @@ export default function GamesScreen() {
               <FilterBar>
                 <FilterPicker
                   title="Where"
-                  label={locating ? 'Finding you…' : place.kind === 'near' ? `📍 Within ${radius} km` : place.kind === 'city' ? `📍 ${placeName}` : '📍 All cities'}
+                  label={locating ? 'Finding you…' : place.kind === 'near' ? `Within ${radius} km` : place.kind === 'city' ? placeName : 'All cities'}
                   on={place.kind !== 'all'}
                   value={place.kind === 'near' ? `near:${radius}` : place.kind === 'city' ? `city:${place.id}` : 'all'}
                   options={[

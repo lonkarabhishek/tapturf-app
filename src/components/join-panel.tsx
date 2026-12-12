@@ -106,7 +106,7 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
     return (
       <Card>
         <ThemedText type="smallBold" style={s === 'accepted' ? { color: theme.primary } : undefined}>
-          {s === 'accepted' ? "You're in! 🎉" : s === 'declined' ? 'The host said no this time' : 'Request sent'}
+          {s === 'accepted' ? "You're in" : s === 'declined' ? 'The host said no this time' : 'Request sent'}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {s === 'accepted' ? 'See you on the turf. The host may post updates here.' : s === 'declined' ? 'Find another game in the Games tab.' : 'Waiting for the host to answer. You will get an alert in Me.'}

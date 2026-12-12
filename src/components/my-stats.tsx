@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { fetchPassport, type Passport } from '@/lib/passport';
 import { fetchMyStats, type MyStats } from '@/lib/stats';
 import { formOf, hasCareer, heroOf, STATS_COPY, type Res } from '@/shared/stats/career';
+import { Icon, sportIconName } from '@/components/icons';
 
 /**
  * Your stats on Home: cricket first (from matches scored ball by ball on
@@ -16,21 +17,6 @@ import { formOf, hasCareer, heroOf, STATS_COPY, type Res } from '@/shared/stats/
  * with its games (the passport). Only real numbers: a sport shows only if
  * you played it, and cricket numbers only if a scored match counts.
  */
-
-export const SPORT_EMOJI: Record<string, string> = {
-  cricket: '🏏',
-  'box cricket': '🏏',
-  football: '⚽',
-  '5v5 football': '⚽',
-  futsal: '⚽',
-  badminton: '🏸',
-  pickleball: '🏓',
-  tennis: '🎾',
-  'table tennis': '🏓',
-  basketball: '🏀',
-  volleyball: '🏐',
-};
-export const sportEmoji = (label: string) => SPORT_EMOJI[label.toLowerCase().replace(/_/g, ' ')] ?? '🎯';
 
 export type StatsData = { stats: MyStats | null; passport: Passport | null };
 
@@ -92,7 +78,7 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
         {hero && c ? (
           <LinearGradient colors={['#16211A', '#2A3B30']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cricket}>
             <View style={styles.row}>
-              <ThemedText style={styles.cricketLabel}>{`🏏  ${STATS_COPY.homeTitle}`}</ThemedText>
+              <ThemedText style={styles.cricketLabel}>{STATS_COPY.homeTitle}</ThemedText>
               <FormDots rows={data.stats!.rows} />
             </View>
             <View style={styles.big}>
@@ -109,11 +95,11 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
                 {l.parts.join(' · ')}
               </ThemedText>
             ))}
-            {c.potm ? <ThemedText style={styles.line}>{`🏅 ${STATS_COPY.potm(c.potm)}`}</ThemedText> : null}
+            {c.potm ? <ThemedText style={styles.line}>{STATS_COPY.potm(c.potm)}</ThemedText> : null}
           </LinearGradient>
         ) : imported ? (
           <View style={[styles.plain, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <ThemedText type="smallBold">{`🏏  Your cricket (from CricHeroes, your own numbers)`}</ThemedText>
+            <ThemedText type="smallBold">{'Your cricket (from CricHeroes, your own numbers)'}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {[`${imported.n.m} matches`, imported.n.r != null ? `${imported.n.r} runs` : '', imported.n.w != null ? `${imported.n.w} wickets` : ''].filter(Boolean).join(' · ')}
             </ThemedText>
@@ -123,7 +109,7 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
           <View style={styles.sports}>
             {sports.slice(0, 6).map((s) => (
               <View key={s.key} style={[styles.sport, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                <ThemedText style={styles.sportIcon}>{sportEmoji(s.label)}</ThemedText>
+                <Icon name={sportIconName(s.label)} size={20} color={theme.text} />
                 <ThemedText style={styles.sportNum}>{String(s.games)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
                   {`${s.label} ${s.games === 1 ? 'game' : 'games'}`}

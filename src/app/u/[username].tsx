@@ -14,8 +14,10 @@ import { TennisBall } from '@/components/tennis-ball';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { fetchPublicProfile, joined, profileUrl, type PublicProfile } from '@/lib/profile';
 import { shortDay } from '@/lib/passport';
+import { Icon } from '@/components/icons';
 
 /**
  * A player's full profile, in the app: the website's own /u/<username> page
@@ -100,6 +102,7 @@ function ProfileSummary() {
   const medal = params.medal && MEDAL_BY_ID.has(params.medal) ? MEDAL_BY_ID.get(params.medal)! : null;
   const medals = num(params.medals);
   const together = num(params.together);
+  const theme = useTheme();
   const last = typeof params.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.last) ? params.last : '';
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
@@ -143,7 +146,7 @@ function ProfileSummary() {
 
           {together ? (
             <Card style={styles.row}>
-              <ThemedText style={styles.rowIcon}>🤝</ThemedText>
+              <Icon name="people" size={20} color={theme.text} />
               <View style={styles.flex}>
                 <ThemedText style={styles.rowTitle}>{together === 1 ? 'You played 1 game together' : `You played ${together} games together`}</ThemedText>
                 {last ? (
@@ -175,11 +178,7 @@ function ProfileSummary() {
             <Button label="Full profile on TapTurf" onPress={openFull} />
           </View>
           <View style={styles.buttons}>
-            <Button
-              label="Share profile"
-              variant="secondary"
-              onPress={() => Share.share({ message: `${state.profile.name} on TapTurf: ${profileUrl(state.profile.u)}` }).catch(() => {})}
-            />
+            <Button label="Share profile" variant="secondary" onPress={() => Share.share({ message: `${state.profile.name} on TapTurf: ${profileUrl(state.profile.u)}` }).catch(() => {})} />
           </View>
           <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
             Their games, Turfers, every medal and cricket stats are on the full profile.

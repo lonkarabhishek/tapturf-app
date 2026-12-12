@@ -3,13 +3,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { sportEmoji } from '@/components/my-stats';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { turfIdFor } from '@/lib/map';
 import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { cityLabel, fromPrice, km, rupees, type TurfCard as Turf } from '@/lib/turfs';
+import { Icon, sportIconName } from '@/components/icons';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A card from the map's list carries the turf's slug: its id is looked up (public column) when needed. */
@@ -39,7 +39,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
   const away = km(t.distanceKm)?.replace(' away', '');
   const place = [t.area, cityLabel(t.city)].filter(Boolean).join(', ') || t.address || '';
   const fav = !!mine?.favs.some((f) => f.id === t.id || f.id === t.slug);
-  const sports = width ? [] : [...new Set((t.sports ?? []).map((s) => sportEmoji(s)))].slice(0, 4);
+  const sports = width ? [] : [...new Set((t.sports ?? []).map((s) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())))];
   const tall = width ? 190 : 210;
 
   return (
@@ -56,7 +56,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
           <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
           <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
-            <Text style={styles.noPhotoIcon}>{sports[0] ?? '🏟️'}</Text>
+            <Icon name={t.sports?.[0] ? sportIconName(t.sports[0]) : 'venue'} size={60} strokeWidth={1.3} color="rgba(255,255,255,0.35)" />
           </LinearGradient>
         )}
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.78)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
@@ -69,7 +69,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
             ) : null}
             {rank ? (
               <View style={[styles.pill, styles.trend]}>
-                <Text style={styles.pillText}>🔥 Trending #{rank}</Text>
+                <Text style={styles.pillText}>Trending #{rank}</Text>
               </View>
             ) : null}
           </View>
@@ -82,7 +82,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
             accessibilityRole="button"
             accessibilityLabel={fav ? `${t.name} is saved. Tap to remove it` : `Save ${t.name}`}
             style={styles.heart}>
-            <Text style={styles.heartText}>{fav ? '❤️' : '🤍'}</Text>
+            <Icon name="heart" size={18} filled={fav} color={fav ? '#FF6B6B' : '#fff'} />
           </Pressable>
         </View>
         <View style={styles.foot} pointerEvents="none">
@@ -111,11 +111,15 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
           <Text style={[styles.meta, { color: theme.textSecondary }]}>Call for prices</Text>
         )}
         <View style={styles.flex} />
-        {sports.length ? <Text style={styles.sports}>{sports.join(' ')}</Text> : null}
-        {t.has_floodlights && !width ? <Text style={styles.sports}>💡</Text> : null}
+        {sports.length ? (
+          <Text style={[styles.sports, { color: theme.textSecondary }]} numberOfLines={1}>
+            {sports.length > 2 ? `${sports.slice(0, 2).join(', ')} +${sports.length - 2}` : sports.join(', ')}
+          </Text>
+        ) : null}
+        {t.has_floodlights && !width ? <Icon name="bulb" size={16} color={theme.textSecondary} /> : null}
         {away ? (
           <Text style={[styles.meta, { color: theme.primary }]} numberOfLines={1}>
-            📍 {away}
+            {away}
           </Text>
         ) : null}
       </View>

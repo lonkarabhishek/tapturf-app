@@ -6,11 +6,12 @@ import { Brand, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { haptic } from '@/lib/haptics';
 import { openTool, toggleFavourite, TOOLS, type Tint, type ToolId } from '@/lib/tools';
+import { Icon } from '@/components/icons';
 
 /**
  * Tools as soft "clay" tiles: a pale wash per tool (sage, lilac, oatmeal,
  * sky, peach, all leaning to the Pine and Oatmeal palette), a light top edge,
- * a soft shadow under it, the emoji in a white bubble. A press sinks the tile
+ * a soft shadow under it, a line icon in a white bubble. A press sinks the tile
  * in with a small haptic.
  */
 
@@ -59,12 +60,14 @@ function Star({ id, fav, ink }: { id: ToolId; fav: boolean; ink: string }) {
       accessibilityState={{ selected: fav }}
       accessibilityLabel={fav ? `Remove ${t.title} from favourites` : `Add ${t.title} to favourites`}
       style={styles.star}>
-      <ThemedText style={[styles.starText, { color: fav ? '#E0A23B' : ink, opacity: fav ? 1 : 0.45 }]}>{fav ? '★' : '☆'}</ThemedText>
+      <View style={{ opacity: fav ? 1 : 0.5 }}>
+        <Icon name="star" size={20} color={fav ? '#E0A23B' : ink} filled={fav} />
+      </View>
     </Pressable>
   );
 }
 
-/** One clay tile: emoji bubble, name, a short line, and a star when `favs` is given. */
+/** One clay tile: icon bubble, name, a short line, and a star when `favs` is given. */
 export function ToolTile({ id, fav }: { id: ToolId; fav?: boolean }) {
   const t = TOOLS[id];
   const c = useTint(t.tint);
@@ -82,7 +85,7 @@ export function ToolTile({ id, fav }: { id: ToolId; fav?: boolean }) {
         accessibilityLabel={`${t.title}: ${t.body}`}
         style={[styles.tile, { backgroundColor: c.bg, borderTopColor: c.edge, borderLeftColor: c.edge }, !c.dark && styles.shadow]}>
         <View style={[styles.bubble, { backgroundColor: c.bubble }]}>
-          <ThemedText style={styles.emoji}>{t.icon}</ThemedText>
+          <Icon name={t.icon} size={24} color={c.ink} />
         </View>
         <View>
           <ThemedText style={[styles.title, { color: c.ink }]} numberOfLines={2}>
@@ -136,7 +139,7 @@ function StripChip({ id }: { id: ToolId }) {
         accessibilityRole="button"
         accessibilityLabel={t.title}
         style={[styles.chip, { backgroundColor: c.bg, borderTopColor: c.edge, borderLeftColor: c.edge }, !c.dark && styles.shadow]}>
-        <ThemedText style={styles.chipEmoji}>{t.icon}</ThemedText>
+        <Icon name={t.icon} size={17} color={c.ink} />
         <ThemedText style={[styles.chipText, { color: c.ink }]} numberOfLines={1}>
           {t.title}
         </ThemedText>
@@ -160,14 +163,11 @@ const styles = StyleSheet.create({
   },
   shadow: { shadowColor: '#2A3B30', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   bubble: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 26, lineHeight: 32 },
   title: { fontSize: 15, lineHeight: 19, fontWeight: 800 },
   body: { fontSize: 11, lineHeight: 14, marginTop: 2 },
   star: { position: 'absolute', top: 6, right: 6, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  starText: { fontSize: 20, lineHeight: 24 },
   bleed: { marginHorizontal: -Spacing.three },
   strip: { gap: 10, paddingHorizontal: Spacing.three, paddingVertical: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, borderTopWidth: 1.5, borderLeftWidth: 1, borderColor: 'transparent' },
-  chipEmoji: { fontSize: 18, lineHeight: 22 },
   chipText: { fontSize: 14, lineHeight: 18, fontWeight: 700 },
 });

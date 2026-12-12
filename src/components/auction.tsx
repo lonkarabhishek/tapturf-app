@@ -421,7 +421,7 @@ export function SoundButton({ on, toggle }: { on: boolean; toggle: () => void })
       accessibilityState={{ checked: on }}
       accessibilityLabel="Auction sounds"
       style={[styles.sound, on ? { backgroundColor: 'rgba(245,196,81,0.16)', borderColor: AU.gold } : { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: AU.line }]}>
-      <Text style={{ color: on ? AU.goldLight : AU.soft, fontWeight: '700', fontSize: 13 }}>{on ? '🔊 Sound on' : '🔇 Sound off'}</Text>
+      <Text style={{ color: on ? AU.goldLight : AU.soft, fontWeight: '700', fontSize: 13 }}>{on ? 'Sound on' : 'Sound off'}</Text>
     </Pressable>
   );
 }

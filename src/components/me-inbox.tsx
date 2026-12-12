@@ -6,11 +6,12 @@ import { Button } from '@/components/button';
 import { Empty, Line, LIVE_RED, Section, ask, cap, dayWords, partStyles } from '@/components/me-parts';
 import { Notice } from '@/components/notice';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { ownTitle } from '@/lib/games';
 import { ago, answerRequest, fetchAlerts, fetchGameNames, fetchIncoming, fetchMyGames, fetchMyRequests, gameOver, markAllRead, withdrawRequest, type Alert, type GameRequest, type MyGame } from '@/lib/me';
+import { Icon } from '@/components/icons';
 
 /**
  * The Inbox behind the bell on Me: join requests (to answer, and the ones you
@@ -121,7 +122,7 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
             </View>
           ))
         ) : (
-          <Empty icon="🙌" text="Nobody is waiting on you." />
+          <Empty text="Nobody is waiting on you." />
         )}
       </Section>
       <Section title="Requests you sent">
@@ -129,7 +130,7 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
           mine.map((r) => (
             <View key={r.id} style={styles.gap}>
               <Line
-                icon={r.status === 'accepted' ? '✅' : r.status === 'declined' ? '✖️' : '⏳'}
+                icon={r.status === 'accepted' ? 'check' : r.status === 'declined' ? 'close' : 'hourglass'}
                 title={gameName(r.game_id)}
                 body={`Sent ${ago(Date.parse(r.created_at), d.readAt)}`}
                 tag={r.status === 'pending' ? 'Waiting' : cap(r.status)}
@@ -151,7 +152,7 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
             </View>
           ))
         ) : (
-          <Empty icon="🙋" text="You have not asked to join any games." />
+          <Empty text="You have not asked to join any games." />
         )}
       </Section>
     </>
@@ -183,7 +184,7 @@ export function AlertsList({ d, reload }: { d: InboxData; reload: () => Promise<
           {d.alerts.map((a, i) => (
             <View key={a.id} style={[styles.alertRow, i < d.alerts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
               <View style={[styles.lineIcon, { backgroundColor: a.is_read ? theme.backgroundSelected : theme.primary }]}>
-                <ThemedText style={styles.lineIconText}>🔔</ThemedText>
+                <Icon name="bell" size={18} color={a.is_read ? theme.text : Brand.onPrimary} />
               </View>
               <View style={styles.flex}>
                 <View style={styles.lineRow}>
@@ -203,7 +204,7 @@ export function AlertsList({ d, reload }: { d: InboxData; reload: () => Promise<
           ))}
         </View>
       ) : (
-        <Empty icon="🔔" text="No alerts yet." />
+        <Empty icon="bell" text="No alerts yet." />
       )}
     </>
   );

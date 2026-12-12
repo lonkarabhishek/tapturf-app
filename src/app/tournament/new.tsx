@@ -68,7 +68,12 @@ export default function NewTournamentScreen() {
   const [triFinal, setTriFinal] = useState<boolean>(TRI_FINAL_DEFAULT);
   const [awards, setAwards] = useState<AwardKey[]>([...AWARDS_DEFAULT]);
   const [series, setSeries] = useState(3);
-  const [teams, setTeams] = useState<TeamRow[]>(() => teamsFor('playoffs', Array.from({ length: 5 }, () => ({ name: '', short: '' }))));
+  const [teams, setTeams] = useState<TeamRow[]>(() =>
+    teamsFor(
+      'playoffs',
+      Array.from({ length: 5 }, () => ({ name: '', short: '' })),
+    ),
+  );
   const [overs, setOvers] = useState(6);
   const [points, setPoints] = useState<Points>(DEFAULT_TOURNAMENT_POINTS);
   const [venue, setVenue] = useState<Venue | null>(null);
@@ -177,11 +182,17 @@ export default function NewTournamentScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Host a tournament' }} />
-      <Assist form={form()} userId={session?.user.id ?? null} onApply={(d) => {
-        if (d.starts !== starts || d.ends !== ends || JSON.stringify(d.points) !== JSON.stringify(points)) setMore(true);
-        setError(null);
-        applyForm(d);
-      }} onBusy={setReading} disabled={busy} />
+      <Assist
+        form={form()}
+        userId={session?.user.id ?? null}
+        onApply={(d) => {
+          if (d.starts !== starts || d.ends !== ends || JSON.stringify(d.points) !== JSON.stringify(points)) setMore(true);
+          setError(null);
+          applyForm(d);
+        }}
+        onBusy={setReading}
+        disabled={busy}
+      />
 
       <View style={[styles.gap, reading ? styles.held : null]} pointerEvents={reading ? 'none' : 'auto'}>
         <TextField label="Tournament name" value={name} onChangeText={setName} maxLength={60} placeholder="Sunday Box League" />
@@ -191,7 +202,12 @@ export default function NewTournamentScreen() {
           {KINDS.map((k) => {
             const on = kind === k.value;
             return (
-              <Pressable key={k.value} onPress={() => pick(k.value)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.kind, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.backgroundSelected : theme.background }]}>
+              <Pressable
+                key={k.value}
+                onPress={() => pick(k.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={[styles.kind, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.backgroundSelected : theme.background }]}>
                 <ThemedText type="smallBold">{k.label}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
                   {k.blurb}
@@ -241,7 +257,21 @@ export default function NewTournamentScreen() {
             />
             <TextInput
               value={t.short}
-              onChangeText={(s) => setTeams(teams.map((x, j) => (j === i ? { ...x, short: s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) } : x)))}
+              onChangeText={(s) =>
+                setTeams(
+                  teams.map((x, j) =>
+                    j === i
+                      ? {
+                          ...x,
+                          short: s
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9]/g, '')
+                            .slice(0, 4),
+                        }
+                      : x,
+                  ),
+                )
+              }
               placeholder="Code"
               placeholderTextColor={theme.textSecondary}
               autoCapitalize="characters"
@@ -308,10 +338,14 @@ export default function NewTournamentScreen() {
           <View style={styles.gap}>
             <VenuePick value={venue} onChange={setVenue} />
             <ThemedText type="smallBold">{kind === 'tri' ? 'Date' : 'Starts'}</ThemedText>
-            <DayChips today={today} value={starts} onChange={(d) => {
-              setStarts(d);
-              if (ends && d && ends < d) setEnds('');
-            }} />
+            <DayChips
+              today={today}
+              value={starts}
+              onChange={(d) => {
+                setStarts(d);
+                if (ends && d && ends < d) setEnds('');
+              }}
+            />
             {kind !== 'tri' ? (
               <>
                 <ThemedText type="smallBold">Ends</ThemedText>
@@ -343,7 +377,7 @@ export default function NewTournamentScreen() {
         </ThemedText>
 
         <Card>
-          <ThemedText type="smallBold">📅 {planSummary(settings, teams.length)}</ThemedText>
+          <ThemedText type="smallBold">{planSummary(settings, teams.length)}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {counts.league + counts.playoffs} matches made for you. Change, move or add any of them later.
           </ThemedText>
@@ -413,7 +447,13 @@ function Choices({
         <ThemedText type="smallBold">{EACH_LABEL}</ThemedText>
         <View style={styles.row}>
           {TRI_MATCHES.map((x) => (
-            <Pressable key={x.legs} onPress={() => onLegs(x.legs)} accessibilityRole="radio" accessibilityState={{ selected: picked.legs === x.legs }} accessibilityLabel={`${x.each} matches per team`} style={box(picked.legs === x.legs)}>
+            <Pressable
+              key={x.legs}
+              onPress={() => onLegs(x.legs)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: picked.legs === x.legs }}
+              accessibilityLabel={`${x.each} matches per team`}
+              style={box(picked.legs === x.legs)}>
               <Text style={txt(picked.legs === x.legs)}>{x.each}</Text>
             </Pressable>
           ))}
@@ -447,13 +487,23 @@ function Choices({
     <View style={styles.gap}>
       <ThemedText type="smallBold">{EACH_LABEL}</ThemedText>
       <View style={styles.row}>
-        <Pressable disabled={at <= 0} onPress={() => onEach(numbers[at - 1])} accessibilityRole="button" accessibilityLabel="One fewer match per team" style={[styles.numBtn, styles.step, { borderColor: theme.border, opacity: at <= 0 ? 0.35 : 1 }]}>
+        <Pressable
+          disabled={at <= 0}
+          onPress={() => onEach(numbers[at - 1])}
+          accessibilityRole="button"
+          accessibilityLabel="One fewer match per team"
+          style={[styles.numBtn, styles.step, { borderColor: theme.border, opacity: at <= 0 ? 0.35 : 1 }]}>
           <Text style={[styles.numText, { color: theme.text }]}>−</Text>
         </Pressable>
         <View style={[styles.numBtn, styles.flex, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
           <Text style={[styles.numText, { color: theme.text, fontSize: 20 }]}>{each}</Text>
         </View>
-        <Pressable disabled={at < 0 || at >= numbers.length - 1} onPress={() => onEach(numbers[at + 1])} accessibilityRole="button" accessibilityLabel="One more match per team" style={[styles.numBtn, styles.step, { borderColor: theme.border, opacity: at < 0 || at >= numbers.length - 1 ? 0.35 : 1 }]}>
+        <Pressable
+          disabled={at < 0 || at >= numbers.length - 1}
+          onPress={() => onEach(numbers[at + 1])}
+          accessibilityRole="button"
+          accessibilityLabel="One more match per team"
+          style={[styles.numBtn, styles.step, { borderColor: theme.border, opacity: at < 0 || at >= numbers.length - 1 ? 0.35 : 1 }]}>
           <Text style={[styles.numText, { color: theme.text }]}>+</Text>
         </Pressable>
       </View>
@@ -542,7 +592,7 @@ function Assist({ form, userId, onApply, onBusy, disabled }: { form: Draft; user
 
   return (
     <Card>
-      <ThemedText type="smallBold">✨ {ASSIST_COPY.title}</ThemedText>
+      <ThemedText type="smallBold">{ASSIST_COPY.title}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {last ? ASSIST_COPY.again : ASSIST_COPY.hint}
       </ThemedText>
@@ -638,7 +688,7 @@ function Assist({ form, userId, onApply, onBusy, disabled }: { form: Draft; user
                 }}
                 style={[styles.chip, { borderColor: theme.border, backgroundColor: theme.background }]}
                 accessibilityRole="button">
-                <Text style={[styles.chipText, { color: theme.text }]}>↶ {ASSIST_COPY.undo}</Text>
+                <Text style={[styles.chipText, { color: theme.text }]}>{ASSIST_COPY.undo}</Text>
               </Pressable>
             ) : null}
           </View>

@@ -115,7 +115,7 @@ function Sheet({ e, onClose }: { e: CalEvent | null; onClose: () => void }) {
         </ThemedText>
         {e.place ? (
           <ThemedText type="small" themeColor="textSecondary">
-            📍 {e.place}
+            {e.place}
           </ThemedText>
         ) : null}
         {e.note ? (
@@ -221,12 +221,7 @@ export default function CalendarScreen() {
           {SCOPES.map((o) => {
             const on = o.value === scope;
             return (
-              <Pressable
-                key={o.value}
-                onPress={() => setChoice(o.value)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                style={[styles.segmentItem, on && { backgroundColor: theme.primary }]}>
+              <Pressable key={o.value} onPress={() => setChoice(o.value)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.segmentItem, on && { backgroundColor: theme.primary }]}>
                 <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
                   {o.label}
                 </ThemedText>
@@ -253,9 +248,7 @@ export default function CalendarScreen() {
           />
         </View>
       ) : null}
-      {refused ? (
-        <Notice title="TapTurf did not accept this sign-in" body="Log in once on tapturf.in with the same Google account so it has a TapTurf account, then pull down here." />
-      ) : null}
+      {refused ? <Notice title="TapTurf did not accept this sign-in" body="Log in once on tapturf.in with the same Google account so it has a TapTurf account, then pull down here." /> : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {FILTERS.map((f) => {
@@ -278,10 +271,7 @@ export default function CalendarScreen() {
 
       {!events ? <Loading /> : null}
       {events && pastCount > 0 ? (
-        <Pressable
-          onPress={() => setEarlier((v) => !v)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.earlier, { borderColor: theme.backgroundSelected }, pressed && { opacity: 0.7 }]}>
+        <Pressable onPress={() => setEarlier((v) => !v)} accessibilityRole="button" style={({ pressed }) => [styles.earlier, { borderColor: theme.backgroundSelected }, pressed && { opacity: 0.7 }]}>
           <ThemedText type="smallBold" style={{ color: theme.primary }}>
             {earlier ? 'Hide earlier' : `Show earlier (${pastCount} in the last 12 months)`}
           </ThemedText>

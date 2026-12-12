@@ -9,6 +9,7 @@ import { haptic } from '@/lib/haptics';
 import { turfIdFor } from '@/lib/map';
 import type { Hot } from '@/lib/turfList';
 import { cityLabel } from '@/lib/turfs';
+import { Icon } from '@/components/icons';
 
 const MEDAL = ['#E0A800', '#9AA5B1', '#C07A3E'];
 
@@ -63,7 +64,7 @@ export function HotList({ hot, title, hint, onSeeAll }: { hot: Hot[]; title?: st
               <Image source={t.photo} style={styles.photo} contentFit="cover" transition={150} />
             ) : (
               <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
-                <Text style={styles.stadium}>🏟️</Text>
+                <Icon name="venue" size={18} color={theme.textSecondary} />
               </View>
             )}
             <View style={styles.text}>
@@ -75,10 +76,7 @@ export function HotList({ hot, title, hint, onSeeAll }: { hot: Hot[]; title?: st
                 {[away, place].filter(Boolean).join(' · ')}
               </ThemedText>
               <View style={[styles.tag, { backgroundColor: rank ? '#FFECE6' : '#FFF4D6' }]}>
-                <Text style={[styles.tagText, { color: rank ? '#D84315' : '#9A6B00' }]}>
-                  {rank ? '🔥 ' : '⭐ '}
-                  {tag}
-                </Text>
+                <Text style={[styles.tagText, { color: rank ? '#D84315' : '#9A6B00' }]}>{tag}</Text>
               </View>
             </View>
             <ThemedText themeColor="textSecondary">›</ThemedText>

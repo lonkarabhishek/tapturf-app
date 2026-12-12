@@ -9,6 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { clearRecent, toggleFav, useMyTurfs, type SavedTurf } from '@/lib/myTurfs';
+import { Icon, type IconName } from '@/components/icons';
 
 /**
  * The Turfs tab's two round buttons beside its title: 🕘 Recently viewed and ❤️ Your favourites, each opening a
@@ -25,9 +26,9 @@ export function MyTurfsButtons() {
   };
   return (
     <View style={styles.buttons}>
-      <Round icon="🕘" count={lists?.recent.length ?? 0} label="Recently viewed" onPress={() => setOpen('recent')} />
-      <Round icon="❤️" count={lists?.favs.length ?? 0} label="Your favourites" onPress={() => setOpen('favs')} />
-      <Sheet title="🕘  Recently viewed" open={open === 'recent'} onClose={close}>
+      <Round icon="clock" count={lists?.recent.length ?? 0} label="Recently viewed" onPress={() => setOpen('recent')} />
+      <Round icon="heart" count={lists?.favs.length ?? 0} label="Your favourites" onPress={() => setOpen('favs')} />
+      <Sheet title="Recently viewed" open={open === 'recent'} onClose={close}>
         {lists?.recent.length ? (
           <>
             {lists.recent.map((t) => (
@@ -50,8 +51,12 @@ export function MyTurfsButtons() {
           <Empty text="Turfs you open show here, newest first. Kept on this phone only." />
         )}
       </Sheet>
-      <Sheet title="❤️  Your favourites" open={open === 'favs'} onClose={close}>
-        {lists?.favs.length ? lists.favs.map((t) => <Row key={t.id} t={t} onPress={() => go(t)} onRemove={() => void toggleFav(t)} />) : <Empty text="Tap 🤍 on any turf to keep it here. Kept on this phone only." />}
+      <Sheet title="Your favourites" open={open === 'favs'} onClose={close}>
+        {lists?.favs.length ? (
+          lists.favs.map((t) => <Row key={t.id} t={t} onPress={() => go(t)} onRemove={() => void toggleFav(t)} />)
+        ) : (
+          <Empty text="Tap the heart on any turf to keep it here. Kept on this phone only." />
+        )}
       </Sheet>
     </View>
   );
@@ -61,7 +66,7 @@ export function MyTurfsButtons() {
 export function FavsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lists = useMyTurfs();
   return (
-    <Sheet title="❤️  Your favourites" open={open} onClose={onClose}>
+    <Sheet title="Your favourites" open={open} onClose={onClose}>
       {lists?.favs.length ? (
         lists.favs.map((t) => (
           <Row
@@ -76,13 +81,13 @@ export function FavsSheet({ open, onClose }: { open: boolean; onClose: () => voi
           />
         ))
       ) : (
-        <Empty text="Tap 🤍 on any turf to keep it here. Kept on this phone only." />
+        <Empty text="Tap the heart on any turf to keep it here. Kept on this phone only." />
       )}
     </Sheet>
   );
 }
 
-function Round({ icon, count, label, onPress }: { icon: string; count: number; label: string; onPress: () => void }) {
+function Round({ icon, count, label, onPress }: { icon: IconName; count: number; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -94,7 +99,7 @@ function Round({ icon, count, label, onPress }: { icon: string; count: number; l
       accessibilityRole="button"
       accessibilityLabel={`${label}${count ? `, ${count}` : ''}`}
       style={({ pressed }) => [styles.round, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <Text style={styles.icon}>{icon}</Text>
+      <Icon name={icon} size={20} color={theme.text} />
       {count ? (
         <View style={[styles.badge, { backgroundColor: theme.primary, borderColor: theme.background }]}>
           <Text style={styles.badgeText}>{count > 9 ? '9+' : count}</Text>
@@ -113,7 +118,7 @@ function Row({ t, onPress, onRemove }: { t: SavedTurf; onPress: () => void; onRe
           <Image source={t.photo} style={styles.photo} contentFit="cover" transition={150} />
         ) : (
           <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
-            <Text style={styles.icon}>🏟️</Text>
+            <Icon name="venue" size={20} color={theme.textSecondary} />
           </View>
         )}
         <View style={styles.text}>
@@ -138,7 +143,7 @@ function Row({ t, onPress, onRemove }: { t: SavedTurf; onPress: () => void; onRe
           accessibilityRole="button"
           accessibilityLabel={`Remove ${t.name} from favourites`}
           style={styles.remove}>
-          <Text style={styles.icon}>❤️</Text>
+          <Icon name="heart" size={20} filled color="#E5484D" />
         </Pressable>
       ) : null}
     </View>
