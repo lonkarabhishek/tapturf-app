@@ -11,7 +11,8 @@ import type { IconName } from '@/components/icons';
  * Favourites and recents are kept on the phone only.
  */
 
-export type ToolId = 'scorer' | 'toss' | 'teams' | 'umpire' | 'boards' | 'scorecard' | 'tournament' | 'auctions' | 'live' | 'nrr' | 'expenses';
+export type SportToolId = 'football' | 'basketball' | 'volleyball' | 'badminton' | 'pickleball' | 'tennis' | 'tabletennis' | 'padel' | 'othersport';
+export type ToolId = 'scorer' | 'toss' | 'teams' | 'umpire' | 'boards' | 'scorecard' | 'tournament' | 'auctions' | 'live' | 'nrr' | 'expenses' | SportToolId;
 export type Tint = 'sage' | 'lilac' | 'oat' | 'sky' | 'peach';
 export type Tool = { id: ToolId; title: string; body: string; icon: IconName; href: Href; offline?: boolean; tint: Tint };
 
@@ -27,10 +28,35 @@ export const TOOLS: Record<ToolId, Tool> = {
   live: { id: 'live', title: 'Live', body: 'Scores, tournaments and auctions now', icon: 'live', href: '/live', tint: 'sky' },
   nrr: { id: 'nrr', title: 'NRR calculator', body: 'Net run rate', icon: 'chart', href: '/tools/nrr-calculator', offline: true, tint: 'oat' },
   expenses: { id: 'expenses', title: 'Expense splitter', body: 'Who pays whom', icon: 'rupee', href: '/tools/expense-splitter', offline: true, tint: 'sage' },
+  ...sportTools(),
 };
 
+/** One tile per sport, each opening the scoreboard set to that sport (the website has a page per sport). */
+function sportTools(): Record<SportToolId, Tool> {
+  const s = (id: SportToolId, sport: string, title: string, body: string, icon: IconName, tint: Tint): [SportToolId, Tool] => [
+    id,
+    { id, title, body: `${body} · live link`, icon, href: { pathname: '/tools/sport-scoreboard', params: { sport } }, tint },
+  ];
+  return Object.fromEntries([
+    s('football', 'football', 'Football', 'Goals and the clock', 'football', 'sage'),
+    s('basketball', 'basketball', 'Basketball', 'Points and quarters', 'basketball', 'peach'),
+    s('volleyball', 'volleyball', 'Volleyball', 'Points and sets', 'volleyball', 'sky'),
+    s('badminton', 'badminton', 'Badminton', 'Points and games', 'shuttle', 'lilac'),
+    s('pickleball', 'pickleball', 'Pickleball', 'Points and games', 'paddle', 'oat'),
+    s('tennis', 'tennis', 'Tennis', 'Games and sets', 'racket', 'sage'),
+    s('tabletennis', 'table-tennis', 'Table tennis', 'Points and games', 'paddle', 'sky'),
+    s('padel', 'padel', 'Padel', 'Games and sets', 'racket', 'peach'),
+    s('othersport', 'other', 'Other sport', 'Any game with a score', 'board', 'oat'),
+  ]) as Record<SportToolId, Tool>;
+}
+
 export const TOOL_GROUPS: { title: string; blurb: string; ids: ToolId[] }[] = [
-  { title: 'Match day', blurb: 'On the ground, before and during the game', ids: ['scorer', 'toss', 'teams', 'umpire', 'boards', 'scorecard'] },
+  {
+    title: 'Live scoring',
+    blurb: 'Score any sport on this phone and share a live link',
+    ids: ['scorer', 'football', 'basketball', 'volleyball', 'badminton', 'pickleball', 'tennis', 'tabletennis', 'padel', 'othersport'],
+  },
+  { title: 'Match day', blurb: 'On the ground, before and during the game', ids: ['toss', 'teams', 'umpire', 'scorecard'] },
   { title: 'Tournaments and auctions', blurb: 'Run the whole event', ids: ['tournament', 'auctions', 'live'] },
   { title: 'Calculators', blurb: 'Sort out the numbers', ids: ['nrr', 'expenses'] },
 ];

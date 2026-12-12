@@ -97,12 +97,13 @@ function matchAwardCards(v: MatchView): AwardCard[] {
   return [card('potm', 'Player of the match', v.awards.potm), card('top', 'Top scorer', v.awards.topScorer), card('bowl', 'Best bowler', v.awards.bestBowler)].filter((c): c is AwardCard => !!c);
 }
 
-function CricketView({ v, table }: { v: MatchView; table?: ReactNode }) {
+function CricketView({ v, table, strip }: { v: MatchView; table?: ReactNode; strip?: ReactNode }) {
   const cur = v.current;
   return (
     <>
       {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
       <CricketHero v={v} />
+      {strip}
       <OverBars inn={cur} />
       <BallByBall lines={cur.commentary} />
       {table}
@@ -114,10 +115,11 @@ function CricketView({ v, table }: { v: MatchView; table?: ReactNode }) {
   );
 }
 
-function BoardViewCard({ v, table }: { v: BoardView; table?: ReactNode }) {
+function BoardViewCard({ v, table, strip }: { v: BoardView; table?: ReactNode; strip?: ReactNode }) {
   return (
     <>
       <BoardHero v={v} />
+      {strip}
       {v.sets.length > 1 || (v.sets.length === 1 && v.sets[0].winner) ? (
         <Card>
           <ThemedText type="smallBold">Sets</ThemedText>
@@ -260,6 +262,7 @@ export default function FollowScreen() {
   const fresh = data && data.updatedAt !== null && (data.status === 'live' || data.status === 'done') ? freshness(data.status, Math.max(0, data.fetchedAt - data.updatedAt)) : null;
 
   const link = `https://www.tapturf.in/live/${code}`;
+  const tourStrip = tour ? <TournamentStrip code={tour.t.code} name={tour.t.name} match={tour.title} /> : null;
   const tourTable =
     tour && tour.res.table.length ? (
       <PointsTable res={tour.res} t={tour.t} mark={tour.teams} title={`${tour.t.name} · table`} onMore={() => router.push({ pathname: '/tournament/[code]', params: { code: tour.t.code } })} />
@@ -279,9 +282,8 @@ export default function FollowScreen() {
           {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Pull down to refresh.` : ''}
         </ThemedText>
       ) : null}
-      {tour ? <TournamentStrip code={tour.t.code} name={tour.t.name} match={tour.title} /> : null}
-      {view?.cricket ? <CricketView v={view.cricket} table={tourTable} /> : null}
-      {view?.board ? <BoardViewCard v={view.board} table={tourTable} /> : null}
+      {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} /> : null}
+      {view?.board ? <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} /> : null}
       {data?.match && !view ? <Notice title="This score could not be shown in the app" body="Open it on tapturf.in instead." /> : null}
       {ok ? (
         <View style={styles.row}>

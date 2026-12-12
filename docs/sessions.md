@@ -489,3 +489,17 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Gavel (new src/components/auction-hammer.tsx, drawn with react-native-svg): on a sale the gavel falls onto a wooden block with a heavy haptic and a gold flash, then the SOLD stamp lands. When a new player comes up, a "NEXT PLAYER" overlay on the card shows two quick knocks with two haptics, then fades. Both only play when seen as it happens (within 2.5 s of the sale or the lot opening), so opening a page mid-lot shows nothing and a sale opened late shows the gavel resting. Sounds are as before (the room's own sold and open sounds, when sound is on).
 - Auctions page (src/app/auctions.tsx): a pine hero (Start an auction, paste any auction link with an Open button), Yours (run here or kept with your account), a search by auction or organiser, Live now as stage cards with the player on the block and the highest bid (read from up to 4 live auctions' public views), Coming up as rows with the auction day, Finished folded into a dropdown (opens by itself while searching).
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles; stand-in browser tests in light and dark: follow page on the block, a fresh lot (NEXT PLAYER overlay), a fresh sale (gavel and SOLD) and the squads tab; the Auctions page (hero, live card with the player on the block, coming up, finished folded and opening, search, a bad link message); no writes, no page errors. Not checked here: the bid and run screens by eye (they use the same restyled parts), the animation timing and haptics on real phones.
+
+## 2026-12-12: sport tiles and tournament strip
+
+Done:
+- Live score: the tournament link now sits right under the score card (awards stay on top when the match is finished).
+- Tools tab: new "Live scoring" group at the top with the cricket scorer plus one tile per sport (football, basketball, volleyball, badminton, pickleball, tennis, table tennis, padel, other). Each opens the scoreboard with that sport already picked.
+- Live tab: "Score a match live" button opens a sport picker (also offered when nothing is live).
+- New line icons for football, basketball, volleyball, shuttle, racket and paddle.
+
+Not done / notes:
+- Website's Turf session and Cricket tournament scorer: not now (user's choice).
+- If a match is already in progress on the phone, tapping another sport's tile reopens that match, not a new one.
+- Sharing a live link still needs sign-in.
+- Checked on web with stand-ins and iOS/Android bundles only, not on real phones.

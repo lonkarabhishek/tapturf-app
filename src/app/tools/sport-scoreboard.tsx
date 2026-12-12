@@ -1,4 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
@@ -29,9 +30,9 @@ const forLive = (b: { id: string }) => ({ ...b, sentAt: wallNow() });
 
 const optionOn = (rules: AnyRules, option: RulePreset<AnyRules>['options'][number]) => Object.entries(option.rules).every(([k, v]) => (rules as Record<string, unknown>)[k] === v);
 
-function Setup({ onStart }: { onStart: (b: Board) => void }) {
+function Setup({ onStart, first }: { onStart: (b: Board) => void; first?: BoardSport }) {
   const theme = useTheme();
-  const [sport, setSport] = useState<BoardSport>('football');
+  const [sport, setSport] = useState<BoardSport>(first ?? 'football');
   const [teamA, setTeamA] = useState('');
   const [teamB, setTeamB] = useState('');
   const engine = SPORT_ENGINES[sport];
@@ -115,6 +116,9 @@ function PadButton({ a, onTap, big }: { a: PadAction; onTap: (a: PadAction) => v
 
 export default function SportScoreboardScreen() {
   const theme = useTheme();
+  const params = useLocalSearchParams<{ sport?: string }>();
+  // ?sport= from a sport's tile or the Live page picks it on the setup screen; a match in progress stays as it is.
+  const first = SPORT_LIST.find((x) => x.sport === params.sport)?.sport;
   const [board, setBoard] = useState<Board | null | undefined>(undefined);
   const [now, setNow] = useState(0);
   const lastTap = useRef(0);
@@ -207,7 +211,13 @@ export default function SportScoreboardScreen() {
     ]);
 
   if (board === undefined) return <Screen>{null}</Screen>;
-  if (!board || !view) return <Screen>{<Setup onStart={save} />}</Screen>;
+  if (!board || !view)
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: first ? `${SPORT_LIST.find((x) => x.sport === first)?.label ?? 'Sport'} scoreboard` : 'Scoreboards' }} />
+        <Setup onStart={save} first={first} />
+      </Screen>
+    );
 
   const clock = clockLabel(view, now);
   const late = timeUp(view, now);
