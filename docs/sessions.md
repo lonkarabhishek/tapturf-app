@@ -606,3 +606,16 @@ Checked on web (light and dark) with stand-ins: toggle, card colours, Host butto
 - Play / Manage switch: inactive label is text colour at 78% instead of grey, outline a step brighter.
 
 Checked on web in dark (Home, Games, Tools, Me) and light (Home) with stand-ins; no page errors, no writes. iOS and Android bundles build. Not checked: the phone tab bar (native only), the Play / Manage switch and Your form (need an owner or signed-in account).
+
+### 12 Dec · edit game
+- The host panel on a game page now has "Edit game" (src/app/game/edit/[id].tsx), the website's Edit game sheet (tapturf-next components/game/GameDetailClient.tsx, read from lonkarabhishek/turfer, not changed):
+  - Day (next 14 days), start time (opens at the game's own time) and length, players (never below the people in), price, level, turf booked.
+  - Move to another venue: another TapTurf turf, or a typed ground. Turf booked goes off on a move, as on the website.
+  - Already confirmed: add or remove names (the website's name rules: letters only, no numbers or links), people without names, tag TapTurf players (GET /api/players/search), untag waiting tags (GET /api/games/<id>/tags).
+  - One save: PATCH /api/games/<id>. The server checks the host and every field and tells the players and waiting requests; the app shows how many were told. Refusals in plain words (started or called off, too few players, venue, tag limits).
+  - The first note is not edited (the host posts an update), as on the website. A started, over or called-off game shows only Delete.
+  - Leaving with unsaved changes asks first.
+- Delete game at the bottom: GET /api/games/<id>/removal first (who would be told, or that it can't go because other players were in it), a confirm box, then DELETE /api/games/<id>. Back to Games after.
+- The game page now reads confirmed_tagged (the count of tagged players still to answer) to work out who is in.
+
+Checked on web with stand-ins signed in as the host: edit, bad name refused, untag, tag, price, length, level, move, a refused save (closed), a good save (exact PATCH body checked), delete (removal check, confirm, DELETE). No writes to real data, no page errors. iOS and Android bundles build. Not checked on phones or against the real server: the real server may refuse a change the stand-ins took.

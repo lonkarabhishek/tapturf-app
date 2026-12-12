@@ -41,6 +41,7 @@ export default function RootLayout() {
         <Stack.Screen name="auction/[code]/manage" options={{ title: 'Run auction' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
         <Stack.Screen name="game/new" options={{ title: 'Host a game' }} />
+        <Stack.Screen name="game/edit/[id]" options={{ title: 'Edit game' }} />
         <Stack.Screen name="u/[username]" options={{ title: 'Profile' }} />
         <Stack.Screen name="calendar" options={{ title: 'Calendar' }} />
         <Stack.Screen name="passport" options={{ title: 'Your games' }} />

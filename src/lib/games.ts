@@ -67,7 +67,7 @@ export async function fetchOpenGames(): Promise<{ data: GameRow[]; error: string
  * number only to signed-in players in the game, and the app has no sign-in yet.
  */
 const DETAIL_COLUMNS =
-  'id, creator_id, title, description, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, turf_booked, venue_name, venue_address, venue_area, venue_city, venue_maps_url, confirmed_names, confirmed_extra, updates, created_at';
+  'id, creator_id, title, description, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, turf_booked, venue_name, venue_address, venue_area, venue_city, venue_maps_url, confirmed_names, confirmed_extra, confirmed_tagged, updates, created_at';
 
 export type GameDetail = GameRow & {
   description: string | null;
@@ -76,6 +76,8 @@ export type GameDetail = GameRow & {
   venue_maps_url: string | null;
   confirmed_names: string[] | null;
   confirmed_extra: number | null;
+  /** Tagged players still to answer (counted, never named here). */
+  confirmed_tagged?: number | null;
   updates: unknown;
   creator_id: string;
   turfFull?: GameTurf | null;

@@ -18,7 +18,7 @@ import { askToJoin, readJoin, type JoinState } from '@/lib/join';
 import { callOff, postUpdate, UPDATE_CHARS } from '@/lib/host';
 import { withdrawRequest } from '@/lib/me';
 
-function confirm(title: string, body: string, yes: string): Promise<boolean> {
+export function confirm(title: string, body: string, yes: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`${title}\n\n${body}`) ?? false);
   return new Promise((done) =>
     Alert.alert(title, body, [
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
 });
 
-/** The host's own tools: requests, post an update to the players, call the game off. */
+/** The host's own tools: edit (and delete) the game, requests, post an update to the players, call the game off. */
 function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void }) {
   const theme = useTheme();
   const [text, setText] = useState('');
@@ -221,6 +221,9 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
       <ThemedText type="small" themeColor="textSecondary">
         Players who ask to join show up in Me, under Requests.
       </ThemedText>
+      <View style={styles.row}>
+        <Button label="Edit game" variant="secondary" onPress={() => router.push({ pathname: '/game/edit/[id]', params: { id: gameId } })} />
+      </View>
       <View style={styles.row}>
         <Button label="Open requests" variant="secondary" onPress={() => router.push({ pathname: '/inbox', params: { tab: 'requests' } })} />
       </View>
