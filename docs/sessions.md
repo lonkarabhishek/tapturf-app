@@ -642,3 +642,8 @@ Checked on web with stand-ins: the route answering 404 (header plus link) and an
 - Auction logos (GET /api/auction/<code>/logo?v=, as the website shows them) on live cards beside the name, and in place of the icon on coming up, finished and demo cards.
 
 Checked on web with the real public auction list (a read-only GET) served by a stand-in: of 49 auctions, 20 stay real and 29 go to Demos and tests. Paused auctions show in Live, headings show, the demo dropdown opens, the Auctions tab hides matches, logos are asked for. No writes, no page errors. iOS and Android bundles build. Known catch: a real auction just set up with under 6 players registered (e.g. "SPL SEASON6", 0 players) is filed under Demos and tests until more players register.
+
+### 12 Dec · profile route written (website branch, not live)
+- You approved the profile route. It is written on the website repo's branch claude/profile-api-1797081408 (commit 275c950): app/api/profile/[username]/route.ts, lib/profile/profileApi.ts and its tests, plus a CLAUDE.md entry. It uses the page's own four reads, so it shows nothing the public page doesn't. No migration, nothing stored.
+- `claude/**` branches make no Vercel deployment (vercel.json), so nothing is live. It goes live only when merged into main.
+- Checked: the website's profile tests (55 pass, 6 new), eslint on the new files. Not run: the route against the real database (needs the server's keys), and next build.

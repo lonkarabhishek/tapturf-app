@@ -1,6 +1,6 @@
 # Proposal: a read-only profile endpoint for the app (needs your approval)
 
-Status: proposed, not built. Nothing on the website, its database or Vercel has been changed.
+Status: approved 12 Dec 2026 and written on the website branch claude/profile-api-1797081408 (commit 275c950). Not merged or deployed. No database or Vercel change.
 
 ## Why
 The app now draws a player's profile itself instead of showing the website page inside it. With the public key it can read only what `profile_get` gives: name, photo, @username, join month and the verified tick. Everything else on tapturf.in/u/<username> (games, Turfers, medals, streak, turfs reviewed, cricket stats) is worked out on the website's server with reads the app must never be able to make itself. So today the app's profile shows the header, and a link to tapturf.in for the rest.
