@@ -1,16 +1,18 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert as RNAlert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { Empty, Line, LIVE_RED, Section, TabBar, ask, cap, dayWords } from '@/components/me-parts';
+import { inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,20 +20,10 @@ import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { signOut, useSession } from '@/lib/auth';
 import {
   ago,
-  answerRequest,
-  fetchAlerts,
   fetchHome,
-  fetchIncoming,
-  fetchMyGames,
-  fetchGameNames,
-  fetchMyRequests,
   fetchPlayed,
   fetchProfile,
   gameOver,
-  markAllRead,
-  withdrawRequest,
-  type Alert,
-  type GameRequest,
   type Home,
   type MyGame,
   type Played,
@@ -49,51 +41,27 @@ import { BUILD } from '@/build';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
- * (photo, name, username, streak, played numbers, best medals), then the
- * same tabs: Games, Requests, Matches, Alerts. Profile editing, the
+ * (photo, name, username, streak, played numbers, best medals), then
+ * Games and Matches. Requests and alerts are behind the bell (/inbox). Profile editing, the
  * passport and turf bookings stay on tapturf.in for now.
  */
 
-type Tab = 'games' | 'requests' | 'matches' | 'alerts';
+type Tab = 'games' | 'matches';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'games', label: 'Games' },
-  { key: 'requests', label: 'Requests' },
   { key: 'matches', label: 'Matches' },
-  { key: 'alerts', label: 'Alerts' },
 ];
 
-type Data = {
-  /** When this was read: "2h ago" counts from it (render stays pure). */
-  readAt: number;
+type Data = InboxData & {
   profile: Profile;
   played: Played | null;
   home: Home | null;
   homeError: string | null;
-  games: MyGame[];
-  gamesError: string | null;
-  mine: GameRequest[];
-  /** The games requests were sent to, by id. */
-  asked: Map<string, Pick<MyGame, 'id' | 'title' | 'sport' | 'date' | 'status'>>;
-  incoming: GameRequest[];
-  requestsError: string | null;
-  alerts: Alert[];
-  unread: number;
-  alertsError: string | null;
 };
 
 type State = { kind: 'loading' } | { kind: 'login' } | { kind: 'error'; error: string } | { kind: 'ok'; data: Data };
 
 const MEDAL_NAME = new Map(MEDALS.map((m) => [m.id, m]));
-
-function ask(title: string, body: string, yes: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`${title}\n\n${body}`) ?? false);
-  return new Promise((done) =>
-    RNAlert.alert(title, body, [
-      { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
-      { text: yes, onPress: () => done(true) },
-    ]),
-  );
-}
 
 function clock(t: string | null): string {
   if (!t) return '';
@@ -104,45 +72,19 @@ function clock(t: string | null): string {
   return m ? `${hh}:${String(m).padStart(2, '0')} ${ampm}` : `${hh} ${ampm}`;
 }
 
-function dayWords(day: string): string {
-  const d = new Date(`${day}T12:00:00+05:30`);
-  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
-}
-
-const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
-
 async function loadAll(): Promise<State> {
   const profile = await fetchProfile();
   if (!profile.ok) return profile.login ? { kind: 'login' } : { kind: 'error', error: profile.error };
-  const [played, home, games, mine, incoming, alerts] = await Promise.all([fetchPlayed(), fetchHome(), fetchMyGames(profile.data.id), fetchMyRequests(), fetchIncoming(), fetchAlerts()]);
-  const asked = await fetchGameNames(mine.ok ? [...new Set(mine.data.map((r) => r.game_id))] : []);
-  return {
-    kind: 'ok',
-    data: {
-      readAt: Date.now(),
-      profile: profile.data,
-      played: played.ok ? played.data : null,
-      home: home.ok ? home.data : null,
-      homeError: home.ok ? null : home.error,
-      games: games.data,
-      gamesError: games.error,
-      mine: mine.ok ? mine.data : [],
-      asked,
-      incoming: incoming.ok ? incoming.data : [],
-      requestsError: !mine.ok ? mine.error : !incoming.ok ? incoming.error : null,
-      alerts: alerts.ok ? alerts.data.alerts : [],
-      unread: alerts.ok ? alerts.data.unread : 0,
-      alertsError: alerts.ok ? null : alerts.error,
-    },
-  };
+  const [played, home, inbox] = await Promise.all([fetchPlayed(), fetchHome(), loadInbox(profile.data.id)]);
+  return { kind: 'ok', data: { ...inbox, profile: profile.data, played: played.ok ? played.data : null, home: home.ok ? home.data : null, homeError: home.ok ? null : home.error } };
 }
 
 export default function MeScreen() {
   const session = useSession();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  // "Open requests" on a game page opens Me on Requests (?tab=requests): no hunting for the tab.
+  // ?tab=matches opens Me on that tab. Requests and alerts live in the Inbox behind the bell (/inbox).
   const params = useLocalSearchParams<{ tab?: string }>();
-  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'requests' || v === 'matches' || v === 'alerts' ? v : null);
+  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'matches' ? v : null);
   const [tab, setTab] = useState<Tab>(asTab(params.tab) ?? 'games');
   const [askedTab, setAskedTab] = useState(params.tab);
   if (params.tab !== askedTab) {
@@ -165,6 +107,18 @@ export default function MeScreen() {
     }, 0);
     return () => clearTimeout(t);
   }, [session, read]);
+
+  // Back from the Inbox (a request answered, alerts read): read again quietly so the bell's number is right.
+  const [seen, setSeen] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!seen) {
+        const t = setTimeout(() => setSeen(true), 0);
+        return () => clearTimeout(t);
+      }
+      if (session) void read();
+    }, [seen, session, read]),
+  );
 
   const refresh = async () => {
     setRefreshing(true);
@@ -201,17 +155,15 @@ export default function MeScreen() {
   const d = state.data;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen title="Me" titleRight={<Bell count={inboxCounts(d).requests + inboxCounts(d).alerts} />} refreshing={refreshing} onRefresh={() => void refresh()}>
       <ProfileCard profile={d.profile} played={d.played} />
       <Medals ids={d.played?.medals ?? []} username={d.profile.username ?? null} />
       <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
       <SavedTurfs />
       <OwnerAccess />
-      <Tabs tab={tab} setTab={setTab} counts={counts(d)} />
+      <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
-      {tab === 'requests' ? <RequestsTab d={d} reload={read} /> : null}
       {tab === 'matches' ? <MatchesTab d={d} /> : null}
-      {tab === 'alerts' ? <AlertsTab d={d} reload={read} /> : null}
       <AppSettings />
       <AccountLinks />
       <View style={styles.footer}>
@@ -365,7 +317,27 @@ function SavedTurfs() {
 function counts(d: Data): Record<Tab, number> {
   const upcoming = d.games.filter((g) => !gameOver(g)).length;
   const live = (d.home?.live ?? []).filter((l) => l.status === 'live').length + (d.home?.tagged ?? []).filter((l) => l.status === 'live').length;
-  return { games: upcoming, requests: d.incoming.filter((r) => r.status === 'pending').length + d.mine.filter((r) => r.status === 'pending').length, matches: live, alerts: d.unread };
+  return { games: upcoming, matches: live };
+}
+
+/** The bell at the top right of Me: requests and alerts, one red number for both. */
+function Bell({ count }: { count: number }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push('/inbox')}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `Requests and alerts, ${count} new` : 'Requests and alerts'}
+      hitSlop={6}
+      style={({ pressed }) => [styles.bell, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      <ThemedText style={styles.bellIcon}>🔔</ThemedText>
+      {count > 0 ? (
+        <View style={[styles.bellCount, { backgroundColor: LIVE_RED, borderColor: theme.background }]}>
+          <ThemedText style={styles.countText}>{count > 99 ? '99+' : String(count)}</ThemedText>
+        </View>
+      ) : null}
+    </Pressable>
+  );
 }
 
 const PERKS = ['Games you host and play in', 'Requests to answer, and alerts', 'Your live matches, tournaments and auctions', 'Your own calendar'];
@@ -421,7 +393,6 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
 
 const SPORT_ICON: Record<string, string> = { cricket: '🏏', 'box cricket': '🏏', box_cricket: '🏏', football: '⚽', badminton: '🏸', pickleball: '🏓', tennis: '🎾', basketball: '🏀', volleyball: '🏐' };
 const sportIcon = (s: string | null) => SPORT_ICON[(s ?? '').toLowerCase()] ?? '🎯';
-const LIVE_RED = '#E5484D';
 
 function ProfileCard({ profile, played }: { profile: Profile; played: Played | null }) {
   const name = profile.name || 'You';
@@ -547,97 +518,6 @@ function Medals({ ids, username }: { ids: string[]; username: string | null }) {
   );
 }
 
-function Tabs({ tab, setTab, counts: n }: { tab: Tab; setTab: (t: Tab) => void; counts: Record<Tab, number> }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.tabs, { borderColor: theme.border }]} accessibilityRole="tablist">
-      {TABS.map((t) => {
-        const on = t.key === tab;
-        const count = n[t.key];
-        return (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityLabel={count ? `${t.label}, ${count}` : t.label} accessibilityState={{ selected: on }} style={styles.tab}>
-            <View style={styles.tabLabelRow}>
-              <ThemedText numberOfLines={1} style={[styles.tabLabel, { color: on ? theme.text : theme.textSecondary, fontWeight: on ? 700 : 500 }]}>
-                {t.label}
-              </ThemedText>
-              {count > 0 ? (
-                <View style={[styles.count, { backgroundColor: on ? theme.primary : theme.accent }]}>
-                  <ThemedText style={styles.countText}>{count > 99 ? '99+' : String(count)}</ThemedText>
-                </View>
-              ) : null}
-            </View>
-            <View style={[styles.tabBar, { backgroundColor: on ? theme.primary : 'transparent' }]} />
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: string }) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
-        {right ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {right}
-          </ThemedText>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function Empty({ text, icon = '✨', action }: { text: string; icon?: string; action?: { label: string; onPress: () => void } }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.empty, { borderColor: theme.border }]}>
-      <ThemedText style={styles.emptyIcon}>{icon}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        {text}
-      </ThemedText>
-      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
-    </View>
-  );
-}
-
-function Line({ title, body, tag, href, tagColor, icon }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: string }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={href ? () => router.push(href) : undefined}
-      disabled={!href}
-      accessibilityRole={href ? 'button' : undefined}
-      accessibilityLabel={title}
-      style={({ pressed }) => [styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      {icon ? (
-        <View style={[styles.lineIcon, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText style={styles.lineIconText}>{icon}</ThemedText>
-        </View>
-      ) : null}
-      <View style={styles.flex}>
-        <ThemedText type="smallBold" numberOfLines={1}>
-          {title}
-        </ThemedText>
-        {body ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-            {body}
-          </ThemedText>
-        ) : null}
-      </View>
-      {tag ? (
-        <View style={[styles.tag, { backgroundColor: tagColor ?? theme.backgroundSelected }]}>
-          <ThemedText style={[styles.tagText, { color: tagColor ? '#fff' : theme.text }]}>{tag}</ThemedText>
-        </View>
-      ) : href ? (
-        <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>›</ThemedText>
-      ) : null}
-    </Pressable>
-  );
-}
-
 const month = (day: string) => new Date(`${day}T12:00:00+05:30`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).toUpperCase();
 const weekdayShort = (day: string) => new Date(`${day}T12:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' }).toUpperCase();
 
@@ -747,108 +627,6 @@ function GamesTab({ d }: { d: Data }) {
   );
 }
 
-function RequestsTab({ d, reload }: { d: Data; reload: () => Promise<void> }) {
-  const theme = useTheme();
-  const [busy, setBusy] = useState<string | null>(null);
-  const games = useMemo(() => new Map(d.games.map((g) => [g.id, g])), [d.games]);
-  const waiting = d.incoming.filter((r) => r.status === 'pending' && games.get(r.game_id) && !gameOver(games.get(r.game_id)!));
-  const mine = d.mine.filter((r) => r.status !== 'withdrawn');
-
-  const act = async (id: string, f: () => Promise<string | null>) => {
-    setBusy(id);
-    const err = await f();
-    setBusy(null);
-    if (err) {
-      haptic.error();
-      RNAlert.alert('That did not go through', err);
-    } else haptic.success();
-    await reload();
-  };
-
-  const gameName = (id: string) => {
-    const g = games.get(id) ?? d.asked.get(id);
-    return g ? `${ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}, ${dayWords(g.date)}` : 'A game';
-  };
-
-  return (
-    <>
-      {d.requestsError ? <Notice title="Requests could not be read" body={d.requestsError} /> : null}
-      <Section title="Waiting for your answer">
-        {waiting.length ? (
-          waiting.map((r) => (
-            <View key={r.id} style={[styles.reqCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-              <View style={styles.lineRow}>
-                <LinearGradient colors={['#14C2B2', '#00877C']} style={styles.reqAvatar}>
-                  <ThemedText style={styles.reqInitial}>{r.requester_name[0]?.toUpperCase()}</ThemedText>
-                </LinearGradient>
-                <View style={styles.flex}>
-                  <ThemedText type="smallBold" numberOfLines={1}>{`${r.requester_name} wants to join`}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                    {gameName(r.game_id)}
-                  </ThemedText>
-                </View>
-              </View>
-              {r.note ? (
-                <View style={[styles.bubble, { backgroundColor: theme.backgroundSelected }]}>
-                  <ThemedText type="small">{r.note}</ThemedText>
-                </View>
-              ) : null}
-              <View style={styles.buttons}>
-                <View style={styles.flex}>
-                  <Button label="Accept" loading={busy === `${r.id}:yes`} disabled={busy === `${r.id}:no`} onPress={() => void act(`${r.id}:yes`, () => answerRequest(r.id, true))} />
-                </View>
-                <View style={styles.flex}>
-                  <Button
-                    label="Decline"
-                    variant="secondary"
-                    loading={busy === `${r.id}:no`}
-                    disabled={busy === `${r.id}:yes`}
-                    onPress={async () => {
-                      if (await ask(`Say no to ${r.requester_name}?`, 'They will be told their request was declined.', 'Decline')) void act(`${r.id}:no`, () => answerRequest(r.id, false));
-                    }}
-                  />
-                </View>
-              </View>
-            </View>
-          ))
-        ) : (
-          <Empty icon="🙌" text="Nobody is waiting on you." />
-        )}
-      </Section>
-      <Section title="Requests you sent">
-        {mine.length ? (
-          mine.map((r) => (
-            <View key={r.id} style={styles.gap}>
-              <Line
-                icon={r.status === 'accepted' ? '✅' : r.status === 'declined' ? '✖️' : '⏳'}
-                title={gameName(r.game_id)}
-                body={`Sent ${ago(Date.parse(r.created_at), d.readAt)}`}
-                tag={r.status === 'pending' ? 'Waiting' : cap(r.status)}
-                tagColor={r.status === 'accepted' ? theme.primary : undefined}
-                href={`/game/${r.game_id}`}
-              />
-              {r.status === 'pending' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.more}
-                  onPress={async () => {
-                    if (await ask('Take back this request?', 'The host will no longer see it.', 'Take back')) await act(r.id, () => withdrawRequest(r.id));
-                  }}>
-                  <ThemedText type="smallBold" style={{ color: LIVE_RED }}>
-                    {busy === r.id ? 'Taking back…' : 'Take back'}
-                  </ThemedText>
-                </Pressable>
-              ) : null}
-            </View>
-          ))
-        ) : (
-          <Empty icon="🙋" text="You have not asked to join any games." />
-        )}
-      </Section>
-    </>
-  );
-}
-
 function MatchesTab({ d }: { d: Data }) {
   const theme = useTheme();
   const h = d.home;
@@ -942,57 +720,6 @@ function MatchesTab({ d }: { d: Data }) {
   );
 }
 
-function AlertsTab({ d, reload }: { d: Data; reload: () => Promise<void> }) {
-  const theme = useTheme();
-  const [busy, setBusy] = useState(false);
-  if (d.alertsError) return <Notice title="Alerts could not be read" body={d.alertsError} />;
-  return (
-    <>
-      {d.unread > 0 ? (
-        <Button
-          label="Mark all read"
-          variant="secondary"
-          loading={busy}
-          onPress={async () => {
-            setBusy(true);
-            const err = await markAllRead();
-            setBusy(false);
-            if (err) RNAlert.alert('That did not go through', err);
-            await reload();
-          }}
-        />
-      ) : null}
-      {d.alerts.length ? (
-        <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-          {d.alerts.map((a, i) => (
-            <View key={a.id} style={[styles.alertRow, i < d.alerts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
-              <View style={[styles.lineIcon, { backgroundColor: a.is_read ? theme.backgroundSelected : theme.primary }]}>
-                <ThemedText style={styles.lineIconText}>🔔</ThemedText>
-              </View>
-              <View style={styles.flex}>
-                <View style={styles.lineRow}>
-                  <ThemedText type="smallBold" style={styles.flex} numberOfLines={2}>
-                    {a.title || 'TapTurf'}
-                  </ThemedText>
-                  <ThemedText style={[styles.when, { color: theme.textSecondary }]}>{ago(Date.parse(a.created_at), d.readAt)}</ThemedText>
-                </View>
-                {a.message ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {a.message}
-                  </ThemedText>
-                ) : null}
-              </View>
-              {!a.is_read ? <View style={[styles.dot, { backgroundColor: theme.accent }]} /> : null}
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Empty icon="🔔" text="No alerts yet." />
-      )}
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
@@ -1029,6 +756,9 @@ const styles = StyleSheet.create({
   coinGlyph: { fontSize: 26, lineHeight: 32 },
   medalName: { fontSize: 11, lineHeight: 14, fontWeight: 600, textAlign: 'center' },
 
+  bell: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  bellIcon: { fontSize: 20, lineHeight: 26 },
+  bellCount: { position: 'absolute', top: -4, right: -6, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 2, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, marginTop: Spacing.one },
   tab: { flex: 1, alignItems: 'center', paddingTop: Spacing.two },
   tabLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: Spacing.two },

@@ -219,7 +219,7 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
         Players who ask to join show up in Me, under Requests.
       </ThemedText>
       <View style={styles.row}>
-        <Button label="Open requests" variant="secondary" onPress={() => router.push({ pathname: '/me', params: { tab: 'requests' } })} />
+        <Button label="Open requests" variant="secondary" onPress={() => router.push({ pathname: '/inbox', params: { tab: 'requests' } })} />
       </View>
       <TextField
         label="Post an update"

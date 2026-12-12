@@ -1,0 +1,146 @@
+import { router, type Href } from 'expo-router';
+import { Alert as RNAlert, Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+/** Pieces shared by the Me tab and the Inbox page (requests and alerts). */
+
+export const LIVE_RED = '#E5484D';
+
+export function ask(title: string, body: string, yes: string): Promise<boolean> {
+  if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`${title}\n\n${body}`) ?? false);
+  return new Promise((done) =>
+    RNAlert.alert(title, body, [
+      { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+      { text: yes, onPress: () => done(true) },
+    ]),
+  );
+}
+
+export function dayWords(day: string): string {
+  const d = new Date(`${day}T12:00:00+05:30`);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+}
+
+export const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
+
+export function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: string }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+        {right ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {right}
+          </ThemedText>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export function Empty({ text, icon = '✨', action }: { text: string; icon?: string; action?: { label: string; onPress: () => void } }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.empty, { borderColor: theme.border }]}>
+      <ThemedText style={styles.emptyIcon}>{icon}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+        {text}
+      </ThemedText>
+      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
+    </View>
+  );
+}
+
+export function Line({ title, body, tag, href, tagColor, icon }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: string }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={href ? () => router.push(href) : undefined}
+      disabled={!href}
+      accessibilityRole={href ? 'button' : undefined}
+      accessibilityLabel={title}
+      style={({ pressed }) => [styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      {icon ? (
+        <View style={[styles.lineIcon, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText style={styles.lineIconText}>{icon}</ThemedText>
+        </View>
+      ) : null}
+      <View style={styles.flex}>
+        <ThemedText type="smallBold" numberOfLines={1}>
+          {title}
+        </ThemedText>
+        {body ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+            {body}
+          </ThemedText>
+        ) : null}
+      </View>
+      {tag ? (
+        <View style={[styles.tag, { backgroundColor: tagColor ?? theme.backgroundSelected }]}>
+          <ThemedText style={[styles.tagText, { color: tagColor ? '#fff' : theme.text }]}>{tag}</ThemedText>
+        </View>
+      ) : href ? (
+        <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>›</ThemedText>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** An underlined tab row with red counts, as on Me. */
+export function TabBar<T extends string>({ tabs, tab, setTab, counts }: { tabs: { key: T; label: string }[]; tab: T; setTab: (t: T) => void; counts: Partial<Record<T, number>> }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.tabs, { borderColor: theme.border }]} accessibilityRole="tablist">
+      {tabs.map((t) => {
+        const on = t.key === tab;
+        const count = counts[t.key] ?? 0;
+        return (
+          <Pressable key={t.key} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityLabel={count ? `${t.label}, ${count}` : t.label} accessibilityState={{ selected: on }} style={styles.tab}>
+            <View style={styles.tabLabelRow}>
+              <ThemedText numberOfLines={1} style={[styles.tabLabel, { color: on ? theme.text : theme.textSecondary, fontWeight: on ? 700 : 500 }]}>
+                {t.label}
+              </ThemedText>
+              {count > 0 ? (
+                <View style={[styles.count, { backgroundColor: on ? theme.primary : theme.accent }]}>
+                  <ThemedText style={styles.countText}>{count > 99 ? '99+' : String(count)}</ThemedText>
+                </View>
+              ) : null}
+            </View>
+            <View style={[styles.tabBar, { backgroundColor: on ? theme.primary : 'transparent' }]} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export const partStyles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { textAlign: 'center' },
+  pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
+  section: { gap: Spacing.two },
+  sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.one },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
+  tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, marginTop: Spacing.one },
+  tab: { flex: 1, alignItems: 'center', paddingTop: Spacing.two, minHeight: 44 },
+  tabLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: Spacing.two },
+  tabLabel: { fontSize: 14, lineHeight: 20 },
+  count: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  countText: { color: '#fff', fontSize: 11, lineHeight: 14, fontWeight: 800 },
+  tabBar: { height: 3, borderRadius: 2, alignSelf: 'stretch', marginHorizontal: Spacing.three },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 20, paddingVertical: Spacing.four, paddingHorizontal: Spacing.three, alignItems: 'center', gap: Spacing.one },
+  emptyIcon: { fontSize: 30, lineHeight: 38 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three },
+  lineIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  lineIconText: { fontSize: 20, lineHeight: 26 },
+  chev: { fontSize: 24, lineHeight: 26 },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  tagText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
+});
+const styles = partStyles;
