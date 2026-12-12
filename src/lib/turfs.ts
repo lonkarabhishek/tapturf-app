@@ -35,6 +35,11 @@ export type TurfCard = {
   price_unit?: string | null;
   slot_minutes?: number | null;
   distanceKm?: number;
+  /** The turf's own team runs its page on TapTurf (turfs.claimed, public). */
+  claimed?: boolean | null;
+  /** From the map's list (lib/turfList.ts): the lowest listed price an hour, else a price players reported. */
+  hourly?: number | null;
+  reported?: number | null;
 };
 
 export type NearAnswer = { turfs: TurfCard[]; within5: number; within10: number };

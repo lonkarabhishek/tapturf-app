@@ -318,6 +318,19 @@ export default function TurfScreen() {
               ) : null}
             </View>
 
+            {extras?.claimed ? (
+              <LinearGradient colors={['#063F3A', '#00897B', '#00C9B7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ownerBanner}>
+                <View style={styles.ownerSeal}>
+                  <Text style={styles.ownerSealText}>✓</Text>
+                </View>
+                <View style={styles.ownerBody}>
+                  <Text style={styles.ownerTitle}>Owner-managed turf</Text>
+                  <Text style={styles.ownerLine}>This turf’s own team runs this page on TapTurf. They can update its prices, hours and photos, and mark the hours that are free.</Text>
+                  {free ? <Text style={styles.ownerFree}>🟢 The owner has marked free hours today. See Free today below.</Text> : null}
+                </View>
+              </LinearGradient>
+            ) : null}
+
             {sports.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow}>
                 {sports.map((x) => (
@@ -704,6 +717,23 @@ function ReviewCard({ r }: { r: Review }) {
 }
 
 const styles = StyleSheet.create({
+  ownerBanner: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+    borderRadius: Radius.card + 4,
+    padding: Spacing.three,
+    shadowColor: '#00A699',
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  ownerSeal: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
+  ownerSealText: { color: '#fff', fontSize: 20, fontWeight: 900 },
+  ownerBody: { flex: 1, gap: 4 },
+  ownerTitle: { color: '#fff', fontSize: 17, fontWeight: 800, letterSpacing: -0.2 },
+  ownerLine: { color: 'rgba(255,255,255,0.9)', fontSize: 13.5, lineHeight: 19 },
+  ownerFree: { color: '#E8FFF9', fontSize: 13, fontWeight: 700, marginTop: 2 },
   flex: { flex: 1, minWidth: 0 },
   scroll: { paddingBottom: Spacing.six },
   hero: { height: HERO_H, overflow: 'hidden' },

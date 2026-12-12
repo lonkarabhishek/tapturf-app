@@ -18,10 +18,16 @@ type Props = {
   onRefresh?: () => void;
   /** The auction room's look: navy with a gold glow, always dark. */
   arena?: boolean;
+  /** Beside the title, at its right (small round buttons). */
+  titleRight?: ReactNode;
+  /** Called when the page is scrolled to within about a screen of its end (to load more). */
+  onNearEnd?: () => void;
 };
 
+type ScrollInfo = { nativeEvent: { contentOffset: { y: number }; layoutMeasurement: { height: number }; contentSize: { height: number } } };
+
 /** A tab's page: safe area, a big title, and scrolling content. */
-export function Screen({ title, subtitle, children, refreshing, onRefresh, arena }: Props) {
+export function Screen({ title, subtitle, children, refreshing, onRefresh, arena, titleRight, onNearEnd }: Props) {
   const theme = useTheme();
   // A page pushed on the stack has a header above it. On iOS that header is see-through and the page runs under it,
   // so the scroll view takes the header's height as its inset (automatic); the header already clears the status bar.
@@ -36,7 +42,13 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
   const [scrollY] = useState(() => new Animated.Value(0));
   // How far past the top the page is pulled (at rest a pushed page sits at minus the header's height).
   const pull = Animated.multiply(Animated.add(scrollY, header), -1);
-  const onScroll = ownBall ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined;
+  const nearEnd = onNearEnd
+    ? (e: ScrollInfo) => {
+        const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+        if (contentOffset.y + layoutMeasurement.height >= contentSize.height - Math.max(600, layoutMeasurement.height)) onNearEnd();
+      }
+    : undefined;
+  const onScroll = ownBall ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: nearEnd }) : nearEnd;
   return (
     <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: arena ? '#05070f' : theme.background }]}>
       {arena ? <ArenaBackdrop /> : null}
@@ -81,7 +93,14 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
           ) : undefined
         }>
         <View style={styles.inner}>
-          {title ? <ThemedText style={styles.title}>{title}</ThemedText> : null}
+          {title && titleRight ? (
+            <View style={styles.titleRow}>
+              <ThemedText style={[styles.title, styles.flex]}>{title}</ThemedText>
+              {titleRight}
+            </View>
+          ) : title ? (
+            <ThemedText style={styles.title}>{title}</ThemedText>
+          ) : null}
           {subtitle ? (
             <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
               {subtitle}
@@ -101,4 +120,6 @@ const styles = StyleSheet.create({
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.three },
   title: { fontSize: 32, lineHeight: 40, fontWeight: 700 },
   subtitle: { marginTop: -Spacing.two },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  flex: { flex: 1 },
 });
