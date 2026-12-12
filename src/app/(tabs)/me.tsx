@@ -151,7 +151,6 @@ export default function MeScreen() {
       <OwnerAccess />
       <SavedTurfs />
       <Section title="More">
-        <Line icon="calendar" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
         <Line icon="settings" title="Settings and profile" body="Your public profile, haptics, privacy, sign out" href="/settings" />
       </Section>
     </Screen>
@@ -340,29 +339,38 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
         ) : null}
       </View>
       {profile.username ? <ThemedText style={styles.handle}>{`@${profile.username}`}</ThemedText> : null}
-      {streak >= 2 || best ? (
-        <View style={styles.chips}>
-          {streak >= 2 ? (
-            <View style={styles.streak}>
-              <ThemedText style={styles.streakText}>{`${streak}-week streak`}</ThemedText>
-            </View>
-          ) : null}
-          {best ? (
-            <Pressable
-              onPress={() => {
-                haptic.select();
-                setMedalsOpen(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${best.name}, ${earned.length} ${earned.length === 1 ? 'medal' : 'medals'}. Open all medals`}
-              hitSlop={6}
-              style={({ pressed }) => [styles.streak, styles.medalChip, pressed && styles.pressed]}>
-              <MedalCoin id={best.id} size={22} />
-              <ThemedText style={styles.streakText}>{`${best.name} · ${earned.length} ›`}</ThemedText>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+      <View style={styles.chips}>
+        {streak >= 2 ? (
+          <View style={styles.streak}>
+            <ThemedText style={styles.streakText}>{`${streak}-week streak`}</ThemedText>
+          </View>
+        ) : null}
+        {best ? (
+          <Pressable
+            onPress={() => {
+              haptic.select();
+              setMedalsOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${best.name}, ${earned.length} ${earned.length === 1 ? 'medal' : 'medals'}. Open all medals`}
+            hitSlop={6}
+            style={({ pressed }) => [styles.streak, styles.medalChip, pressed && styles.pressed]}>
+            <MedalCoin id={best.id} size={22} />
+            <ThemedText style={styles.streakText}>{`${best.name} · ${earned.length}`}</ThemedText>
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            router.push('/calendar');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Your calendar: games, requests, matches and auctions coming up"
+          hitSlop={6}
+          style={({ pressed }) => [styles.streak, styles.calChip, pressed && styles.pressed]}>
+          <Icon name="calendar" size={17} color="#fff" />
+        </Pressable>
+      </View>
       {played ? (
         <View style={styles.stats}>
           <Stat n={played.games} label={played.games === 1 ? 'Game' : 'Games'} />
@@ -634,7 +642,7 @@ const styles = StyleSheet.create({
   tick: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   tickText: { color: '#2A3B30', fontSize: 13, lineHeight: 16, fontWeight: 900 },
   handle: { color: 'rgba(255,255,255,0.85)', fontSize: 15, lineHeight: 20, marginTop: 2 },
-  streak: { marginTop: Spacing.two, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
+  streak: { marginTop: Spacing.two, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: Radius.pill, paddingHorizontal: 11, paddingVertical: 6 },
   streakText: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: 700 },
   stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: Spacing.three, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 18, paddingVertical: Spacing.two + 4 },
   stat: { flex: 1, alignItems: 'center' },
@@ -645,7 +653,8 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.one },
   sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6 },
+  calChip: { width: 34, height: 30, paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', justifyContent: 'center' },
   medalChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6 },
   medalGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.three },
   seeAll: { alignItems: 'center', paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
