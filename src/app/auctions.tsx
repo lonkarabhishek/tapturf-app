@@ -3,9 +3,10 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AU, LivePill, STAGE } from '@/components/auction-arena';
+import { AU, STAGE } from '@/components/auction-arena';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
+import { LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
 import { Line, Section } from '@/components/me-parts';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -14,12 +15,11 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/auth';
-import { myAuctions, readAuction } from '@/lib/auctionApi';
+import { myAuctions } from '@/lib/auctionApi';
 import { haptic } from '@/lib/haptics';
-import { money } from '@/shared/auction/rules';
 import { myDesks, readAuctionLink, saveOwner } from '@/lib/auctionStore';
-import { cardFacts, cardWhen, readAuctionBrowse, type BrowseAuction } from '@/shared/auction/browse';
-import type { MineItem, Unit } from '@/shared/auction/types';
+import { readAuctionBrowse, type BrowseAuction } from '@/shared/auction/browse';
+import type { MineItem } from '@/shared/auction/types';
 
 /**
  * Auctions (website /auctions), laid out like the Live page: a pine hero to
@@ -30,94 +30,6 @@ import type { MineItem, Unit } from '@/shared/auction/types';
  */
 
 const clock = () => Date.now();
-
-/** What a live auction's stage shows now, read from its public view. */
-type OnBlock = { player: string; amount: number | null; bid: boolean; unit: Unit } | null;
-
-/** The player on the block in each live auction (up to 4, as public GETs). */
-async function readBlocks(codes: string[]): Promise<Record<string, OnBlock>> {
-  const out: Record<string, OnBlock> = {};
-  await Promise.all(
-    codes.slice(0, 4).map(async (code) => {
-      const v = await readAuction(code).catch(() => null);
-      if (!v || v === 'gone' || !v.lot) return;
-      const p = v.players.find((x) => x.id === v.lot!.player);
-      if (!p) return;
-      out[code] = { player: p.name, amount: v.lot.bid ?? p.base, bid: v.lot.bid != null, unit: v.settings.unit };
-    }),
-  );
-  return out;
-}
-
-function LiveCard({ c, block }: { c: BrowseAuction; block: OnBlock | undefined }) {
-  return (
-    <Pressable
-      onPress={() => {
-        haptic.tap();
-        router.push({ pathname: '/auction/[code]', params: { code: c.code } });
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${c.name}, ${c.paused ? 'paused' : 'live'}${block ? `, ${block.player} on the block` : ''}`}
-      style={({ pressed }) => [styles.live, pressed && styles.pressed]}>
-      <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.between}>
-        <LivePill word={c.paused ? 'Paused' : 'Live'} color={c.paused ? AU.warn : AU.urgent} />
-        <Icon name="gavel" size={20} color={AU.lilac} />
-      </View>
-      <Text style={styles.liveName} numberOfLines={2}>
-        {c.name}
-      </Text>
-      {block ? (
-        <View style={styles.block}>
-          <View style={styles.flex}>
-            <Text style={styles.kicker}>ON THE BLOCK</Text>
-            <Text style={styles.blockName} numberOfLines={1}>
-              {block.player}
-            </Text>
-          </View>
-          <View style={styles.right}>
-            <Text style={styles.kicker}>{block.bid ? 'HIGHEST BID' : 'BASE'}</Text>
-            <Text style={[styles.blockAmount, block.bid && { color: AU.lilacLight }]}>{money(block.amount, block.unit)}</Text>
-          </View>
-        </View>
-      ) : null}
-      <Text style={styles.liveFacts}>
-        {cardFacts(c)}
-        {c.host ? ` · by ${c.host.name}` : ''}
-      </Text>
-    </Pressable>
-  );
-}
-
-function SoonCard({ c, now }: { c: BrowseAuction; now: number }) {
-  const theme = useTheme();
-  const when = cardWhen(c, now);
-  return (
-    <Pressable
-      onPress={() => {
-        haptic.tap();
-        router.push({ pathname: '/auction/[code]', params: { code: c.code } });
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={[c.name, when, cardFacts(c)].filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <View style={[styles.rowIcon, { backgroundColor: c.status === 'done' ? theme.backgroundSelected : theme.accent }]}>
-        <Icon name={c.status === 'done' ? 'trophy' : 'calendar'} size={18} color={c.status === 'done' ? theme.text : theme.onAccent} />
-      </View>
-      <View style={styles.flex}>
-        <ThemedText type="smallBold" numberOfLines={1}>
-          {c.name}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-          {[when, cardFacts(c), c.host ? `by ${c.host.name}` : null].filter(Boolean).join(' · ')}
-        </ThemedText>
-      </View>
-      <ThemedText themeColor="textSecondary" style={styles.chev}>
-        ›
-      </ThemedText>
-    </Pressable>
-  );
-}
 
 export default function AuctionsScreen() {
   const theme = useTheme();
@@ -327,14 +239,6 @@ const styles = StyleSheet.create({
   linkBtnText: { color: AU.ink, fontWeight: '800', fontSize: 15 },
   linkError: { color: AU.urgent, fontSize: 13, fontWeight: '700' },
   search: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: 12, fontSize: 16 },
-  live: { borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: AU.bg },
-  liveName: { color: AU.ink, fontSize: 20, lineHeight: 25, fontWeight: '900' },
-  liveFacts: { color: AU.dim, fontSize: 13, lineHeight: 18 },
-  block: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12, backgroundColor: 'rgba(0,0,0,0.22)' },
-  blockName: { color: AU.ink, fontSize: 17, fontWeight: '800', marginTop: 2 },
-  blockAmount: { color: AU.ink, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 12, minHeight: 64 },
-  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chev: { fontSize: 22, lineHeight: 26 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: 18, padding: Spacing.three, minHeight: 56 },
   doneList: { gap: Spacing.two, marginTop: Spacing.two },

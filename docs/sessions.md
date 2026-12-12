@@ -534,3 +534,14 @@ Done:
 - The header now names the sport (set with navigation options; the in-page title did not show on the user's iPhone).
 
 Not checked on real phones. The header fix is my best guess at why the iPhone showed "Scoreboard".
+
+## 2026-12-12: Live page grouped, auctions on Live
+
+Done:
+- Tabs at the top of Live: All, Matches, Tournaments, Auctions, with counts of what is on.
+- All: Live now (live matches and live auctions together), Tournaments (running and upcoming only), Auctions coming up (with All auctions link), then a folded Finished.
+- Finished tournaments (every match played, none live, nothing next) moved out of Tournaments into Finished, with the week's results and finished auctions. Search opens Finished.
+- Auction cards are the Auctions page's own (player on the block and the bid for live ones), now shared in components/auction-cards.tsx.
+- Match cards: sport icon, both teams, the score line, red LIVE pill, tournament or sport above. Tournament cards: trophy, venue, progress bar of matches played, next match, LIVE pill.
+
+Notes: the live list has no per-team score fields, so the score is the one line the server sends. "Finished tournament" is worked out from played/total/live/next; not checked against the website's own rule. Tested on web with stand-ins only (the real API refuses the local test page's origin).

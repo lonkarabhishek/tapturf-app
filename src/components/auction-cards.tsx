@@ -1,0 +1,120 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AU, LivePill, STAGE } from '@/components/auction-arena';
+import { Icon } from '@/components/icons';
+import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
+import { readAuction } from '@/lib/auctionApi';
+import { haptic } from '@/lib/haptics';
+import { money } from '@/shared/auction/rules';
+import { cardFacts, cardWhen, type BrowseAuction } from '@/shared/auction/browse';
+import type { Unit } from '@/shared/auction/types';
+
+/** Auction cards shared by the Auctions page and the Live page. */
+
+/** What a live auction's stage shows now, read from its public view. */
+export type OnBlock = { player: string; amount: number | null; bid: boolean; unit: Unit } | null;
+
+/** The player on the block in each live auction (up to 4, as public GETs). */
+export async function readBlocks(codes: string[]): Promise<Record<string, OnBlock>> {
+  const out: Record<string, OnBlock> = {};
+  await Promise.all(
+    codes.slice(0, 4).map(async (code) => {
+      const v = await readAuction(code).catch(() => null);
+      if (!v || v === 'gone' || !v.lot) return;
+      const p = v.players.find((x) => x.id === v.lot!.player);
+      if (!p) return;
+      out[code] = { player: p.name, amount: v.lot.bid ?? p.base, bid: v.lot.bid != null, unit: v.settings.unit };
+    }),
+  );
+  return out;
+}
+
+export function LiveCard({ c, block }: { c: BrowseAuction; block: OnBlock | undefined }) {
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.tap();
+        router.push({ pathname: '/auction/[code]', params: { code: c.code } });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${c.name}, ${c.paused ? 'paused' : 'live'}${block ? `, ${block.player} on the block` : ''}`}
+      style={({ pressed }) => [styles.live, pressed && styles.pressed]}>
+      <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.between}>
+        <LivePill word={c.paused ? 'Paused' : 'Live'} color={c.paused ? AU.warn : AU.urgent} />
+        <Icon name="gavel" size={20} color={AU.lilac} />
+      </View>
+      <Text style={styles.liveName} numberOfLines={2}>
+        {c.name}
+      </Text>
+      {block ? (
+        <View style={styles.block}>
+          <View style={styles.flex}>
+            <Text style={styles.kicker}>ON THE BLOCK</Text>
+            <Text style={styles.blockName} numberOfLines={1}>
+              {block.player}
+            </Text>
+          </View>
+          <View style={styles.right}>
+            <Text style={styles.kicker}>{block.bid ? 'HIGHEST BID' : 'BASE'}</Text>
+            <Text style={[styles.blockAmount, block.bid && { color: AU.lilacLight }]}>{money(block.amount, block.unit)}</Text>
+          </View>
+        </View>
+      ) : null}
+      <Text style={styles.liveFacts}>
+        {cardFacts(c)}
+        {c.host ? ` · by ${c.host.name}` : ''}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function SoonCard({ c, now }: { c: BrowseAuction; now: number }) {
+  const theme = useTheme();
+  const when = cardWhen(c, now);
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.tap();
+        router.push({ pathname: '/auction/[code]', params: { code: c.code } });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={[c.name, when, cardFacts(c)].filter(Boolean).join(', ')}
+      style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      <View style={[styles.rowIcon, { backgroundColor: c.status === 'done' ? theme.backgroundSelected : theme.accent }]}>
+        <Icon name={c.status === 'done' ? 'trophy' : 'calendar'} size={18} color={c.status === 'done' ? theme.text : theme.onAccent} />
+      </View>
+      <View style={styles.flex}>
+        <ThemedText type="smallBold" numberOfLines={1}>
+          {c.name}
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          {[when, cardFacts(c), c.host ? `by ${c.host.name}` : null].filter(Boolean).join(' · ')}
+        </ThemedText>
+      </View>
+      <ThemedText themeColor="textSecondary" style={styles.chev}>
+        ›
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  right: { alignItems: 'flex-end' },
+  kicker: { color: AU.dim, fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+  chev: { fontSize: 22, lineHeight: 26 },
+  live: { borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: AU.bg },
+  liveName: { color: AU.ink, fontSize: 20, lineHeight: 25, fontWeight: '900' },
+  liveFacts: { color: AU.dim, fontSize: 13, lineHeight: 18 },
+  block: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12, backgroundColor: 'rgba(0,0,0,0.22)' },
+  blockName: { color: AU.ink, fontSize: 17, fontWeight: '800', marginTop: 2 },
+  blockAmount: { color: AU.ink, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 12, minHeight: 64 },
+  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+});
