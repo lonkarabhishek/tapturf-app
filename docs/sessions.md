@@ -634,3 +634,11 @@ Checked on web with the browser in dark: opens Light, Dark and System switch to 
 - Every field from that route is checked in src/lib/profile.ts (fetchProfileExtras); anything else in the answer (for example a phone or email) is never read.
 
 Checked on web with stand-ins: the route answering 404 (header plus link) and answering in full (every section, no phone or email shown even when the stand-in sent one). Only profile_get and the GET were called, no page errors. iOS and Android bundles build. Not checked on phones or against the real server.
+
+### 12 Dec · auction groups
+- Live page: a started auction is in Live even when its organiser has paused it, with an amber Paused tag on its card. The Paused dropdown now holds only matches with no score for 30 min.
+- Inside a dropdown that mixes kinds, each kind has its own heading: Matches, Tournaments, Auctions.
+- New closed dropdown at the bottom, "Demos and tests" (src/lib/auctionDemo.ts). The list has no demo flag, so this is a guess. An auction goes there when its name says demo, test, trial, sample, practice, dummy, abc or xyz, or is one generic word ("Cricket"), or is 3 letters or fewer with under 10 players; or it has under 6 players or under 2 teams; or it is an older copy of an auction with the same name by the same organiser. It still opens normally.
+- Auction logos (GET /api/auction/<code>/logo?v=, as the website shows them) on live cards beside the name, and in place of the icon on coming up, finished and demo cards.
+
+Checked on web with the real public auction list (a read-only GET) served by a stand-in: of 49 auctions, 20 stay real and 29 go to Demos and tests. Paused auctions show in Live, headings show, the demo dropdown opens, the Auctions tab hides matches, logos are asked for. No writes, no page errors. iOS and Android bundles build. Known catch: a real auction just set up with under 6 players registered (e.g. "SPL SEASON6", 0 players) is filed under Demos and tests until more players register.

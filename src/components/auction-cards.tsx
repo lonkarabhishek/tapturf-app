@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -5,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AU, LivePill, STAGE } from '@/components/auction-arena';
 import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
+import { API_BASE } from '@/config';
 import { useTheme } from '@/hooks/use-theme';
 import { readAuction } from '@/lib/auctionApi';
 import { haptic } from '@/lib/haptics';
@@ -32,6 +34,14 @@ export async function readBlocks(codes: string[]): Promise<Record<string, OnBloc
   return out;
 }
 
+/** The auction's own logo (the website's lib/logo/logo.ts logoUrl), served by tapturf.in; only for a version over 0. */
+export const auctionLogoUrl = (code: string, v: number) => `${API_BASE}/api/auction/${encodeURIComponent(code)}/logo?v=${v}`;
+
+export function AuctionLogo({ c, size }: { c: Pick<BrowseAuction, 'code' | 'logo' | 'name'>; size: number }) {
+  if (c.logo <= 0) return null;
+  return <Image source={{ uri: auctionLogoUrl(c.code, c.logo) }} style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: '#fff' }} contentFit="cover" accessibilityLabel={`${c.name} logo`} />;
+}
+
 /** stamp: the Live list's 'Created ... · updated ...' line; the Auctions page leaves it out. */
 export function LiveCard({ c, block, stamp }: { c: BrowseAuction; block: OnBlock | undefined; stamp?: string | null }) {
   return (
@@ -48,9 +58,12 @@ export function LiveCard({ c, block, stamp }: { c: BrowseAuction; block: OnBlock
         <LivePill word={c.paused ? 'Paused' : 'Live'} color={c.paused ? AU.warn : AU.urgent} />
         <Icon name="gavel" size={20} color={AU.lilac} />
       </View>
-      <Text style={styles.liveName} numberOfLines={2}>
-        {c.name}
-      </Text>
+      <View style={styles.nameRow}>
+        <AuctionLogo c={c} size={48} />
+        <Text style={[styles.liveName, styles.flex]} numberOfLines={2}>
+          {c.name}
+        </Text>
+      </View>
       {block ? (
         <View style={styles.block}>
           <View style={styles.flex}>
@@ -86,9 +99,13 @@ export function SoonCard({ c, now, stamp }: { c: BrowseAuction; now: number; sta
       accessibilityRole="button"
       accessibilityLabel={[c.name, when, cardFacts(c)].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <View style={[styles.rowIcon, { backgroundColor: c.status === 'done' ? theme.backgroundSelected : theme.accent }]}>
-        <Icon name={c.status === 'done' ? 'trophy' : 'calendar'} size={18} color={c.status === 'done' ? theme.text : theme.onAccent} />
-      </View>
+      {c.logo > 0 ? (
+        <AuctionLogo c={c} size={40} />
+      ) : (
+        <View style={[styles.rowIcon, { backgroundColor: c.status === 'done' ? theme.backgroundSelected : theme.accent }]}>
+          <Icon name={c.status === 'done' ? 'trophy' : c.status === 'live' ? 'gavel' : 'calendar'} size={18} color={c.status === 'done' ? theme.text : theme.onAccent} />
+        </View>
+      )}
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {c.name}
@@ -112,6 +129,7 @@ export function SoonCard({ c, now, stamp }: { c: BrowseAuction; now: number; sta
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   right: { alignItems: 'flex-end' },
   kicker: { color: AU.dim, fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },

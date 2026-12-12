@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { splitDemos } from '@/lib/auctionDemo';
 import { haptic } from '@/lib/haptics';
 import { fetchLastUpdates, fetchLiveBrowse, LIVE_POLL_MS, QUIET_MATCH_MS, stampText, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { useNow } from '@/components/game-parts';
@@ -139,7 +140,25 @@ function TournamentCard({ t, stamp }: { t: BrowseTournament; stamp?: string | nu
 
 type Tab = 'all' | 'matches' | 'tournaments' | 'auctions';
 
-type Group = 'live' | 'paused' | 'soon' | 'done';
+/** How many kinds (matches, tournaments, auctions) a dropdown holds: with more than one, each gets its own heading. */
+const kinds = (g: { matches?: unknown[]; tours?: unknown[]; aucs?: unknown[] }) => [g.matches, g.tours, g.aucs].filter((x) => x && x.length > 0).length;
+
+/** One kind's cards in a dropdown, under a small heading when the dropdown mixes kinds. */
+function Kind<T>({ label, items, heads, children }: { label: string; items: T[]; heads: number; children: (x: T) => React.ReactNode }) {
+  if (!items.length) return null;
+  return (
+    <>
+      {heads > 1 ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
+          {label}
+        </ThemedText>
+      ) : null}
+      {items.map(children)}
+    </>
+  );
+}
+
+type Group = 'live' | 'paused' | 'soon' | 'done' | 'demo';
 
 function Fold({ title, count, sub, icon, tint, open, onToggle }: { title: string; count: number; sub: string; icon: IconName; tint?: string; open: boolean; onToggle: () => void }) {
   const theme = useTheme();
@@ -196,7 +215,7 @@ export default function LiveScreen() {
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<Tab>('all');
   const [picking, setPicking] = useState(false);
-  const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false });
+  const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false, demo: false });
   const busy = useRef(false);
 
   const load = useCallback(async () => {
@@ -214,7 +233,13 @@ export default function LiveScreen() {
     if (a.ok) {
       const list = readAuctionBrowse(a.body)?.list ?? [];
       setAuctions(list);
-      setBlocks(await readBlocks(list.filter((c) => c.status === 'live' && !c.paused).map((c) => c.code)));
+      setBlocks(
+        await readBlocks(
+          splitDemos(list)
+            .real.filter((c) => c.status === 'live' && !c.paused)
+            .map((c) => c.code),
+        ),
+      );
     }
     busy.current = false;
   }, []);
@@ -240,25 +265,28 @@ export default function LiveScreen() {
   const matchesOn = show('matches') ? (data?.live ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport])) : [];
   const results = show('matches') ? (data?.results ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport])) : [];
   const tours = show('tournaments') ? (data?.tournaments ?? []).filter((t) => has([t.name, t.venue?.name, t.venue?.area])) : [];
-  const aucs = show('auctions') ? auctions.filter((c) => has([c.name, c.host?.name])) : [];
+  const split = splitDemos(auctions);
+  const aucs = show('auctions') ? split.real.filter((c) => has([c.name, c.host?.name])) : [];
+  const demos = show('auctions') ? split.demos.filter((c) => has([c.name, c.host?.name])) : [];
 
   const g = {
-    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live' && !c.paused) },
-    paused: { matches: matchesOn.filter(quiet), aucs: aucs.filter((c) => c.status === 'live' && c.paused) },
+    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live') },
+    paused: { matches: matchesOn.filter(quiet) },
     soon: { tours: tours.filter((t) => !tournamentDone(t) && t.live.length === 0), aucs: aucs.filter((c) => c.status === 'setup') },
     done: { matches: results, tours: tours.filter(tournamentDone), aucs: aucs.filter((c) => c.status === 'done') },
   };
   const n: Record<Group, number> = {
     live: g.live.matches.length + g.live.tours.length + g.live.aucs.length,
-    paused: g.paused.matches.length + g.paused.aucs.length,
+    paused: g.paused.matches.length,
     soon: g.soon.tours.length + g.soon.aucs.length,
     done: g.done.matches.length + g.done.tours.length + g.done.aucs.length,
+    demo: demos.length,
   };
 
   // Tab counts: what is live now under each.
   const allLive = (data?.live ?? []).filter((m) => !quiet(m)).length;
   const allTours = (data?.tournaments ?? []).filter((t) => !tournamentDone(t) && t.live.length > 0).length;
-  const allAucs = auctions.filter((c) => c.status === 'live' && !c.paused).length;
+  const allAucs = split.real.filter((c) => c.status === 'live').length;
   const counts: Record<Tab, number> = { all: allLive + allTours + allAucs, matches: allLive, tournaments: allTours, auctions: allAucs };
   const TABS: { key: Tab; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -331,15 +359,15 @@ export default function LiveScreen() {
             <Fold title="Live" count={n.live} sub="Being scored or run right now" icon="live" tint="#D64545" open={isOpen('live')} onToggle={() => toggle('live')} />
             {isOpen('live') ? (
               <View style={styles.section}>
-                {g.live.matches.map((m) => (
-                  <MatchCard key={m.code} m={m} stamp={matchStamp(m, true)} />
-                ))}
-                {g.live.aucs.map((c) => (
-                  <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />
-                ))}
-                {g.live.tours.map((t) => (
-                  <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} />
-                ))}
+                <Kind label="MATCHES" items={g.live.matches} heads={kinds(g.live)}>
+                  {(m) => <MatchCard key={m.code} m={m} stamp={matchStamp(m, true)} />}
+                </Kind>
+                <Kind label="TOURNAMENTS" items={g.live.tours} heads={kinds(g.live)}>
+                  {(t) => <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} />}
+                </Kind>
+                <Kind label="AUCTIONS" items={g.live.aucs} heads={kinds(g.live)}>
+                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />}
+                </Kind>
                 {!n.live ? (
                   searching || tab !== 'all' ? (
                     none('Nothing live here right now.')
@@ -350,14 +378,11 @@ export default function LiveScreen() {
               </View>
             ) : null}
 
-            <Fold title="Paused" count={n.paused} sub="Paused auctions, and matches with no score for 30 min" icon="hourglass" tint={PAUSED_PILL} open={isOpen('paused')} onToggle={() => toggle('paused')} />
+            <Fold title="Paused" count={n.paused} sub="Matches with no score for 30 min" icon="hourglass" tint={PAUSED_PILL} open={isOpen('paused')} onToggle={() => toggle('paused')} />
             {isOpen('paused') ? (
               <View style={styles.section}>
                 {g.paused.matches.map((m) => (
                   <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} />
-                ))}
-                {g.paused.aucs.map((c) => (
-                  <LiveCard key={c.code} c={c} block={undefined} stamp={aucStamp(c, true)} />
                 ))}
                 {!n.paused ? none('Nothing is paused.') : null}
               </View>
@@ -366,12 +391,12 @@ export default function LiveScreen() {
             <Fold title="Coming up" count={n.soon} sub="Auctions not started yet, tournaments between matches" icon="calendar" open={isOpen('soon')} onToggle={() => toggle('soon')} />
             {isOpen('soon') ? (
               <View style={styles.section}>
-                {g.soon.tours.map((t) => (
-                  <TournamentCard key={t.code} t={t} stamp={tourStamp(t, false)} />
-                ))}
-                {g.soon.aucs.slice(0, tab === 'auctions' ? 50 : 8).map((c) => (
-                  <SoonCard key={c.code} c={c} now={now} stamp={aucStamp(c, false)} />
-                ))}
+                <Kind label="TOURNAMENTS" items={g.soon.tours} heads={kinds(g.soon)}>
+                  {(t) => <TournamentCard key={t.code} t={t} stamp={tourStamp(t, false)} />}
+                </Kind>
+                <Kind label="AUCTIONS" items={g.soon.aucs.slice(0, tab === 'auctions' ? 50 : 8)} heads={kinds(g.soon)}>
+                  {(c) => <SoonCard key={c.code} c={c} now={now} stamp={aucStamp(c, false)} />}
+                </Kind>
                 {!n.soon ? none('Nothing coming up yet.') : null}
                 {show('auctions') ? (
                   <Pressable onPress={() => router.push('/auctions')} accessibilityRole="link" hitSlop={8} style={styles.moreLink}>
@@ -418,6 +443,20 @@ export default function LiveScreen() {
                 ) : null}
                 {!n.done ? none('Nothing finished this week.') : null}
               </View>
+            ) : null}
+
+            {n.demo || (show('auctions') && !searching) ? (
+              <>
+                <Fold title="Demos and tests" count={n.demo} sub="Auctions that look like a try-out: named demo or test, very small, or an older copy" icon="tag" open={isOpen('demo')} onToggle={() => toggle('demo')} />
+                {isOpen('demo') ? (
+                  <View style={styles.section}>
+                    {demos.slice(0, 40).map((c) => (
+                      <SoonCard key={c.code} c={c} now={now} stamp={aucStamp(c, c.status === 'live')} />
+                    ))}
+                    {!n.demo ? none('No demo auctions right now.') : null}
+                  </View>
+                ) : null}
+              </>
             ) : null}
           </>
         ) : null}
