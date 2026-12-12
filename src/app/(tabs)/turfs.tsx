@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Sheet } from '@/components/filter-bar';
 import { TextField } from '@/components/inputs';
 import { MyTurfsButtons } from '@/components/my-turfs';
 import { sportEmoji } from '@/components/my-stats';
@@ -17,15 +18,16 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { loadMapTurfs, playsSport, type MapTurf } from '@/lib/map';
-import { areaRows, hotNear, ownersNear, placeAll, sportsNear, type Hot } from '@/lib/turfList';
+import { areaRows, ownersNear, placeAll, sportsNear } from '@/lib/turfList';
 import { centreOf, locateMe, pickCity, placeName, useTurfPlace } from '@/lib/turfPlace';
 import { CITIES } from '@/shared/cities';
 
 const TILE_W = 250;
 
 /**
- * Turfs, Explore: a search pill (opens the search screen with its map and list), sport chips, and rows of turfs
- * around where you are: Trending, Owner-managed, and one row for each nearby area with the most turfs. Every turf
+ * Turfs, Explore: a search pill (opens the search screen with its map and list), sport chips ending in 🔥 Trending
+ * (asks: near you or India, then opens the Trending page), and rows of turfs
+ * around where you are: Owner-managed, and one row for each nearby area with the most turfs. Every turf
  * comes from the map's list (lib/turfList.ts); a row's → opens the search screen on that row.
  */
 export default function TurfsScreen() {
@@ -67,14 +69,7 @@ export default function TurfsScreen() {
   const pool = useMemo(() => (placed && sport ? placed.filter((t) => playsSport(t, sport)) : placed), [placed, sport]);
   const areas = useMemo(() => (pool ? areaRows(pool) : []), [pool]);
   const owners = useMemo(() => (pool ? ownersNear(pool) : []), [pool]);
-  const [hot, setHot] = useState<Hot[]>([]);
-  useEffect(() => {
-    let live = true;
-    if (pool) void hotNear(pool, 10).then((h) => live && setHot(h));
-    return () => {
-      live = false;
-    };
-  }, [pool]);
+  const [trendAsk, setTrendAsk] = useState(false);
   const within = pool ? pool.filter((t) => t.km <= 25).length : 0;
 
   const search = (params: Record<string, string> = {}) => {
@@ -115,6 +110,7 @@ export default function TurfsScreen() {
           {sports.map((s) => (
             <SportChip key={s} label={s} icon={sportEmoji(s)} on={sport === s} onPress={() => setSport(sport === s ? null : s)} />
           ))}
+          <SportChip label="Trending" icon="🔥" on={false} onPress={() => setTrendAsk(true)} />
         </ScrollView>
       ) : null}
 
@@ -129,6 +125,29 @@ export default function TurfsScreen() {
         </Pressable>
       ) : null}
       <WhereSheet open={whereOpen} onClose={() => setWhereOpen(false)} source={source} />
+      <Sheet title="🔥 See what's trending" open={trendAsk} onClose={() => setTrendAsk(false)}>
+        {(
+          [
+            ['near', source ? `📍 Trending ${placeName(source)}` : '📍 Trending near you', 'The most viewed turfs around you'],
+            ['india', '🇮🇳 Trending in India', 'The 10 most viewed turfs this week'],
+          ] as const
+        ).map(([view, label, sub]) => (
+          <Pressable
+            key={view}
+            onPress={() => {
+              haptic.tap();
+              setTrendAsk(false);
+              router.push({ pathname: '/trending', params: { view, ...(source?.kind === 'city' ? { city: source.city.id } : {}) } });
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.askItem, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+            <ThemedText type="smallBold">{label}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {sub}
+            </ThemedText>
+          </Pressable>
+        ))}
+      </Sheet>
 
       {starting ? <Loading /> : null}
       {!starting && !source ? <Chooser /> : null}
@@ -137,13 +156,6 @@ export default function TurfsScreen() {
 
       {source && pool ? (
         <>
-          {hot.length ? (
-            <Row title={`🔥 Trending ${placeName(source)}`} onMore={() => router.push({ pathname: '/trending', params: source.kind === 'city' ? { city: source.city.id } : {} })}>
-              {hot.map((h) => (
-                <TurfTile key={h.t.k} t={h.t} width={TILE_W} badge={h.rank ? `🔥 #${h.rank} in India` : h.level === 5 ? '🔥 Trending' : '⭐ Popular'} />
-              ))}
-            </Row>
-          ) : null}
           {owners.length ? (
             <Row title="✓ Owner-managed" hint="Run by the turf’s own team on TapTurf" onMore={() => search({ owner: '1' })}>
               {owners.map((t) => (
@@ -158,7 +170,7 @@ export default function TurfsScreen() {
               ))}
             </Row>
           ))}
-          {!hot.length && !owners.length && !areas.length ? <Notice title={sport ? `No ${sport.toLowerCase()} turfs close by yet` : 'No turfs close by yet'} body="Search all of India, or pick another city." /> : null}
+          {!owners.length && !areas.length ? <Notice title={sport ? `No ${sport.toLowerCase()} turfs close by yet` : 'No turfs close by yet'} body="Search all of India, or pick another city." /> : null}
           <Pressable onPress={() => search()} accessibilityRole="button" style={({ pressed }) => [styles.mapBtn, { backgroundColor: theme.text }, pressed && styles.pressed]}>
             <Text style={[styles.mapBtnText, { color: theme.background }]}>
               🗺️ Show {within ? `all ${within.toLocaleString('en-IN')}` : 'all'} {sport ? `${sport.toLowerCase()} ` : ''}turfs on the map
@@ -283,5 +295,6 @@ const styles = StyleSheet.create({
   mapBtnText: { fontSize: 15, fontWeight: 800 },
   btnRow: { flexDirection: 'row', marginTop: Spacing.two },
   cityChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  askItem: { borderRadius: 16, padding: Spacing.three, gap: 2, marginBottom: Spacing.two },
   cityChip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
 });
