@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { ScoreMatchCard } from '@/components/score-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ToolStrip, ToolTiles } from '@/components/tool-tiles';
@@ -16,6 +17,7 @@ export default function ToolsScreen() {
   const recentShown = recent.filter((id) => !favs.includes(id)).slice(0, 6);
   return (
     <Screen title="Tools" subtitle="Free, and most need no sign-in. Tap the star on a tool to keep it on Home.">
+      <ScoreMatchCard />
       {ready && favs.length ? (
         <View style={styles.section}>
           <ThemedText style={styles.h}>Your favourites</ThemedText>

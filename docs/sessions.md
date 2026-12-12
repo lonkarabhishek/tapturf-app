@@ -523,3 +523,14 @@ Done:
 - Pinned join bar: price and spots left, plus Sign in to join / Ask to join / Request sent / You're in / Game full / Open requests (host). The note for the host stays in the panel above.
 
 Not checked: the small map and Call turf on real phones (web has no map). Spots left counts host-added names and extras on top of current_players when they are more; whether current_players already includes them is not verified.
+
+## 2026-12-12: Score a match, scoreboard setup
+
+Done:
+- Tools tab: a big pine "Score a match" card at the very top opens a sport picker (icon grid: cricket plus the nine scoreboard sports). The Live page's "Score a match live" uses the same picker.
+- Scoreboard setup: a pine preview card at the top ("Eagles 0 : 0 Sharks" with the sport and the rules picked), sport cards with icons, a Swap button between the two sides, rules grouped under "Rules", and a "Start badminton" style button.
+- The names and rules used last for each sport come back next time (kept on this phone only).
+- The note under Start was wrong (it said live links come later); it now says the live link can be turned on once the match starts, when signed in.
+- The header now names the sport (set with navigation options; the in-page title did not show on the user's iPhone).
+
+Not checked on real phones. The header fix is my best guess at why the iPhone showed "Scoreboard".

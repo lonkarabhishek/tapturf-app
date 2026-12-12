@@ -4,9 +4,8 @@ import { AppState, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Sheet } from '@/components/filter-bar';
-import { Icon, sportIconName } from '@/components/icons';
 import { Loading, Notice } from '@/components/notice';
+import { ScoreSheet } from '@/components/score-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -15,49 +14,6 @@ import { haptic } from '@/lib/haptics';
 import type { BrowseTournament } from '@/lib/tournament';
 import { dayLabel, timeLabel } from '@/shared/tournament/format';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
-import { SPORT_LIST } from '@/shared/board/sports';
-
-/** Every sport TapTurf scores live: cricket ball by ball, the rest on the scoreboard. */
-const SCORE_SPORTS: { key: string; label: string; body: string }[] = [
-  { key: 'cricket', label: 'Cricket', body: 'Ball by ball, with a scorecard' },
-  ...SPORT_LIST.map((s) => ({ key: s.sport, label: s.label, body: 'Scoreboard with a live link' })),
-];
-
-/** Pick a sport, then score it on this phone; the live link is shared from the scorer. */
-function ScoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const theme = useTheme();
-  return (
-    <Sheet title="Score a match live" open={open} onClose={onClose}>
-      <ThemedText type="small" themeColor="textSecondary">
-        Score on this phone. Sign in and turn on the live link to let anyone follow it here.
-      </ThemedText>
-      {SCORE_SPORTS.map((s) => (
-        <Pressable
-          key={s.key}
-          onPress={() => {
-            haptic.tap();
-            onClose();
-            if (s.key === 'cricket') router.push('/tools/cricket-scorer');
-            else router.push({ pathname: '/tools/sport-scoreboard', params: { sport: s.key } });
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`${s.label}: ${s.body}`}
-          style={({ pressed }) => [styles.sportRow, { borderColor: theme.border }, pressed && { opacity: 0.7 }]}>
-          <View style={[styles.sportIcon, { backgroundColor: theme.backgroundSelected }]}>
-            <Icon name={s.key === 'other' ? 'board' : sportIconName(s.key)} size={20} color={theme.text} />
-          </View>
-          <View style={styles.flex}>
-            <ThemedText type="smallBold">{s.label}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {s.body}
-            </ThemedText>
-          </View>
-          <ThemedText themeColor="textSecondary">›</ThemedText>
-        </Pressable>
-      ))}
-    </Sheet>
-  );
-}
 
 export function MatchCard({ m }: { m: LiveMatch }) {
   const theme = useTheme();
@@ -216,8 +172,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   flex: { flex: 1 },
   h: { fontSize: 18, lineHeight: 24, fontWeight: 800, marginTop: Spacing.one },
-  sportRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 56 },
-  sportIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   search: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: 12, fontSize: 16 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: 18, padding: Spacing.three, minHeight: 56, marginTop: Spacing.two },
   pressed: { opacity: 0.7 },

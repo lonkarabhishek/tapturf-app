@@ -1,11 +1,11 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { BoardSetup } from '@/components/board-setup';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { TextField } from '@/components/inputs';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -15,9 +15,9 @@ import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
-import { applyBoard, boardShareText, checkBoard, deriveBoard, newBoard, padFor, sanitizeBoard, SPORT_ENGINES, SPORT_LIST, undoBoard } from '@/shared/board/index';
+import { applyBoard, boardShareText, checkBoard, deriveBoard, padFor, sanitizeBoard, SPORT_LIST, undoBoard } from '@/shared/board/index';
 import { clockLabel, guardMs, padParts, stamp, timeUp } from '@/shared/board/pad';
-import type { AnyRules, Board, BoardSport, PadAction, RulePreset, Side } from '@/shared/board/types';
+import type { Board, PadAction, Side } from '@/shared/board/types';
 
 /** The board being scored, kept on this phone after every tap. */
 const BOARD_KEY = 'tapturf_app_board_v1';
@@ -27,75 +27,6 @@ const KEEP_AWAKE_TAG = 'sport-scoreboard';
 const wallNow = () => Date.now();
 /** The copy sent to a live link carries the phone's clock at send, so followers' clocks tick from it (website LiveScoreboard). */
 const forLive = (b: { id: string }) => ({ ...b, sentAt: wallNow() });
-
-const optionOn = (rules: AnyRules, option: RulePreset<AnyRules>['options'][number]) => Object.entries(option.rules).every(([k, v]) => (rules as Record<string, unknown>)[k] === v);
-
-function Setup({ onStart, first }: { onStart: (b: Board) => void; first?: BoardSport }) {
-  const theme = useTheme();
-  const [sport, setSport] = useState<BoardSport>(first ?? 'football');
-  const [teamA, setTeamA] = useState('');
-  const [teamB, setTeamB] = useState('');
-  const engine = SPORT_ENGINES[sport];
-  const [rules, setRules] = useState<AnyRules>(() => ({ ...engine.defaults }));
-  const presets = engine.presets as RulePreset<AnyRules>[];
-  const pick = (s: BoardSport) => {
-    setSport(s);
-    setRules({ ...SPORT_ENGINES[s].defaults });
-  };
-
-  return (
-    <>
-      <ThemedText type="smallBold">Sport</ThemedText>
-      <View style={styles.chips}>
-        {SPORT_LIST.map((s) => {
-          const on = s.sport === sport;
-          return (
-            <Pressable
-              key={s.sport}
-              onPress={() => pick(s.sport)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-              <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-                {s.label}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
-      <TextField label="Team or player 1" value={teamA} onChangeText={setTeamA} placeholder="Red" autoCapitalize="words" />
-      <TextField label="Team or player 2" value={teamB} onChangeText={setTeamB} placeholder="Blue" autoCapitalize="words" />
-      {presets.map((p) => (
-        <View key={p.key} style={styles.preset}>
-          <ThemedText type="smallBold">{p.label}</ThemedText>
-          <View style={styles.chips}>
-            {p.options.map((o) => {
-              const on = optionOn(rules, o);
-              return (
-                <Pressable
-                  key={o.label}
-                  onPress={() => setRules(engine.normalizeRules({ ...rules, ...o.rules }))}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-                  <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-                    {o.label}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      ))}
-      <View style={styles.row}>
-        <Button label="Start scoring" onPress={() => onStart(newBoard(sport, { teamA: teamA.trim() || undefined, teamB: teamB.trim() || undefined, rules }, { now: wallNow() }))} />
-      </View>
-      <ThemedText type="small" themeColor="textSecondary">
-        Scored on this phone. Sharing a live link comes with TapTurf sign-in in the app.
-      </ThemedText>
-    </>
-  );
-}
 
 function PadButton({ a, onTap, big }: { a: PadAction; onTap: (a: PadAction) => void; big?: boolean }) {
   const theme = useTheme();
@@ -120,6 +51,13 @@ export default function SportScoreboardScreen() {
   // ?sport= from a sport's tile or the Live page picks it on the setup screen; a match in progress stays as it is.
   const first = SPORT_LIST.find((x) => x.sport === params.sport)?.sport;
   const [board, setBoard] = useState<Board | null | undefined>(undefined);
+  // The header names the sport: the one being scored, else the one picked to start with.
+  const navigation = useNavigation();
+  const headSport = board?.sport ?? first;
+  useLayoutEffect(() => {
+    const label = SPORT_LIST.find((x) => x.sport === headSport)?.label;
+    navigation.setOptions({ title: label && headSport !== 'other' ? label : 'Scoreboard' });
+  }, [navigation, headSport]);
   const [now, setNow] = useState(0);
   const lastTap = useRef(0);
 
@@ -214,8 +152,7 @@ export default function SportScoreboardScreen() {
   if (!board || !view)
     return (
       <Screen>
-        <Stack.Screen options={{ title: first ? `${SPORT_LIST.find((x) => x.sport === first)?.label ?? 'Sport'} scoreboard` : 'Scoreboards' }} />
-        <Setup onStart={save} first={first} />
+        <BoardSetup onStart={save} first={first} wallNow={wallNow} />
       </Screen>
     );
 
@@ -317,9 +254,6 @@ export default function SportScoreboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  preset: { gap: Spacing.one },
   row: { flexDirection: 'row', gap: Spacing.two },
   header: { alignItems: 'center', gap: Spacing.one },
   clock: { fontSize: 28, lineHeight: 34, fontWeight: 700, fontVariant: ['tabular-nums'] },

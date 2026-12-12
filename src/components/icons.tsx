@@ -161,6 +161,7 @@ const SHAPES = {
   ticket: () => <Path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3zM14 4v12" />,
   sparkle: () => <Path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" />,
   undo: () => <Path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
+  swap: () => <Path d="M7 20V4M3.5 7.5L7 4l3.5 3.5M17 4v16M13.5 16.5L17 20l3.5-3.5" />,
   football: () => (
     <>
       <Circle cx={12} cy={12} r={9} />
