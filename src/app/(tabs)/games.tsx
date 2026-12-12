@@ -2,6 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { Card } from '@/components/card';
 import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
 import { Segmented } from '@/components/inputs';
@@ -12,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import { fetchOpenGames, gameCity, gamePoint, todayIST, type GameRow } from '@/lib/games';
 import { distanceKm, whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
@@ -192,172 +195,185 @@ export default function GamesScreen() {
   };
 
   return (
-    <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh}>
-      <Pressable onPress={() => router.push('/game/new')} accessibilityRole="button" style={({ pressed }) => [styles.host, { backgroundColor: theme.primary }, pressed && { opacity: 0.85 }]}>
-        <ThemedText style={styles.hostText}>＋ Host a game</ThemedText>
-      </Pressable>
-      <Segmented
-        options={[
-          { value: 'discover', label: 'Discover' },
-          { value: 'mine', label: 'My games' },
-        ]}
-        value={view}
-        onChange={setView}
-      />
-      {view === 'mine' ? <MyGames key={mineKey} /> : null}
-      {view === 'discover' ? (
-        <>
-          {!games && !error ? <Loading /> : null}
-          {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
-          {games && games.length ? (
-            <FilterBar>
-              <FilterPicker
-                title="Where"
-                label={locating ? 'Finding you…' : place.kind === 'near' ? `📍 Within ${radius} km` : place.kind === 'city' ? `📍 ${placeName}` : '📍 All cities'}
-                on={place.kind !== 'all'}
-                value={place.kind === 'near' ? `near:${radius}` : place.kind === 'city' ? `city:${place.id}` : 'all'}
-                options={[
-                  ...RADII.map((r) => ({ value: `near:${r}`, label: `Within ${r} km`, group: 'Near me' })),
-                  { value: 'all', label: 'All cities', sub: `${games.length} ${games.length === 1 ? 'game' : 'games'}`, group: 'Cities' },
-                  ...cities.map((c) => ({ value: `city:${c.id}`, label: c.label, sub: `${c.n} ${c.n === 1 ? 'game' : 'games'}`, group: 'Cities' })),
-                ]}
-                onPick={(v) => {
-                  if (v.startsWith('near:')) void nearMe(Number(v.slice(5)));
-                  else pick(v === 'all' ? { kind: 'all' } : { kind: 'city', id: v.slice(5) });
-                }}
-              />
-              {sports.length > 1 || sport ? (
+    <View style={styles.page}>
+      <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh}>
+        <Segmented
+          options={[
+            { value: 'discover', label: 'Discover' },
+            { value: 'mine', label: 'My games' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {view === 'mine' ? <MyGames key={mineKey} /> : null}
+        {view === 'discover' ? (
+          <>
+            {!games && !error ? <Loading /> : null}
+            {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
+            {games && games.length ? (
+              <FilterBar>
                 <FilterPicker
-                  title="Sport"
-                  label={sport ?? 'All sports'}
-                  on={!!sport}
-                  value={sport ?? ''}
-                  options={[{ value: '', label: 'All sports' }, ...sports.map((x) => ({ value: x, label: x }))]}
+                  title="Where"
+                  label={locating ? 'Finding you…' : place.kind === 'near' ? `📍 Within ${radius} km` : place.kind === 'city' ? `📍 ${placeName}` : '📍 All cities'}
+                  on={place.kind !== 'all'}
+                  value={place.kind === 'near' ? `near:${radius}` : place.kind === 'city' ? `city:${place.id}` : 'all'}
+                  options={[
+                    ...RADII.map((r) => ({ value: `near:${r}`, label: `Within ${r} km`, group: 'Near me' })),
+                    { value: 'all', label: 'All cities', sub: `${games.length} ${games.length === 1 ? 'game' : 'games'}`, group: 'Cities' },
+                    ...cities.map((c) => ({ value: `city:${c.id}`, label: c.label, sub: `${c.n} ${c.n === 1 ? 'game' : 'games'}`, group: 'Cities' })),
+                  ]}
                   onPick={(v) => {
-                    setSport(v || null);
+                    if (v.startsWith('near:')) void nearMe(Number(v.slice(5)));
+                    else pick(v === 'all' ? { kind: 'all' } : { kind: 'city', id: v.slice(5) });
+                  }}
+                />
+                {sports.length > 1 || sport ? (
+                  <FilterPicker
+                    title="Sport"
+                    label={sport ?? 'All sports'}
+                    on={!!sport}
+                    value={sport ?? ''}
+                    options={[{ value: '', label: 'All sports' }, ...sports.map((x) => ({ value: x, label: x }))]}
+                    onPick={(v) => {
+                      setSport(v || null);
+                      setDay(null);
+                    }}
+                  />
+                ) : null}
+                <FilterPicker
+                  title="Level"
+                  label={level ? level[0].toUpperCase() + level.slice(1) : 'Any level'}
+                  on={!!level}
+                  value={level ?? ''}
+                  options={[
+                    { value: '', label: 'Any level' },
+                    ...(['beginner', 'intermediate', 'advanced'] as const).map((x) => ({ value: x, label: x[0].toUpperCase() + x.slice(1), sub: 'Games for all levels show too' })),
+                  ]}
+                  onPick={(v) => {
+                    setLevel((v || null) as typeof level);
                     setDay(null);
                   }}
                 />
-              ) : null}
-              <FilterPicker
-                title="Level"
-                label={level ? level[0].toUpperCase() + level.slice(1) : 'Any level'}
-                on={!!level}
-                value={level ?? ''}
-                options={[
-                  { value: '', label: 'Any level' },
-                  ...(['beginner', 'intermediate', 'advanced'] as const).map((x) => ({ value: x, label: x[0].toUpperCase() + x.slice(1), sub: 'Games for all levels show too' })),
-                ]}
-                onPick={(v) => {
-                  setLevel((v || null) as typeof level);
-                  setDay(null);
-                }}
-              />
-              <FilterChip
-                label="Spots open"
-                on={openOnly}
-                onPress={() => {
-                  setOpenOnly(!openOnly);
-                  setDay(null);
-                }}
-              />
-              {sport || level || openOnly ? (
                 <FilterChip
-                  label="Clear"
-                  on={false}
+                  label="Spots open"
+                  on={openOnly}
                   onPress={() => {
-                    setSport(null);
-                    setLevel(null);
-                    setOpenOnly(false);
+                    setOpenOnly(!openOnly);
                     setDay(null);
                   }}
                 />
-              ) : null}
-            </FilterBar>
-          ) : null}
-          {error && games ? (
-            <ThemedText type="small" style={{ color: theme.accent }}>
-              {error}
-            </ThemedText>
-          ) : null}
-          {denied ? (
-            <Card>
-              <ThemedText type="smallBold">Location is off for TapTurf</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {"Allow location in your phone's settings to see games near you, or pick a city."}
+                {sport || level || openOnly ? (
+                  <FilterChip
+                    label="Clear"
+                    on={false}
+                    onPress={() => {
+                      setSport(null);
+                      setLevel(null);
+                      setOpenOnly(false);
+                      setDay(null);
+                    }}
+                  />
+                ) : null}
+              </FilterBar>
+            ) : null}
+            {error && games ? (
+              <ThemedText type="small" style={{ color: theme.accent }}>
+                {error}
               </ThemedText>
-              <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                  Open settings ›
-                </ThemedText>
-              </Pressable>
-            </Card>
-          ) : null}
-          {days.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
-              {[null, ...days.map(([d]) => d)].map((d) => {
-                const on = d === day;
-                const n = d ? (days.find(([x]) => x === d)?.[1].length ?? 0) : bySport.length;
-                return (
-                  <Pressable
-                    key={d ?? 'all'}
-                    onPress={() => setDay(d)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.dayChip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-                    <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
-                      {d ? dayTitle(d, today) : 'All days'}
-                    </ThemedText>
-                    <ThemedText type="small" style={{ color: on ? '#fff' : theme.textSecondary }}>
-                      {n} {n === 1 ? 'game' : 'games'}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-          {games && !games.length ? <EmptyGames title="No open games right now" body="Be the first: host a game and TapTurf players can find it." /> : null}
-          {games && games.length > 0 && !inPlace.length ? (
-            <EmptyGames
-              title={place.kind === 'near' ? `No games within ${radius} km yet` : `No games in ${placeName} yet`}
-              body={
-                place.kind === 'near'
-                  ? radius < RADII[RADII.length - 1]
-                    ? 'Try a bigger distance, or host the first one near you.'
-                    : 'Host the first one near you, or pick a city in Where.'
-                  : 'Host the first one here, or look at All cities.'
-              }
-            />
-          ) : null}
-          {inPlace.length > 0 && !bySport.length ? (
-            <EmptyGames
-              title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games ${openOnly ? 'with spots ' : ''}${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
-              body="Tap Clear above, or host one for exactly what you want."
-            />
-          ) : null}
-          {shownDays.map(([d, list]) => (
-            <View key={d} style={styles.dayGroup}>
-              <View style={styles.dayHead}>
-                <ThemedText type="subtitle" style={styles.dayTitle}>
-                  {dayTitle(d, today)}
-                </ThemedText>
+            ) : null}
+            {denied ? (
+              <Card>
+                <ThemedText type="smallBold">Location is off for TapTurf</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {list.length} {list.length === 1 ? 'game' : 'games'}
+                  {"Allow location in your phone's settings to see games near you, or pick a city."}
                 </ThemedText>
+                <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
+                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                    Open settings ›
+                  </ThemedText>
+                </Pressable>
+              </Card>
+            ) : null}
+            {days.length > 1 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
+                {[null, ...days.map(([d]) => d)].map((d) => {
+                  const on = d === day;
+                  const n = d ? (days.find(([x]) => x === d)?.[1].length ?? 0) : bySport.length;
+                  return (
+                    <Pressable
+                      key={d ?? 'all'}
+                      onPress={() => setDay(d)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.dayChip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
+                      <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
+                        {d ? dayTitle(d, today) : 'All days'}
+                      </ThemedText>
+                      <ThemedText type="small" style={{ color: on ? '#fff' : theme.textSecondary }}>
+                        {n} {n === 1 ? 'game' : 'games'}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+            {games && !games.length ? <EmptyGames title="No open games right now" body="Be the first: host a game and TapTurf players can find it." /> : null}
+            {games && games.length > 0 && !inPlace.length ? (
+              <EmptyGames
+                title={place.kind === 'near' ? `No games within ${radius} km yet` : `No games in ${placeName} yet`}
+                body={
+                  place.kind === 'near'
+                    ? radius < RADII[RADII.length - 1]
+                      ? 'Try a bigger distance, or host the first one near you.'
+                      : 'Host the first one near you, or pick a city in Where.'
+                    : 'Host the first one here, or look at All cities.'
+                }
+              />
+            ) : null}
+            {inPlace.length > 0 && !bySport.length ? (
+              <EmptyGames
+                title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games ${openOnly ? 'with spots ' : ''}${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
+                body="Tap Clear above, or host one for exactly what you want."
+              />
+            ) : null}
+            {shownDays.map(([d, list]) => (
+              <View key={d} style={styles.dayGroup}>
+                <View style={styles.dayHead}>
+                  <ThemedText type="subtitle" style={styles.dayTitle}>
+                    {dayTitle(d, today)}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {list.length} {list.length === 1 ? 'game' : 'games'}
+                  </ThemedText>
+                </View>
+                {list.map((g) => (
+                  <GameCard key={g.id} g={g} away={away.get(g.id)} />
+                ))}
               </View>
-              {list.map((g) => (
-                <GameCard key={g.id} g={g} away={away.get(g.id)} />
-              ))}
-            </View>
-          ))}
-          {place.kind === 'near' && unplaced > 0 ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {unplaced === 1 ? '1 game is' : `${unplaced} games are`} at a venue without a map pin, so not shown here. Pick its city to see {unplaced === 1 ? 'it' : 'them'}.
-            </ThemedText>
-          ) : null}
-        </>
-      ) : null}
-    </Screen>
+            ))}
+            {place.kind === 'near' && unplaced > 0 ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                {unplaced === 1 ? '1 game is' : `${unplaced} games are`} at a venue without a map pin, so not shown here. Pick its city to see {unplaced === 1 ? 'it' : 'them'}.
+              </ThemedText>
+            ) : null}
+          </>
+        ) : null}
+      </Screen>
+      {/* Floats above the tab bar, bottom right. The native safe area view clears the tab bar and the home indicator. */}
+      <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={styles.fabLayer}>
+        <Pressable
+          onPress={() => {
+            haptic.tap();
+            router.push('/game/new');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Host a game"
+          style={({ pressed }) => [styles.fab, { backgroundColor: theme.primary }, pressed && styles.fabPressed]}>
+          <ThemedText style={styles.fabPlus}>＋</ThemedText>
+          <ThemedText style={styles.hostText}>Host a game</ThemedText>
+        </Pressable>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -365,7 +381,20 @@ const styles = StyleSheet.create({
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 20, padding: Spacing.four, alignItems: 'center', gap: Spacing.two },
   emptyIcon: { fontSize: 32, lineHeight: 40 },
   emptyBtn: { borderRadius: Radius.pill, paddingVertical: 12, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', marginTop: Spacing.one },
-  host: { borderRadius: Radius.pill, paddingVertical: 12, alignItems: 'center' },
+  page: { flex: 1 },
+  fabLayer: { position: 'absolute', right: 0, bottom: 0, left: 0, alignItems: 'flex-end', paddingRight: Spacing.three },
+  fab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: Radius.pill,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    marginBottom: Spacing.three,
+    boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
+  },
+  fabPressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+  fabPlus: { color: '#fff', fontWeight: 800, fontSize: 20, lineHeight: 22 },
   hostText: { color: '#fff', fontWeight: 800, fontSize: 16 },
   dayStrip: { gap: Spacing.two, paddingVertical: 2 },
   dayChip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', minWidth: 76 },
