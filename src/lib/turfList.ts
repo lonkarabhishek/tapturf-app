@@ -174,3 +174,28 @@ export function areaRows(all: Placed[], n = 4): { area: string; turfs: Placed[] 
 export function ownersNear(all: Placed[]): Placed[] {
   return all.filter((t) => t.claimed && t.km <= 100).slice(0, 12);
 }
+
+/**
+ * Explore's court rows (the site owner, 12 Dec 2026: "add Badminton courts, basketball courts etc in Turfs"): one row per
+ * sport below, in this order, with the venues that list it within 25 km, nearest first, 12 at most; a sport with fewer than
+ * 3 such venues has no row. `sport` is the label the sport chips and the search screen use.
+ */
+export const COURT_SPORTS: { sport: string; title: string }[] = [
+  { sport: 'Badminton', title: 'Badminton courts' },
+  { sport: 'Pickleball', title: 'Pickleball courts' },
+  { sport: 'Basketball', title: 'Basketball courts' },
+  { sport: 'Volleyball', title: 'Volleyball courts' },
+  { sport: 'Futsal', title: 'Futsal courts' },
+  { sport: 'Table tennis', title: 'Table tennis' },
+  { sport: 'Padel', title: 'Padel courts' },
+  { sport: 'Tennis', title: 'Tennis courts' },
+  { sport: 'Swimming', title: 'Swimming pools' },
+];
+
+export function courtRows(all: Placed[], minimum = 3): { sport: string; title: string; turfs: Placed[] }[] {
+  return COURT_SPORTS.map(({ sport, title }) => {
+    const key = sportKey(sport);
+    const turfs = all.filter((t) => t.km <= 25 && t.sports.some((s) => sportKey(s) === key)).slice(0, 12);
+    return { sport, title, turfs };
+  }).filter((r) => r.turfs.length >= minimum);
+}

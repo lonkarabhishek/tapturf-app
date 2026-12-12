@@ -647,3 +647,9 @@ Checked on web with the real public auction list (a read-only GET) served by a s
 - You approved the profile route. It is written on the website repo's branch claude/profile-api-1797081408 (commit 275c950): app/api/profile/[username]/route.ts, lib/profile/profileApi.ts and its tests, plus a CLAUDE.md entry. It uses the page's own four reads, so it shows nothing the public page doesn't. No migration, nothing stored.
 - `claude/**` branches make no Vercel deployment (vercel.json), so nothing is live. It goes live only when merged into main.
 - Checked: the website's profile tests (55 pass, 6 new), eslint on the new files. Not run: the route against the real database (needs the server's keys), and next build.
+
+### 12 Dec · court rows
+- Turfs tab (Explore): after the area rows, one row per court sport, each with the round → arrow that opens the search screen on that sport: Badminton courts, Pickleball courts, Basketball courts, Volleyball courts, Futsal courts, Table tennis, Padel courts, Tennis courts, Swimming pools ("in Pune", or "near you" with location). Venues that list the sport within 25 km, nearest first, 12 a row; a sport with fewer than 3 has no row (src/lib/turfList.ts courtRows).
+- With a sport chip picked the court rows hide, since every row is already that sport.
+
+Checked on web with the real public turf list (a read-only GET) served by a stand-in: Pune shows all 8 court rows except swimming; Nashik shows Badminton and Volleyball. → opens search on that sport with its chip on. No writes, no page errors. iOS and Android bundles build. Not checked on phones. A venue counts as a court for a sport only if its listing names that sport, so a turf that lists badminton beside football shows in both.

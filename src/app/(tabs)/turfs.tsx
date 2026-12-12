@@ -17,7 +17,7 @@ import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { loadMapTurfs, playsSport, type MapTurf } from '@/lib/map';
-import { areaRows, ownersNear, placeAll, sportsNear } from '@/lib/turfList';
+import { areaRows, courtRows, ownersNear, placeAll, sportsNear } from '@/lib/turfList';
 import { centreOf, locateMe, pickCity, placeName, useTurfPlace } from '@/lib/turfPlace';
 import { CITIES } from '@/shared/cities';
 import { Icon } from '@/components/icons';
@@ -27,7 +27,8 @@ const TILE_W = 250;
 /**
  * Turfs, Explore: a search pill (opens the search screen with its map and list), sport chips ending in 🔥 Trending
  * (asks: near you or India, then opens the Trending page), and rows of turfs
- * around where you are: Owner-managed, and one row for each nearby area with the most turfs. Every turf
+ * around where you are: Owner-managed, one row for each nearby area with the most turfs, then a row per court sport
+ * (badminton, pickleball, basketball and more) within 25 km. Every turf
  * comes from the map's list (lib/turfList.ts); a row's → opens the search screen on that row.
  */
 export default function TurfsScreen() {
@@ -69,6 +70,8 @@ export default function TurfsScreen() {
   const pool = useMemo(() => (placed && sport ? placed.filter((t) => playsSport(t, sport)) : placed), [placed, sport]);
   const areas = useMemo(() => (pool ? areaRows(pool) : []), [pool]);
   const owners = useMemo(() => (pool ? ownersNear(pool) : []), [pool]);
+  // With a sport chip on, every row is already that sport: the court rows are for browsing all.
+  const courts = useMemo(() => (placed && !sport ? courtRows(placed) : []), [placed, sport]);
   const [trendAsk, setTrendAsk] = useState(false);
   const within = pool ? pool.filter((t) => t.km <= 25).length : 0;
 
@@ -170,7 +173,14 @@ export default function TurfsScreen() {
               ))}
             </Row>
           ))}
-          {!owners.length && !areas.length ? (
+          {courts.map((c) => (
+            <Row key={c.sport} title={`${c.title} ${source.kind === 'gps' ? 'near you' : `in ${source.city.label}`}`} onMore={() => search({ sport: c.sport })}>
+              {c.turfs.map((t) => (
+                <TurfTile key={t.k} t={t} width={TILE_W} />
+              ))}
+            </Row>
+          ))}
+          {!owners.length && !areas.length && !courts.length ? (
             <Notice
               title={sport ? `No ${sport.toLowerCase()} turfs close by yet` : 'No turfs close by yet'}
               body="Search any turf in India by name or area, or pick another city."
