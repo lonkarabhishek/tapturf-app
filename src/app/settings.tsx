@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { BallSwitch } from '@/components/ball-switch';
+import { Segmented } from '@/components/inputs';
 import { ask, LIVE_RED } from '@/components/me-parts';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -13,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { BUILD } from '@/build';
 import { signOut, useSession } from '@/lib/auth';
 import { setHapticsOn, useHapticsOn } from '@/lib/haptics';
+import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
 import { Icon, type IconName } from '@/components/icons';
@@ -20,7 +22,7 @@ import { Icon, type IconName } from '@/components/icons';
 /**
  * Settings and profile, opened from Me: your public profile, sharing it,
  * editing it on tapturf.in, haptics on this phone, privacy, terms and sign
- * out, as one grouped list.
+ * out, as one grouped list. Theme (Light by default, Dark or System) is kept on this phone (lib/themePref.ts).
  */
 
 const SITE = 'https://www.tapturf.in';
@@ -30,6 +32,7 @@ export default function SettingsScreen() {
   const session = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
   const haptics = useHapticsOn();
+  const themePref = useThemePref();
 
   useEffect(() => {
     if (!session) return;
@@ -63,6 +66,22 @@ export default function SettingsScreen() {
       ) : null}
 
       <Group title="On this phone">
+        <Item
+          icon={themePref === 'dark' ? 'moon' : 'sun'}
+          title="Theme"
+          body={themePref === 'system' ? 'Follows your phone: light or dark.' : themePref === 'dark' ? 'Dark, whatever your phone uses.' : 'Light, whatever your phone uses.'}
+        />
+        <View style={styles.themeRow}>
+          <Segmented<ThemePref>
+            options={[
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+              { value: 'system', label: 'System' },
+            ]}
+            value={themePref}
+            onChange={setThemePref}
+          />
+        </View>
         <Item
           icon="vibrate"
           title="Vibration and haptics"
@@ -144,6 +163,7 @@ function Item({ icon, title, body, onPress, right, external, danger }: { icon: I
 }
 
 const styles = StyleSheet.create({
+  themeRow: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
   flex: { flex: 1 },
   groupWrap: { gap: 6 },
   groupTitle: { fontSize: 12, lineHeight: 16, fontWeight: 700, letterSpacing: 0.8, marginLeft: 4 },

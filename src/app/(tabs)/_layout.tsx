@@ -1,6 +1,8 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useState } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Platform } from 'react-native';
+
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/components/me-tab-photo';
 

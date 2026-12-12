@@ -619,3 +619,10 @@ Checked on web in dark (Home, Games, Tools, Me) and light (Home) with stand-ins;
 - The game page now reads confirmed_tagged (the count of tagged players still to answer) to work out who is in.
 
 Checked on web with stand-ins signed in as the host: edit, bad name refused, untag, tag, price, length, level, move, a refused save (closed), a good save (exact PATCH body checked), delete (removal check, confirm, DELETE). No writes to real data, no page errors. iOS and Android bundles build. Not checked on phones or against the real server: the real server may refuse a change the stand-ins took.
+
+### 12 Dec · theme choice
+- Settings, On this phone: Theme with Light, Dark and System. Light is the default for everyone (before, the app followed the phone). Kept on this phone (src/lib/themePref.ts, key tapturf_app_theme_v1).
+- Every light or dark check now goes through hooks/use-color-scheme (the root layout, the tab bar and the owner calendar read React Native's directly before). On iOS and Android the choice also goes to Appearance.setColorScheme, so the phone's own parts (tab bar, alert boxes, pickers) follow it.
+- Someone who picked Dark or System sees Light for a moment at launch while the choice is read.
+
+Checked on web with the browser in dark: opens Light, Dark and System switch to dark, Light back, the choice survives a reload and applies on other tabs. No page errors. iOS and Android bundles build. Not checked on phones: whether Expo Go's tab bar and alert boxes follow the override.

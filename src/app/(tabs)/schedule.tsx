@@ -1,6 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { Button } from '@/components/button';
 import { FilterBar, FilterChip, Sheet } from '@/components/filter-bar';
