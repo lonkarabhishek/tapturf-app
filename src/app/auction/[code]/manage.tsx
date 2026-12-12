@@ -41,7 +41,10 @@ const TABS: { value: Tab; label: string }[] = [
 ];
 const KEEP_AWAKE = 'auction-desk';
 type RoleChoice = Role | 'none';
-const ROLE_OPTIONS: { value: RoleChoice; label: string }[] = [{ value: 'none', label: 'Any' }, ...ROLES.map((r) => ({ value: r as RoleChoice, label: ROLE_LABEL[r].replace('Wicketkeeper', 'Keeper').replace('All-rounder', 'All-round') }))];
+const ROLE_OPTIONS: { value: RoleChoice; label: string }[] = [
+  { value: 'none', label: 'Any' },
+  ...ROLES.map((r) => ({ value: r as RoleChoice, label: ROLE_LABEL[r].replace('Wicketkeeper', 'Keeper').replace('All-rounder', 'All-round') })),
+];
 const site = (code: string, page = '') => `https://www.tapturf.in/auction/${code}${page}`;
 
 export default function AuctionDeskScreen() {
@@ -110,7 +113,7 @@ export default function AuctionDeskScreen() {
     if (r.ok) {
       if (r.manage) setManage(r.manage);
       else if (op.op === 'approve' || op.op === 'reject' || op.op === 'team_token') void loadManage();
-      if (op.op === 'sold') haptic.celebrate();
+      if (op.op === 'sold' || op.op === 'finish') haptic.celebrate();
       else if (op.op === 'unsold') haptic.warning();
       else haptic.tap();
       after?.();
@@ -119,15 +122,15 @@ export default function AuctionDeskScreen() {
     Alert.alert('Not done', errorText(r.error, r.field));
     return false;
   };
-  const confirm = (title: string, body: string, yes: string, op: Op) => {
+  const confirm = (title: string, body: string, yes: string, op: Op, after?: () => void) => {
     // React Native's Alert has no buttons on the web: the browser's own confirm there.
     if (Platform.OS === 'web') {
-      if (globalThis.confirm?.(`${title}\n${body}`)) void run(op);
+      if (globalThis.confirm?.(`${title}\n${body}`)) void run(op, after);
       return;
     }
     Alert.alert(title, body, [
       { text: 'Cancel', style: 'cancel' },
-      { text: yes, style: 'destructive', onPress: () => void run(op) },
+      { text: yes, style: 'destructive', onPress: () => void run(op, after) },
     ]);
   };
 
@@ -167,9 +170,7 @@ export default function AuctionDeskScreen() {
         <Stack.Screen options={{ title: 'Run auction' }} />
         <Card>
           <ThemedText type="smallBold">This phone does not run this auction yet</ThemedText>
-          <ThemedText type="small">
-            An auction is run from the phone or computer that created it. If you created it, sign in with the same Google account to run it from this phone too.
-          </ThemedText>
+          <ThemedText type="small">An auction is run from the phone or computer that created it. If you created it, sign in with the same Google account to run it from this phone too.</ThemedText>
         </Card>
         <View style={styles.row}>
           <Button label="Sign in and run it here" onPress={takeOver} />
@@ -204,7 +205,8 @@ export default function AuctionDeskScreen() {
       <Stack.Screen options={{ title: 'Run auction' }} />
       <ThemedText type="subtitle">{a.name}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {a.status === 'setup' ? 'Getting ready' : a.status === 'live' ? (a.paused ? 'Live · paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Taken down'} · {t.players} players · {t.upcoming} to go · {a.settings.mode === 'room' ? 'bids called in the room' : "bids from owners' phones"}
+        {a.status === 'setup' ? 'Getting ready' : a.status === 'live' ? (a.paused ? 'Live · paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Taken down'} · {t.players} players · {t.upcoming} to go ·{' '}
+        {a.settings.mode === 'room' ? 'bids called in the room' : "bids from owners' phones"}
       </ThemedText>
       <Segmented options={TABS} value={tab} onChange={setTab} />
       <SoundButton on={sound.on} toggle={sound.toggle} />
@@ -266,7 +268,17 @@ export default function AuctionDeskScreen() {
                   onPress={() => void run({ op: 'sold', player: lotPlayer.id }, () => setTeam(null))}
                   disabled={busy || lot.bid == null}
                 />
-                <Button label="Unsold" variant="secondary" onPress={() => void run({ op: 'unsold', player: lotPlayer.id }, () => setTeam(null))} disabled={busy} />
+                <Button
+                  label="Unsold"
+                  variant="secondary"
+                  onPress={() =>
+                    // With a bid on the table, Unsold throws it away: ask first. With none, it is the usual next step.
+                    lot.bid != null
+                      ? confirm('Mark unsold?', `The bid of ${money(lot.bid, a.settings.unit)} will be dropped.`, 'Unsold', { op: 'unsold', player: lotPlayer.id }, () => setTeam(null))
+                      : void run({ op: 'unsold', player: lotPlayer.id }, () => setTeam(null))
+                  }
+                  disabled={busy}
+                />
               </View>
               <View style={styles.row}>
                 <Button label="+10 s" variant="secondary" onPress={() => void run({ op: 'extend', seconds: 10 })} disabled={busy || a.paused} />
@@ -310,7 +322,12 @@ export default function AuctionDeskScreen() {
 
           {a.status !== 'setup' ? (
             <View style={styles.row}>
-              <Button label="Undo last" variant="secondary" onPress={() => confirm('Undo the last change?', 'The last bid, sale or player on the block is taken back.', 'Undo', { op: 'undo' })} disabled={busy || !a.feed.length} />
+              <Button
+                label="Undo last"
+                variant="secondary"
+                onPress={() => confirm('Undo the last change?', 'The last bid, sale or player on the block is taken back.', 'Undo', { op: 'undo' })}
+                disabled={busy || !a.feed.length}
+              />
             </View>
           ) : null}
           <Teams a={a} highlight={lot?.team} />
@@ -331,12 +348,17 @@ export default function AuctionDeskScreen() {
                       {[w.role ? ROLE_LABEL[w.role] : null, w.stats.note].filter(Boolean).join(' · ') || 'No details'}
                     </ThemedText>
                   </View>
-                  <Pressable onPress={() => void run({ op: 'approve', ids: [w.id] })} accessibilityRole="button" style={styles.smallBtn}>
+                  <Pressable onPress={() => void run({ op: 'approve', ids: [w.id] })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Add ${w.name}`} style={styles.smallBtn}>
                     <ThemedText type="smallBold" style={{ color: theme.primary }}>
                       Add
                     </ThemedText>
                   </Pressable>
-                  <Pressable onPress={() => void run({ op: 'reject', ids: [w.id] })} accessibilityRole="button" style={styles.smallBtn}>
+                  <Pressable
+                    onPress={() => confirm(`Say no to ${w.name}?`, 'They will not be in this auction.', 'Say no', { op: 'reject', ids: [w.id] })}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Say no to ${w.name}`}
+                    style={styles.smallBtn}>
                     <ThemedText type="small" style={{ color: theme.accent }}>
                       No
                     </ThemedText>
@@ -423,9 +445,7 @@ export default function AuctionDeskScreen() {
                     disabled={!link}
                   />
                 </View>
-                <Pressable
-                  onPress={() => confirm(`New link for ${x.name}?`, 'The old bid link stops working.', 'Make a new one', { op: 'team_token', id: x.id })}
-                  accessibilityRole="button">
+                <Pressable onPress={() => confirm(`New link for ${x.name}?`, 'The old bid link stops working.', 'Make a new one', { op: 'team_token', id: x.id })} accessibilityRole="button">
                   <ThemedText type="small" style={{ color: theme.accent }}>
                     Make a new link (the old one stops working)
                   </ThemedText>
@@ -448,5 +468,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   teamChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 2 },
   pendingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
-  smallBtn: { paddingHorizontal: 10, paddingVertical: 8 },
+  smallBtn: { paddingHorizontal: 12, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
 });

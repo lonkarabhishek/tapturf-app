@@ -240,7 +240,16 @@ export default function TurfSearchScreen() {
             ) : null}
           </Pressable>
         </View>
-        {failed && !all ? <Notice title="Could not load turfs" body="Check your connection and open this page again." /> : null}
+        {failed && !all ? (
+          <Notice
+            title="Could not load turfs"
+            body="Check your connection."
+            onRetry={() => {
+              setFailed(false);
+              void loadMapTurfs().then((t) => (t ? setAll(t) : setFailed(true)));
+            }}
+          />
+        ) : null}
         {litFailed ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
             Could not check floodlights just now. Showing every turf.

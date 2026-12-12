@@ -430,3 +430,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - The Trending row on Explore is gone. "🔥 Trending" is the last chip after the sports; it opens a sheet with two choices (📍 Trending near you / in <city>, 🇮🇳 Trending in India) that open the Trending page on that view (/trending?view=near|india). The Trending page, the turf page badge and everything else are unchanged.
 - Also in this build: text below 11 pt raised to 11 (UX audit, first fix).
 - Checked: tsc, lint, web / iOS / Android bundles; stand-in browser test (row gone, chip asks, both choices open the right view; no writes, no page errors). Not checked here: real phones.
+
+### UX audit against the Laws of UX
+- Asked for: make sure the app follows the Laws of UX; audit the whole app, fix the clear ones, write it up in docs/ux-audit.md.
+- Fixed: typed numbers (250.50 no longer becomes 25050; overs with a comma), leave-without-posting guard on Host a game, confirms before declining a request / marking a bid lot unsold / signing out, no double taps on Confirm/Cancel, red Wicket and red cancel buttons, a next step on empty screens, free hour tap preselects the time in the ask sheet, Open requests opens Me on Requests, bigger tap areas on small buttons and chips, auction clock label at least 11, developer sign-in text hidden outside development.
+- Needs the user's decision (in docs/ux-audit.md): the brand teal and pink contrast, Home gradient contrast.
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles; stand-in browser tests (Explore/search, Trending chip, turf page badge, Host button, join panel, the new leave guard: back after picking a sport asks and Stay keeps the step, nothing posted; no writes, no page errors). Two old test scripts (the old turf list and the single-page host form) no longer match the screens and were not used. Not checked here: real phones, the native Alert dialogs (the web build uses the browser's confirm box).

@@ -34,7 +34,8 @@ export default function NrrCalculatorScreen() {
   const oversError = (v: string, p: ReturnType<typeof parseOvers>) => (v !== '' && !p.ok ? p.error : null);
   const runsError = (v: string) => (v !== '' && !runsOk(toRuns(v)) ? 'Runs are a whole number, 0 to 2000' : null);
   const digits = (s: string) => s.replace(/[^0-9]/g, '');
-  const oversText = (s: string) => s.replace(/[^0-9.]/g, '');
+  // Some keyboards type a comma for the decimal point: "5,3" is 5.3 overs, never 53.
+  const oversText = (s: string) => s.replace(/,/g, '.').replace(/[^0-9.]/g, '');
 
   const nrrColor = result?.nrr != null && result.nrr < 0 ? theme.accent : theme.primary;
 

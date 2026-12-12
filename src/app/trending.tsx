@@ -120,7 +120,7 @@ export default function TrendingScreen() {
             <HotList hot={near} />
           </>
         ) : near ? (
-          <Notice title="Nothing trending close by yet" body="No turf within 25 km is among the most viewed on TapTurf. See what is trending across India." />
+          <Notice title="Nothing trending close by yet" body="No turf within 25 km is among the most viewed on TapTurf." actionLabel="See trending in India" onRetry={() => setView('india')} />
         ) : null
       ) : india ? (
         india.length ? (

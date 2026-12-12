@@ -94,6 +94,7 @@ export default function TurfScreen() {
   const [photo, setPhoto] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
+  const [askPick, setAskPick] = useState<{ date: string; start: number } | null>(null);
   const [extras, setExtras] = useState<TurfExtras | null>(null);
   const [rank, setRank] = useState<number | null>(null);
   const [free, setFree] = useState<{ day: SlotDay; free: Slot[] } | null>(null);
@@ -371,7 +372,9 @@ export default function TurfScreen() {
                 ) : null}
 
                 {free ? (
-                  <Section title={`🟢 Free ${free.day.chip === 'Today' ? 'today' : free.day.chip.toLowerCase()}`} hint="The owner marked these hours free in the last 24 hours. Ask before you go.">
+                  <Section
+                    title={`🟢 Free ${free.day.chip === 'Today' ? 'today' : free.day.chip.toLowerCase()}`}
+                    hint={turf.whatsapp ? 'The owner marked these hours free in the last 24 hours. Tap one to ask for it.' : 'The owner marked these hours free in the last 24 hours. Call to book them.'}>
                     <View style={styles.slots}>
                       {free.free.slice(0, 12).map((sl) => (
                         <Pressable
@@ -379,11 +382,15 @@ export default function TurfScreen() {
                           disabled={!turf.whatsapp}
                           onPress={() => {
                             haptic.select();
+                            // The sheet's day is the calendar date; an after-midnight hour is the night of the business day.
+                            const [, hm] = sl.key.split('T');
+                            const [h, m] = hm.split(':').map(Number);
+                            setAskPick({ date: free.day.date, start: (sl.afterMidnight ? 1440 : 0) + h * 60 + m });
                             setAsking(true);
                           }}
                           accessibilityRole="button"
                           accessibilityLabel={`${sl.range} is free${turf.whatsapp ? '. Ask for it' : ''}`}
-                          style={({ pressed }) => [styles.slot, { borderColor: '#2E7D32' }, pressed && { opacity: 0.7 }]}>
+                          style={({ pressed }) => [styles.slot, { borderColor: '#2E7D32' }, !turf.whatsapp && styles.slotOff, pressed && { opacity: 0.7 }]}>
                           <Text style={styles.slotText}>{sl.label}</Text>
                         </Pressable>
                       ))}
@@ -514,7 +521,7 @@ export default function TurfScreen() {
             : null}
         </View>
       </SafeAreaView>
-      {turf?.whatsapp ? <SlotAskSheet open={asking} onClose={() => setAsking(false)} turfName={name} slug={turf.slug ?? null} sports={turf.sports ?? []} whatsapp={turf.whatsapp} /> : null}
+      {turf?.whatsapp ? <SlotAskSheet open={asking} onClose={() => setAsking(false)} turfName={name} slug={turf.slug ?? null} sports={turf.sports ?? []} whatsapp={turf.whatsapp} pick={askPick} /> : null}
 
       <Modal visible={viewer != null} animationType="fade" onRequestClose={() => setViewer(null)} supportedOrientations={['portrait', 'landscape']}>
         <View style={styles.viewer}>
@@ -728,6 +735,7 @@ function ReviewCard({ r }: { r: Review }) {
 }
 
 const styles = StyleSheet.create({
+  slotOff: { opacity: 0.55 },
   ownerBanner: {
     flexDirection: 'row',
     gap: Spacing.three,

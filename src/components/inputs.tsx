@@ -79,6 +79,7 @@ export function Stepper({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={a11y}
+      hitSlop={6}
       style={({ pressed }) => [styles.stepBtn, { backgroundColor: theme.backgroundSelected }, (pressed || disabled) && { opacity: 0.5 }]}>
       <Text style={[styles.stepBtnText, { color: theme.text }]}>{label}</Text>
     </Pressable>

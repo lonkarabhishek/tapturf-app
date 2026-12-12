@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
@@ -140,7 +140,16 @@ async function loadAll(): Promise<State> {
 export default function MeScreen() {
   const session = useSession();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [tab, setTab] = useState<Tab>('games');
+  // "Open requests" on a game page opens Me on Requests (?tab=requests): no hunting for the tab.
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'requests' || v === 'matches' || v === 'alerts' ? v : null);
+  const [tab, setTab] = useState<Tab>(asTab(params.tab) ?? 'games');
+  const [askedTab, setAskedTab] = useState(params.tab);
+  if (params.tab !== askedTab) {
+    setAskedTab(params.tab);
+    const t = asTab(params.tab);
+    if (t) setTab(t);
+  }
   const [refreshing, setRefreshing] = useState(false);
   const signedIn = !!session;
 
@@ -581,7 +590,7 @@ function Section({ title, children, right }: { title: string; children: React.Re
   );
 }
 
-function Empty({ text, icon = '✨' }: { text: string; icon?: string }) {
+function Empty({ text, icon = '✨', action }: { text: string; icon?: string; action?: { label: string; onPress: () => void } }) {
   const theme = useTheme();
   return (
     <View style={[styles.empty, { borderColor: theme.border }]}>
@@ -589,6 +598,7 @@ function Empty({ text, icon = '✨' }: { text: string; icon?: string }) {
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
         {text}
       </ThemedText>
+      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
     </View>
   );
 }
@@ -712,7 +722,7 @@ function GamesTab({ d }: { d: Data }) {
     <>
       {d.gamesError ? <Notice title="Some games could not be read" body={d.gamesError} /> : null}
       <Section title="Upcoming" right={upcoming.length ? String(upcoming.length) : undefined}>
-        {upcoming.length ? upcoming.map((g) => <GameCard key={g.id} g={g} />) : <Empty icon="🏟️" text="No upcoming games. Find one in the Games tab." />}
+        {upcoming.length ? upcoming.map((g) => <GameCard key={g.id} g={g} />) : <Empty icon="🏟️" text="No upcoming games yet." action={{ label: 'Find a game', onPress: () => router.navigate('/games') }} />}
       </Section>
       {past.length ? (
         <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
@@ -785,10 +795,18 @@ function RequestsTab({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               ) : null}
               <View style={styles.buttons}>
                 <View style={styles.flex}>
-                  <Button label="Accept" loading={busy === r.id} onPress={() => void act(r.id, () => answerRequest(r.id, true))} />
+                  <Button label="Accept" loading={busy === `${r.id}:yes`} disabled={busy === `${r.id}:no`} onPress={() => void act(`${r.id}:yes`, () => answerRequest(r.id, true))} />
                 </View>
                 <View style={styles.flex}>
-                  <Button label="Decline" variant="secondary" disabled={busy === r.id} onPress={() => void act(r.id, () => answerRequest(r.id, false))} />
+                  <Button
+                    label="Decline"
+                    variant="secondary"
+                    loading={busy === `${r.id}:no`}
+                    disabled={busy === `${r.id}:yes`}
+                    onPress={async () => {
+                      if (await ask(`Say no to ${r.requester_name}?`, 'They will be told their request was declined.', 'Decline')) void act(`${r.id}:no`, () => answerRequest(r.id, false));
+                    }}
+                  />
                 </View>
               </View>
             </View>

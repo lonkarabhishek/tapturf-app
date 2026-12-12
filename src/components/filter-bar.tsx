@@ -34,6 +34,7 @@ export function FilterChip({ label, on, onPress, picker, accessibilityLabel }: {
       }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={6}
       accessibilityState={picker ? undefined : { selected: on }}
       style={({ pressed }) => [styles.chip, on ? { backgroundColor: theme.primary, borderColor: theme.primary } : { backgroundColor: 'transparent', borderColor: theme.border }, pressed && { opacity: 0.75 }]}>
       <ThemedText type="small" numberOfLines={1} style={{ color: on ? '#fff' : theme.text, fontWeight: on ? 700 : 600 }}>

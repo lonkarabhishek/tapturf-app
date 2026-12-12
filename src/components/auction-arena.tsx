@@ -160,7 +160,7 @@ export function ClockRing({ left, total, paused, size = 78 }: { left: number | n
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.ringText]}>
         <Text style={{ color, fontSize: size * 0.36, lineHeight: size * 0.4, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{String(secs)}</Text>
-        <Text style={{ color: AU.dim, fontSize: Math.max(8, size * 0.1), fontWeight: '700', letterSpacing: 1.2 }}>{paused ? 'PAUSED' : secs <= 0 ? 'TIME UP' : 'SEC'}</Text>
+        <Text style={{ color: AU.dim, fontSize: Math.max(11, size * 0.1), fontWeight: '700', letterSpacing: 1.2 }}>{paused ? 'PAUSED' : secs <= 0 ? 'TIME UP' : 'SEC'}</Text>
       </View>
     </Animated.View>
   );

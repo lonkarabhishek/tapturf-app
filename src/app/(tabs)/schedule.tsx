@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View, useColorScheme } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FilterBar, FilterChip, Sheet } from '@/components/filter-bar';
@@ -144,6 +144,8 @@ export default function CalendarScreen() {
 
 function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload: () => Promise<void> }) {
   const theme = useTheme();
+  // Booked hours stay clearly darker than free ones in dark mode too.
+  const dark = useColorScheme() === 'dark';
   const [view, setView] = useState<OwnerSlots>(data.slots);
   const [q, setQ] = useState<Queue>(() => queueOf(data.slots.booked));
   const qRef = useRef(q);
@@ -389,7 +391,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
                 const ask = !isBooked ? waiting.get(s.key) : undefined;
                 const saving = unsaved(q, s.key);
                 const label = req ? `Booked on TapTurf${req.name ? ` · ${req.name}` : ''}` : isBooked ? 'Booked' : ask ? `Free · ${ask.name ?? 'A player'} asked` : 'Free';
-                const bg = req ? theme.primary : isBooked ? '#2B2D31' : ask ? '#FFF4D6' : theme.backgroundElement;
+                const bg = req ? theme.primary : isBooked ? (dark ? '#4A4F57' : '#2B2D31') : ask ? '#FFF4D6' : theme.backgroundElement;
                 const fg = isBooked ? '#fff' : ask ? '#7A5200' : theme.text;
                 return (
                   <Pressable
@@ -428,7 +430,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
             </ThemedText>
             {open.note ? <ThemedText type="small">“{open.note}”</ThemedText> : null}
             {open.phone ? <Button label={`📞 Call ${open.name ?? 'the player'}`} onPress={() => void Linking.openURL(`tel:${open.phone}`).catch(() => {})} /> : null}
-            <Button label="Cancel this booking" variant="secondary" onPress={() => void cancelBooking(open)} loading={busy} disabled={busy} />
+            <Button label="Cancel this booking" variant="danger" onPress={() => void cancelBooking(open)} loading={busy} disabled={busy} />
           </View>
         ) : null}
       </Sheet>

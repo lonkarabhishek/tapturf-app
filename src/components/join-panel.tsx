@@ -128,6 +128,11 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
             />
           </View>
         ) : null}
+        {s === 'declined' ? (
+          <View style={styles.row}>
+            <Button label="Find another game" variant="secondary" onPress={() => router.navigate('/games')} />
+          </View>
+        ) : null}
       </Card>
     );
   }
@@ -139,6 +144,9 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
         <ThemedText type="small" themeColor="textSecondary">
           Find another one in the Games tab.
         </ThemedText>
+        <View style={styles.row}>
+          <Button label="Find another game" variant="secondary" onPress={() => router.navigate('/games')} />
+        </View>
       </Card>
     );
   }
@@ -211,7 +219,7 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
         Players who ask to join show up in Me, under Requests.
       </ThemedText>
       <View style={styles.row}>
-        <Button label="Open requests" variant="secondary" onPress={() => router.push('/me')} />
+        <Button label="Open requests" variant="secondary" onPress={() => router.push({ pathname: '/me', params: { tab: 'requests' } })} />
       </View>
       <TextField
         label="Post an update"

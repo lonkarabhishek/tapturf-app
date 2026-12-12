@@ -33,9 +33,10 @@ const STARTS = [...Array.from({ length: 19 }, (_, i) => (i + 5) * 60), 1440, 150
 const TEAM = /football|futsal|cricket|hockey|basketball|volleyball|throwball|handball|frisbee|kabaddi|rugby/i;
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
-type Props = { open: boolean; onClose: () => void; turfName: string; slug: string | null; sports: string[]; whatsapp: NormalizedIndianPhone };
+/** `pick`: a free hour tapped on the turf page (its date and start in minutes), chosen when the sheet opens. */
+type Props = { open: boolean; onClose: () => void; turfName: string; slug: string | null; sports: string[]; whatsapp: NormalizedIndianPhone; pick?: { date: string; start: number } | null };
 
-export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp }: Props) {
+export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp, pick }: Props) {
   const theme = useTheme();
   // Read once when the sheet is made: today's times still to come.
   const [now] = useState(() => Date.now());
@@ -45,6 +46,16 @@ export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp }
   const [day, setDay] = useState(0);
   const [start, setStart] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<(typeof MINUTES)[number]>(60);
+  // A free hour tapped on the turf page arrives already chosen (no finding it again).
+  const [seenPick, setSeenPick] = useState(pick);
+  if (pick !== seenPick) {
+    setSeenPick(pick);
+    if (pick) {
+      const d = days.indexOf(pick.date);
+      if (d >= 0) setDay(d);
+      if (STARTS.includes(pick.start)) setStart(pick.start);
+    }
+  }
   const choices = useMemo(
     () =>
       [

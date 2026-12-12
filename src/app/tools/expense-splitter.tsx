@@ -77,7 +77,13 @@ export default function ExpenseSplitterScreen() {
                 label={`${C.amount} (₹)`}
                 value={e.amount ? String(e.amount) : ''}
                 onChangeText={(v) => {
-                  const n = Number(v.replace(/[^0-9]/g, '').slice(0, 6));
+                  // Whole rupees: a pasted "250.50" keeps 250 (never 25050); commas and spaces are dropped.
+                  const n = Number(
+                    v
+                      .split('.')[0]
+                      .replace(/[^0-9]/g, '')
+                      .slice(0, 6),
+                  );
                   setExpense(i, { amount: Math.min(LIMITS.amount, n || 0) });
                 }}
                 keyboardType="number-pad"

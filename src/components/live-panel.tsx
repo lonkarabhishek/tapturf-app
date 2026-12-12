@@ -22,7 +22,9 @@ export async function askSignIn(): Promise<boolean> {
   if ('cancelled' in r || 'notBack' in r) {
     Alert.alert(
       'Sign-in did not come back',
-      `If Google sent you to the tapturf.in website, Supabase does not allow this app's return address yet. Add it under Authentication, URL Configuration, Redirect URLs:\n\n${returnUrl()}`,
+      __DEV__
+        ? `If Google sent you to the tapturf.in website, Supabase does not allow this app's return address yet. Add it under Authentication, URL Configuration, Redirect URLs:\n\n${returnUrl()}`
+        : 'Please try again. If it keeps happening, sign in from the Me tab first.',
     );
     return false;
   }
@@ -64,13 +66,22 @@ export function LivePanel({ live, signedInAs, what }: { live: ReturnType<typeof 
         <View style={styles.row}>
           <Button label={s.kind === 'starting' || busy ? 'Starting...' : 'Go live'} onPress={goLive} disabled={s.kind === 'starting' || busy} />
         </View>
-        {!signedInAs ? (
+        {/* Setup help for the developer only, players never need to see it. */}
+        {__DEV__ && !signedInAs ? (
           <ThemedText type="small" themeColor="textSecondary" selectable>
             Sign-in return address: {returnUrl()}
           </ThemedText>
         ) : null}
         {signedInAs ? (
-          <Pressable onPress={() => signOut()} accessibilityRole="button">
+          <Pressable
+            onPress={() =>
+              Alert.alert('Sign out?', 'You can sign in again any time.', [
+                { text: 'Stay', style: 'cancel' },
+                { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
+              ])
+            }
+            accessibilityRole="button"
+            hitSlop={8}>
             <ThemedText type="small" themeColor="textSecondary">
               Signed in as {signedInAs} · Sign out
             </ThemedText>

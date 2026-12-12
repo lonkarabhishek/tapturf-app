@@ -381,7 +381,10 @@ export default function CricketScorerScreen() {
           </View>
           <View style={styles.row}>
             <Button label="5" variant="secondary" onPress={() => send(ballOf(extra, 5))} />
-            <Button label="Wicket" onPress={() => setWicket(true)} />
+            {/* The biggest moment of a ball: red, as in the umpire counter and scoreboards, never the same teal as 4 and 6. */}
+            <Pressable onPress={() => setWicket(true)} accessibilityRole="button" accessibilityLabel="Wicket" style={({ pressed }) => [styles.wicketBtn, pressed && styles.pressed]}>
+              <Text style={styles.wicketText}>Wicket</Text>
+            </Pressable>
           </View>
           {extra !== 'none' ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -427,6 +430,8 @@ export default function CricketScorerScreen() {
 }
 
 const styles = StyleSheet.create({
+  wicketBtn: { flex: 1, minHeight: 50, borderRadius: 999, backgroundColor: '#E5484D', alignItems: 'center', justifyContent: 'center' },
+  wicketText: { color: '#fff', fontSize: 16, fontWeight: 800 },
   row: { flexDirection: 'row', gap: Spacing.two },
   flex: { flex: 1 },
   center: { alignItems: 'center', gap: Spacing.one },

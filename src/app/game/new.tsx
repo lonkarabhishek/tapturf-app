@@ -1,6 +1,6 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
@@ -169,6 +169,9 @@ export default function HostGameScreen() {
     setSending(false);
     if (r.ok) {
       haptic.celebrate();
+      setPosted(true);
+      // After the leave guard has turned off with the render this causes.
+      await new Promise((done) => setTimeout(done, 0));
       router.replace({ pathname: '/game/[id]', params: { id: r.id } });
       setTimeout(() => Alert.alert('Your game is up', 'Share it so players can ask to join. Requests show on the game and on the Me tab.'), 400);
     } else {
@@ -184,6 +187,20 @@ export default function HostGameScreen() {
 
   // The steps: 0 sport, 1 where, 2 when, 3 players and cost, 4 check and post.
   const [step, setStep] = useState(0);
+  // Leaving a game half made asks first (it is not saved anywhere until it is posted).
+  const navigation = useNavigation();
+  const [posted, setPosted] = useState(false);
+  usePreventRemove(step > 0 && !posted && !sending, ({ data }) => {
+    // Alert has no buttons on web, so the web build asks with the browser's own box.
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.('Leave without posting? What you picked will be lost.')) navigation.dispatch(data.action);
+      return;
+    }
+    Alert.alert('Leave without posting?', 'Your game is not posted yet, and what you picked will be lost.', [
+      { text: 'Stay', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
   const go = (n: number) => {
     haptic.select();
     setError(null);
@@ -451,6 +468,7 @@ function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () 
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
+      hitSlop={6}
       style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
       <ThemedText type="small" style={{ color: on ? '#fff' : theme.text, fontWeight: on ? 700 : 600 }}>
         {label}

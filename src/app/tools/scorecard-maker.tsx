@@ -48,7 +48,11 @@ const score = (runs: string, wkts: string, overs: string) => {
   return `${runs}${w}${o}`;
 };
 const digits = (x: string, max: number) => x.replace(/[^0-9]/g, '').slice(0, max);
-const oversText = (x: string) => x.replace(/[^0-9.]/g, '').slice(0, 5);
+const oversText = (x: string) =>
+  x
+    .replace(/,/g, '.')
+    .replace(/[^0-9.]/g, '')
+    .slice(0, 5);
 
 /** The square card. k: screen points per card pixel. */
 function ResultCard({ c, k }: { c: Form; k: number }) {

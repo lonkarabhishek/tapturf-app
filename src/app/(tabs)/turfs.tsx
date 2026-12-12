@@ -170,7 +170,14 @@ export default function TurfsScreen() {
               ))}
             </Row>
           ))}
-          {!owners.length && !areas.length ? <Notice title={sport ? `No ${sport.toLowerCase()} turfs close by yet` : 'No turfs close by yet'} body="Search all of India, or pick another city." /> : null}
+          {!owners.length && !areas.length ? (
+            <Notice
+              title={sport ? `No ${sport.toLowerCase()} turfs close by yet` : 'No turfs close by yet'}
+              body="Search any turf in India by name or area, or pick another city."
+              actionLabel="Search turfs"
+              onRetry={() => search({ focus: '1' })}
+            />
+          ) : null}
           <Pressable onPress={() => search()} accessibilityRole="button" style={({ pressed }) => [styles.mapBtn, { backgroundColor: theme.text }, pressed && styles.pressed]}>
             <Text style={[styles.mapBtnText, { color: theme.background }]}>
               🗺️ Show {within ? `all ${within.toLocaleString('en-IN')}` : 'all'} {sport ? `${sport.toLowerCase()} ` : ''}turfs on the map

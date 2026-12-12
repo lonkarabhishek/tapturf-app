@@ -14,8 +14,8 @@ export function Loading() {
   );
 }
 
-/** An empty or error state, with an optional retry. */
-export function Notice({ title, body, onRetry }: { title: string; body?: string; onRetry?: () => void }) {
+/** An empty or error state, with an optional action: "Try again" unless `actionLabel` names what the button really does. */
+export function Notice({ title, body, onRetry, actionLabel = 'Try again' }: { title: string; body?: string; onRetry?: () => void; actionLabel?: string }) {
   return (
     <Card>
       <ThemedText type="smallBold">{title}</ThemedText>
@@ -26,7 +26,7 @@ export function Notice({ title, body, onRetry }: { title: string; body?: string;
       ) : null}
       {onRetry ? (
         <View style={styles.retry}>
-          <Button label="Try again" variant="secondary" onPress={onRetry} />
+          <Button label={actionLabel} variant="secondary" onPress={onRetry} />
         </View>
       ) : null}
     </Card>

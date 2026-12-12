@@ -98,6 +98,8 @@ function TurfRequests({ row, many, onChange }: { row: Row; many: boolean; onChan
   const { v, b, error } = row;
 
   const act = async (r: BookingRequest, action: BookingAnswer) => {
+    // One answer at a time: a second tap while one is sending does nothing.
+    if (busy) return;
     const words =
       action === 'confirm'
         ? { t: 'Confirm this booking?', body: `${r.when}${r.name ? ` for ${r.name}` : ''}. Those hours will show as booked.`, yes: 'Confirm' }
@@ -155,14 +157,14 @@ function TurfRequests({ row, many, onChange }: { row: Row; many: boolean; onChan
           ) : null}
           {b.waiting.map((r) => (
             <Card key={r.id} r={r} busy={busy === r.id}>
-              <Btn label="Confirm" primary onPress={() => void act(r, 'confirm')} />
-              <Btn label="Decline" onPress={() => void act(r, 'decline')} />
+              <Btn label={busy === r.id ? 'Sending…' : 'Confirm'} primary disabled={!!busy} onPress={() => void act(r, 'confirm')} />
+              <Btn label="Decline" disabled={!!busy} onPress={() => void act(r, 'decline')} />
             </Card>
           ))}
           {b.confirmed.length ? <ThemedText style={styles.h3}>{`Confirmed · ${b.confirmed.length}`}</ThemedText> : null}
           {b.confirmed.map((r) => (
             <Card key={r.id} r={r} busy={busy === r.id} confirmed>
-              <Btn label="Cancel booking" onPress={() => void act(r, 'cancel')} />
+              <Btn label={busy === r.id ? 'Sending…' : 'Cancel booking'} danger disabled={!!busy} onPress={() => void act(r, 'cancel')} />
             </Card>
           ))}
         </>
@@ -188,14 +190,16 @@ function Card({ r, busy, confirmed, children }: { r: BookingRequest; busy: boole
   );
 }
 
-function Btn({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
+function Btn({ label, onPress, primary, danger, disabled }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean }) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.btn, primary ? { backgroundColor: theme.primary } : { borderColor: theme.border, borderWidth: 1 }, pressed && { opacity: 0.75 }]}>
-      <ThemedText type="smallBold" style={{ color: primary ? '#fff' : theme.text }}>
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [styles.btn, primary ? { backgroundColor: theme.primary } : { borderColor: danger ? '#E5484D' : theme.border, borderWidth: 1 }, pressed && { opacity: 0.75 }]}>
+      <ThemedText type="smallBold" style={{ color: primary ? '#fff' : danger ? '#E5484D' : theme.text }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -212,5 +216,5 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 18, padding: Spacing.three, gap: 4 },
   when: { fontSize: 17, fontWeight: '800' },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
-  btn: { borderRadius: Radius.pill, paddingHorizontal: 18, minHeight: 40, justifyContent: 'center' },
+  btn: { borderRadius: Radius.pill, paddingHorizontal: 18, minHeight: 44, justifyContent: 'center' },
 });

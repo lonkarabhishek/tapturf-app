@@ -167,7 +167,7 @@ export default function UmpireCounterScreen() {
         {small('wicket', 'Wicket', theme.accent)}
       </View>
 
-      <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button">
+      <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button" hitSlop={12}>
         <ThemedText type="smallBold" style={{ color: theme.primary }}>
           {showMore ? 'Hide' : C.more}
         </ThemedText>
@@ -222,7 +222,7 @@ export default function UmpireCounterScreen() {
         <View style={styles.rowBetween}>
           <ThemedText type="smallBold">{C.activity}</ThemedText>
           {count.activity.length ? (
-            <Pressable onPress={share} accessibilityRole="button">
+            <Pressable onPress={share} accessibilityRole="button" hitSlop={12}>
               <ThemedText type="small" style={{ color: theme.primary }}>
                 {C.share}
               </ThemedText>

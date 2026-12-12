@@ -92,7 +92,11 @@ export default function LiveScreen() {
       {data ? (
         <>
           <ThemedText type="smallBold">Live now</ThemedText>
-          {data.live.length ? data.live.map((m) => <MatchCard key={m.code} m={m} />) : <Notice title="Nothing live right now" body="Pull down to check again." />}
+          {data.live.length ? (
+            data.live.map((m) => <MatchCard key={m.code} m={m} />)
+          ) : (
+            <Notice title="Nothing live right now" body="Pull down to check again, or score your own match and share it live." actionLabel="Score a match" onRetry={() => router.push('/tools/cricket-scorer')} />
+          )}
           {data.tournaments.length ? (
             <>
               <ThemedText type="smallBold">Tournaments</ThemedText>

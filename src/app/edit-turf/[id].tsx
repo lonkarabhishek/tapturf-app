@@ -301,7 +301,7 @@ function Editor({ turf, saved, onSaved, onEdit }: { turf: OwnerTurf; saved: bool
                     key={k}
                     keyboardType="number-pad"
                     value={f.prices[k]}
-                    onChangeText={(v) => set('prices', { ...f.prices, [k]: v.replace(/\D/g, '').slice(0, 6) })}
+                    onChangeText={(v) => set('prices', { ...f.prices, [k]: v.split('.')[0].replace(/\D/g, '').slice(0, 6) })}
                     placeholder="–"
                     placeholderTextColor={theme.textSecondary}
                     accessibilityLabel={`${label} ${k.startsWith('weekend') ? 'weekend' : 'weekday'} price`}
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   choice: { flexDirection: 'row', borderRadius: Radius.pill, padding: 2, flexShrink: 0 },
   even: { flex: 1 },
-  choiceItem: { minHeight: 34, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  choiceItem: { minHeight: 40, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   short: { width: 90 },
