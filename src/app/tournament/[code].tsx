@@ -1,15 +1,16 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Row } from '@/components/cricket';
-import { Segmented } from '@/components/inputs';
+import { TabBar } from '@/components/me-parts';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
 import { tournamentSecret } from '@/lib/tournamentHost';
@@ -17,11 +18,13 @@ import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/
 import { formatLabel, qualifyWord, resolve, type Resolved } from '@/shared/tournament/standings';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 
-type Tab = 'table' | 'matches';
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'table', label: 'Points table' },
-  { value: 'matches', label: 'Matches' },
+type Tab = 'home' | 'matches' | 'table';
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'home', label: 'Home' },
+  { key: 'matches', label: 'Matches' },
+  { key: 'table', label: 'Table' },
 ];
+const STAGE: [string, string, string] = ['#33493B', Brand.pine, '#16211A'];
 
 const nrr = (x: number | null) => (x == null ? '-' : `${x >= 0 ? '+' : ''}${x.toFixed(3)}`);
 
@@ -30,8 +33,7 @@ function FixtureCard({ r, title }: { r: Resolved; title: string }) {
   const f = r.fixture;
   const live = r.live;
   const side = (s: 'a' | 'b') => (live && live[s] ? `${live[s]!.score} (${live[s]!.overs})` : '');
-  const status =
-    r.state === 'live' ? (live?.headline ?? 'Live') : r.state === 'done' ? (r.text ?? 'Played') : [f.time ? timeLabel(f.time) : null].filter(Boolean).join(' · ') || 'To be played';
+  const status = r.state === 'live' ? (live?.headline ?? 'Live') : r.state === 'done' ? (r.text ?? 'Played') : [f.time ? timeLabel(f.time) : null].filter(Boolean).join(' · ') || 'To be played';
   const open = f.live ? () => router.push({ pathname: '/live/[code]', params: { code: f.live! } }) : undefined;
   return (
     <Card onPress={open} accessibilityLabel={`${title}: ${r.homeName ?? r.homeLabel} vs ${r.awayName ?? r.awayLabel}`}>
@@ -39,7 +41,14 @@ function FixtureCard({ r, title }: { r: Resolved; title: string }) {
         <ThemedText type="small" themeColor="textSecondary">
           {title}
         </ThemedText>
-        {r.state === 'live' ? <ThemedText style={[styles.badge, { color: theme.accent }]}>LIVE</ThemedText> : null}
+        {r.state === 'live' ? (
+          <View style={styles.liveChip}>
+            <View style={styles.liveDot} />
+            <ThemedText style={styles.liveText}>LIVE</ThemedText>
+          </View>
+        ) : r.state === 'done' ? (
+          <ThemedText style={[styles.badge, { color: theme.textSecondary }]}>RESULT</ThemedText>
+        ) : null}
       </View>
       <Row cells={[`${r.homeName ?? r.homeLabel}${r.seeds && r.homeName ? ` (${r.seeds[0]})` : ''}`, side('a')]} bold={r.winner != null && r.winner === r.home} />
       <Row cells={[`${r.awayName ?? r.awayLabel}${r.seeds && r.awayName ? ` (${r.seeds[1]})` : ''}`, side('b')]} bold={r.winner != null && r.winner === r.away} />
@@ -84,7 +93,7 @@ export default function TournamentScreen() {
   const [data, setData] = useState<TournamentGetResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab] = useState<Tab>('table');
+  const [tab, setTab] = useState<Tab>('home');
 
   const load = useCallback(async () => {
     if (!validTournamentCode(code)) {
@@ -154,6 +163,12 @@ export default function TournamentScreen() {
   const url = tournamentUrl('https://www.tapturf.in', t.code);
   const groups = groupFixtures(res.fixtures, t.teams, s.format === 'bilateral', s.playoffs);
   const liveCount = res.fixtures.filter((r) => r.state === 'live').length;
+  const live = res.fixtures.filter((r) => r.state === 'live');
+  const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
+  const recent = res.fixtures
+    .filter((r) => r.state === 'done')
+    .slice(-2)
+    .reverse();
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -172,36 +187,80 @@ export default function TournamentScreen() {
           {host === 'host' ? 'You organise this tournament.' : `You help run this tournament (${host}).`} Entering results and editing fixtures from the app is coming next; until then, use tapturf.in.
         </ThemedText>
       ) : null}
-      <Card style={styles.center}>
-        <ThemedText type="subtitle" style={styles.centerText}>
-          {t.name}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          {[formatLabel(s), s.overs ? `${s.overs} overs` : null, when].filter(Boolean).join(' · ')}
-        </ThemedText>
-        {s.venue ? (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-            {s.venue.name}
-            {s.venue.area ? `, ${s.venue.area}` : ''}
-          </ThemedText>
+      <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
+        <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
+        <Text style={styles.stageTitle}>{t.name}</Text>
+        {when || s.venue ? <Text style={styles.stageDim}>{[when, s.venue ? `${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}` : null].filter(Boolean).join(' · ')}</Text> : null}
+        <View style={styles.stageStats}>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{String(res.played)}</Text>
+            <Text style={styles.statLabel}>PLAYED</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{String(res.total - res.played)}</Text>
+            <Text style={styles.statLabel}>TO PLAY</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={[styles.statNum, liveCount ? { color: '#FF8A8A' } : null]}>{String(liveCount)}</Text>
+            <Text style={styles.statLabel}>LIVE NOW</Text>
+          </View>
+        </View>
+        {champion ? (
+          <View style={styles.champ}>
+            <Text style={styles.champText}>{`🏆 ${champion}`}</Text>
+          </View>
         ) : null}
-        <ThemedText type="smallBold" style={{ color: champion || liveCount ? theme.primary : theme.text }}>
-          {champion ?? (liveCount ? `${liveCount} live now` : `${res.played} of ${res.total} played`)}
-        </ThemedText>
-        {t.status === 'removed' ? (
-          <ThemedText type="small" style={{ color: theme.accent }}>
-            The organiser took this tournament down.
-          </ThemedText>
-        ) : null}
-      </Card>
+        {t.status === 'removed' ? <Text style={styles.removed}>The organiser took this tournament down.</Text> : null}
+      </LinearGradient>
 
-      <Segmented options={TABS} value={tab} onChange={setTab} />
+      <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={{ matches: liveCount }} />
 
-      {tab === 'table' ? (
-        <Card>
-          {res.series ? (
-            <ThemedText type="smallBold">{res.series.line}</ThemedText>
+      {tab === 'home' ? (
+        <>
+          {live.length ? (
+            <View style={styles.group}>
+              <ThemedText style={styles.h}>Live now</ThemedText>
+              {live.map((r) => (
+                <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+              ))}
+            </View>
           ) : null}
+          {next.length ? (
+            <View style={styles.group}>
+              <ThemedText style={styles.h}>Up next</ThemedText>
+              {next.map((r) => (
+                <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+              ))}
+            </View>
+          ) : null}
+          {recent.length ? (
+            <View style={styles.group}>
+              <ThemedText style={styles.h}>Latest results</ThemedText>
+              {recent.map((r) => (
+                <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+              ))}
+            </View>
+          ) : null}
+          {res.table.length ? (
+            <Card onPress={() => setTab('table')} accessibilityLabel="Open the full points table">
+              <View style={styles.between}>
+                <ThemedText type="smallBold">Top of the table</ThemedText>
+                <ThemedText type="small" style={{ color: theme.primary }}>
+                  Full table ›
+                </ThemedText>
+              </View>
+              <TableLine cells={['Team', 'P', 'W', 'L', 'Pts', 'NRR']} dim />
+              {res.table.slice(0, 4).map((row, i) => (
+                <TableLine key={row.id} cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), String(row.points), nrr(row.nrr)]} bold={res.qualify > 0 && i < res.qualify} />
+              ))}
+            </Card>
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === 'home' ? null : tab === 'table' ? (
+        <Card>
+          {res.series ? <ThemedText type="smallBold">{res.series.line}</ThemedText> : null}
           <TableLine cells={['Team', 'P', 'W', 'L', 'Pts', 'NRR']} dim />
           {res.table.map((row, i) => (
             <TableLine key={row.id} cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), String(row.points), nrr(row.nrr)]} bold={res.qualify > 0 && i < res.qualify} />
@@ -243,6 +302,21 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   badge: { fontSize: 12, fontWeight: 800 },
+  h: { fontSize: 20, lineHeight: 26, fontWeight: 800, marginTop: Spacing.one },
+  liveChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: '#E5484D' },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
+  liveText: { color: '#fff', fontSize: 11, lineHeight: 14, fontWeight: 900, letterSpacing: 0.8 },
+  stage: { borderRadius: 24, padding: Spacing.three, gap: 4 },
+  kicker: { color: 'rgba(239,232,218,0.68)', fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 1 },
+  stageTitle: { color: '#EFE8DA', fontSize: 26, lineHeight: 32, fontWeight: 900 },
+  stageDim: { color: 'rgba(239,232,218,0.68)', fontSize: 13, lineHeight: 18 },
+  stageStats: { flexDirection: 'row', marginTop: Spacing.three, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 16, paddingVertical: Spacing.two + 2 },
+  stat: { flex: 1, alignItems: 'center' },
+  statNum: { color: Brand.lilac, fontSize: 24, lineHeight: 30, fontWeight: 900 },
+  statLabel: { color: 'rgba(239,232,218,0.68)', fontSize: 11, lineHeight: 14, fontWeight: 700, letterSpacing: 0.8 },
+  champ: { marginTop: Spacing.two, backgroundColor: Brand.lilac, borderRadius: 14, paddingVertical: 10, alignItems: 'center' },
+  champText: { color: Brand.onAccent, fontSize: 15, lineHeight: 20, fontWeight: 900 },
+  removed: { color: '#FF8A8A', fontSize: 13, lineHeight: 18, marginTop: Spacing.one },
   group: { gap: Spacing.two },
   row: { flexDirection: 'row', gap: Spacing.two },
   tr: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3 },

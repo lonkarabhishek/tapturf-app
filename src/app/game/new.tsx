@@ -425,7 +425,7 @@ export default function HostGameScreen() {
           </>
         ) : null}
 
-        {error ? <ThemedText style={{ color: theme.accent, fontWeight: 600 }}>{error}</ThemedText> : null}
+        {error ? <ThemedText style={{ color: theme.danger, fontWeight: 600 }}>{error}</ThemedText> : null}
       </ScrollView>
 
       <View style={[styles.footer, { borderColor: theme.border, backgroundColor: theme.background }]}>

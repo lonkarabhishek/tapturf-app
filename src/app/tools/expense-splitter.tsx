@@ -113,7 +113,7 @@ export default function ExpenseSplitterScreen() {
           </ScrollView>
           {split.expenses.length > 1 ? (
             <Pressable onPress={() => removeExpense(i)} accessibilityRole="button">
-              <ThemedText type="small" style={{ color: theme.accent }}>
+              <ThemedText type="small" style={{ color: theme.danger }}>
                 {C.remove}
               </ThemedText>
             </Pressable>

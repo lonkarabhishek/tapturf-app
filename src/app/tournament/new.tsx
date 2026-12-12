@@ -250,7 +250,7 @@ export default function NewTournamentScreen() {
             />
             {!fixed && teams.length > 3 ? (
               <Pressable onPress={() => setTeams(teams.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove team ${i + 1}`} style={styles.remove}>
-                <Text style={{ color: theme.accent, fontSize: 18 }}>✕</Text>
+                <Text style={{ color: theme.danger, fontSize: 18 }}>✕</Text>
               </Pressable>
             ) : null}
           </View>
@@ -349,7 +349,7 @@ export default function NewTournamentScreen() {
           </ThemedText>
         </Card>
 
-        {error ? <ThemedText style={{ color: theme.accent }}>{error}</ThemedText> : null}
+        {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
         <Button label={busy ? 'Creating...' : session ? 'Create and get the link' : SIGN_IN_COPY.button} onPress={() => void submit()} disabled={busy} loading={busy} />
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
           {session ? SIGN_IN_COPY.kept : SIGN_IN_COPY.why}
@@ -559,7 +559,7 @@ function Assist({ form, userId, onApply, onBusy, disabled }: { form: Draft; user
       <Button label={busy ? 'Working on it...' : ASSIST_COPY.button} onPress={() => void run()} disabled={busy || disabled || text.trim().length < ASSIST_TEXT_MIN} loading={busy} variant="secondary" />
       {busy ? <ActivityIndicator color={theme.primary} /> : null}
       {error ? (
-        <ThemedText type="small" style={{ color: theme.accent }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
           {error}
         </ThemedText>
       ) : null}
@@ -674,7 +674,7 @@ function VenuePick({ value, onChange }: { value: Venue | null; onChange: (v: Ven
               ) : null}
             </View>
             <Pressable onPress={() => onChange(null)} accessibilityRole="button" style={styles.remove}>
-              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+              <ThemedText type="smallBold" style={{ color: theme.danger }}>
                 Change
               </ThemedText>
             </Pressable>

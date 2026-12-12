@@ -398,7 +398,7 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
   const name = profile.name || 'You';
   const streak = played?.streak?.current ?? 0;
   return (
-    <LinearGradient colors={['#14C2B2', '#00877C', '#0B4D47']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+    <LinearGradient colors={['#4E7A5E', '#2A3B30', '#16211A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <View style={styles.heroGlow} />
       <View style={styles.avatarRing}>
         {profile.profile_image_url ? (
@@ -533,7 +533,7 @@ function GameCard({ g }: { g: MyGame }) {
       accessibilityRole="button"
       accessibilityLabel={`${ownTitle(g.title, g.sport) ?? cap(g.sport)} on ${dayWords(g.date)}`}
       style={({ pressed }) => [styles.game, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <LinearGradient colors={g.hosting ? ['#14C2B2', '#00877C'] : [theme.backgroundSelected, theme.backgroundSelected]} style={styles.dateTile}>
+      <LinearGradient colors={g.hosting ? ['#4E7A5E', '#2A3B30'] : [theme.backgroundSelected, theme.backgroundSelected]} style={styles.dateTile}>
         <ThemedText style={[styles.dateWeek, { color: g.hosting ? 'rgba(255,255,255,0.85)' : theme.primary }]}>{weekdayShort(g.date)}</ThemedText>
         <ThemedText style={[styles.dateNum, { color: g.hosting ? '#fff' : theme.text }]}>{String(Number(g.date.slice(8, 10)))}</ThemedText>
         <ThemedText style={[styles.dateMonth, { color: g.hosting ? 'rgba(255,255,255,0.85)' : theme.textSecondary }]}>{month(g.date)}</ThemedText>
@@ -730,12 +730,12 @@ const styles = StyleSheet.create({
   heroGlow: { position: 'absolute', width: 260, height: 260, borderRadius: 130, top: -120, right: -80, backgroundColor: 'rgba(255,255,255,0.12)' },
   avatarRing: { padding: 3, borderRadius: 52, backgroundColor: 'rgba(255,255,255,0.9)' },
   avatar: { width: 96, height: 96, borderRadius: 48 },
-  avatarEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B4D47' },
+  avatarEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#16211A' },
   initial: { color: '#fff', fontSize: 40, lineHeight: 48, fontWeight: 800 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing.two, maxWidth: '100%' },
   name: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: 800, flexShrink: 1 },
   tick: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  tickText: { color: '#00877C', fontSize: 13, lineHeight: 16, fontWeight: 900 },
+  tickText: { color: '#2A3B30', fontSize: 13, lineHeight: 16, fontWeight: 900 },
   handle: { color: 'rgba(255,255,255,0.85)', fontSize: 15, lineHeight: 20, marginTop: 2 },
   streak: { marginTop: Spacing.two, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
   streakText: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: 700 },

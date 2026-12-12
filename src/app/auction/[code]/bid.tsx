@@ -113,7 +113,7 @@ export default function OwnerBidScreen() {
           Each team has its own bid link. Paste yours to bid for your team from this phone.
         </ThemedText>
         <TextField label="Your team's bid link" value={paste} onChangeText={setPaste} autoCapitalize="none" autoCorrect={false} placeholder="tapturf.in/auction/.../bid#t=..." />
-        {linkError ? <ThemedText style={{ color: theme.accent }}>{linkError}</ThemedText> : null}
+        {linkError ? <ThemedText style={{ color: theme.danger }}>{linkError}</ThemedText> : null}
         <View style={styles.row}>
           <Button label="Use this link" onPress={use} disabled={!paste.trim()} />
         </View>
@@ -220,7 +220,7 @@ export default function OwnerBidScreen() {
           })()}
         </>
       ) : null}
-      {answer ? <ThemedText style={{ color: theme.accent }}>{answer}</ThemedText> : null}
+      {answer ? <ThemedText style={{ color: theme.danger }}>{answer}</ThemedText> : null}
 
       <Card>
         <ThemedText type="smallBold">Your squad</ThemedText>

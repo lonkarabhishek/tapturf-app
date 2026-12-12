@@ -8,7 +8,7 @@ import { Chips, InningsCard, Row } from '@/components/cricket';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LivePanel } from '@/components/live-panel';
 import { haptic } from '@/lib/haptics';
@@ -225,7 +225,7 @@ function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra:
         {kinds.map((k) => {
           const on = k === chosen;
           return (
-            <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.chip, { backgroundColor: on ? theme.accent : theme.backgroundSelected }]}>
+            <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.chip, { backgroundColor: on ? theme.danger : theme.backgroundSelected }]}>
               <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
                 {WICKET_LABELS[k]}
               </ThemedText>
@@ -335,8 +335,8 @@ export default function CricketScorerScreen() {
         <ThemedText type="smallBold" style={{ color: view.result ? theme.primary : theme.text, textAlign: 'center' }}>
           {view.result ? view.result.text : (view.chase?.text ?? (view.innings.length > 1 ? `${view.innings[0].battingName} ${view.innings[0].score}` : ''))}
         </ThemedText>
-        {view.freeHit && live ? <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>Free hit</ThemedText> : null}
-        {view.onHatTrick && live ? <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>On a hat-trick</ThemedText> : null}
+        {view.freeHit && live ? <ThemedText style={{ color: theme.danger, fontWeight: 700 }}>Free hit</ThemedText> : null}
+        {view.onHatTrick && live ? <ThemedText style={{ color: theme.danger, fontWeight: 700 }}>On a hat-trick</ThemedText> : null}
       </Card>
 
       {live && (cur.striker || cur.bowler) ? (
@@ -352,12 +352,12 @@ export default function CricketScorerScreen() {
       ) : null}
 
       {warning && live ? (
-        <ThemedText type="small" style={{ color: theme.accent }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
           {warning}
         </ThemedText>
       ) : null}
       {view.retireDue.length && live ? (
-        <ThemedText type="small" style={{ color: theme.accent }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
           Due to retire: {view.retireDue.join(', ')}
         </ThemedText>
       ) : null}
@@ -374,7 +374,7 @@ export default function CricketScorerScreen() {
                 onPress={() => send(ballOf(extra, r))}
                 accessibilityRole="button"
                 accessibilityLabel={`${r} ${r === 1 ? 'run' : 'runs'}${extra !== 'none' ? `, ${extra}` : ''}`}
-                style={({ pressed }) => [styles.runBtn, { backgroundColor: r === 4 || r === 6 ? Brand.primary : theme.backgroundSelected }, pressed && styles.pressed]}>
+                style={({ pressed }) => [styles.runBtn, { backgroundColor: r === 4 || r === 6 ? theme.primary : theme.backgroundSelected }, pressed && styles.pressed]}>
                 <Text style={[styles.runText, { color: r === 4 || r === 6 ? '#fff' : theme.text }]}>{r === 0 && extra === 'none' ? '•' : r}</Text>
               </Pressable>
             ))}
@@ -414,7 +414,7 @@ export default function CricketScorerScreen() {
       </View>
       {live ? (
         <Pressable onPress={() => confirm('New match', 'Clear this match from the phone? It cannot be brought back.', 'Clear it', () => save(null))} accessibilityRole="button">
-          <ThemedText type="small" style={{ color: theme.accent }}>
+          <ThemedText type="small" style={{ color: theme.danger }}>
             Start a new match instead
           </ThemedText>
         </Pressable>

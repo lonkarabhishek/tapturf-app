@@ -79,7 +79,7 @@ export default function CricketTossScreen() {
 
       <View accessibilityLiveRegion="polite" style={styles.resultBox}>
         <ThemedText style={styles.result}>{flipping ? 'In the air…' : result ? (result === 'heads' ? 'Heads' : 'Tails') : ' '}</ThemedText>
-        {verdict && !flipping ? <ThemedText style={{ color: result === call ? theme.primary : theme.accent }}>{verdict}</ThemedText> : null}
+        {verdict && !flipping ? <ThemedText style={{ color: result === call ? theme.primary : theme.danger }}>{verdict}</ThemedText> : null}
       </View>
 
       <View style={styles.row}>

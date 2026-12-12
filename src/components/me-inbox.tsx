@@ -87,7 +87,7 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
           waiting.map((r) => (
             <View key={r.id} style={[styles.reqCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               <View style={styles.lineRow}>
-                <LinearGradient colors={['#14C2B2', '#00877C']} style={styles.reqAvatar}>
+                <LinearGradient colors={['#4E7A5E', '#2A3B30']} style={styles.reqAvatar}>
                   <ThemedText style={styles.reqInitial}>{r.requester_name[0]?.toUpperCase()}</ThemedText>
                 </LinearGradient>
                 <View style={styles.flex}>

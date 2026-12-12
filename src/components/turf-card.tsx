@@ -14,7 +14,7 @@ import { cityLabel, fromPrice, km, rupees, type TurfCard as Turf } from '@/lib/t
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A card from the map's list carries the turf's slug: its id is looked up (public column) when needed. */
 const idOf = async (t: Turf) => (UUID.test(t.id) ? t.id : await turfIdFor(t.slug || t.id));
-const OWNER = '#00A699';
+const OWNER = '#2A3B30';
 
 /** The card's price pill: the listed price, else the map's hourly price, else what players reported (with ~). */
 function priceLabel(t: Turf): string | null {
@@ -55,7 +55,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
         {photo ? (
           <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
-          <LinearGradient colors={['#0B6E64', '#00A699', '#3DD6C4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
+          <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
             <Text style={styles.noPhotoIcon}>{sports[0] ?? '🏟️'}</Text>
           </LinearGradient>
         )}

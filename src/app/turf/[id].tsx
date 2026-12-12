@@ -11,7 +11,7 @@ import { Loading, Notice } from '@/components/notice';
 import { SlotAskSheet } from '@/components/slot-ask-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
-import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addDaysIST, fetchTurfGames, ownTitle, todayIST, type GameRow } from '@/lib/games';
 import { haptic } from '@/lib/haptics';
@@ -209,7 +209,7 @@ export default function TurfScreen() {
       style={({ pressed }) => [
         styles.action,
         a11y && styles.actionIcon,
-        primary ? { backgroundColor: Brand.primary } : { backgroundColor: theme.backgroundSelected },
+        primary ? { backgroundColor: theme.primary } : { backgroundColor: theme.backgroundSelected },
         pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
       ]}>
       <Text style={[styles.actionText, { color: primary ? '#fff' : theme.text }]}>{label}</Text>
@@ -267,7 +267,7 @@ export default function TurfScreen() {
               ))}
             </ScrollView>
           ) : (
-            <LinearGradient colors={['#0B6E64', '#00A699', '#3DD6C4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.heroEmpty, { height: HERO_H }]}>
+            <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.heroEmpty, { height: HERO_H }]}>
               <Text style={styles.heroEmoji}>{sports.length ? sportEmoji(sports[0]) : '🏟️'}</Text>
             </LinearGradient>
           )}
@@ -466,7 +466,7 @@ export default function TurfScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="See this turf on the map"
                     style={({ pressed }) => [styles.bigLink, pressed && { opacity: 0.85 }]}>
-                    <LinearGradient colors={['#1D3557', '#00A699']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bigLinkInner}>
+                    <LinearGradient colors={['#2A3B30', '#7A68A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bigLinkInner}>
                       <Text style={styles.bigLinkIcon}>🗺️</Text>
                       <View style={styles.flex}>
                         <Text style={styles.bigLinkTitle}>See it on the map</Text>
@@ -655,7 +655,7 @@ function PlayersSay({ extras, sports, pageUrl }: { extras: TurfExtras | null; sp
       </View>
       {said ? (
         <ThemedText type="small">
-          <Text style={{ fontWeight: 800, color: Brand.primary }}>{Math.round((yes / said) * 100)}%</Text> of players who answered would play here again
+          <Text style={{ fontWeight: 800, color: theme.primary }}>{Math.round((yes / said) * 100)}%</Text> of players who answered would play here again
         </ThemedText>
       ) : null}
       {r.aspects.length ? (
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     borderRadius: Radius.card + 4,
     padding: Spacing.three,
-    shadowColor: '#00A699',
+    shadowColor: '#2A3B30',
     shadowOpacity: 0.35,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },

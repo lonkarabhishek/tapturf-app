@@ -1,37 +1,50 @@
 /**
- * TapTurf colours, from the website's design tokens (primary #00A699,
- * accent #FF385C), with light and dark variants for the app.
+ * TapTurf app colours (Dec 2026): Pine Green and Oatmeal first, Soft Lilac
+ * for the main action and highlights. Red stays for danger, wickets and LIVE.
+ * The website still uses its own teal; this palette is the app's.
+ * [Inference] Pine #2A3B30 was matched by eye from the reference picture.
  */
 
 import { Platform } from 'react-native';
 
 export const Brand = {
-  primary: '#00A699',
-  primaryDark: '#008489',
-  accent: '#FF385C',
-  onPrimary: '#ffffff',
+  pine: '#2A3B30',
+  oatmeal: '#DCD0B8',
+  lilac: '#B5A2DC',
+  primary: '#2A3B30',
+  primaryDark: '#1D2A22',
+  accent: '#B5A2DC',
+  /** Text on pine fills. */
+  onPrimary: '#F6F1E7',
+  /** Text on lilac fills (white on lilac is too faint). */
+  onAccent: '#1F2B23',
+  danger: '#D64545',
 } as const;
 
 export const Colors = {
   light: {
-    text: '#222222',
-    background: '#ffffff',
-    backgroundElement: '#F4F5F7',
-    backgroundSelected: '#E3F6F4',
-    textSecondary: '#6A6A6A',
-    border: '#E6E6E6',
-    primary: Brand.primary,
-    accent: Brand.accent,
+    text: '#1F2B23',
+    background: '#EFE8DA',
+    backgroundElement: '#F8F4EC',
+    backgroundSelected: '#DCD0B8',
+    textSecondary: '#5C675E',
+    border: '#D6CAB2',
+    primary: Brand.pine,
+    accent: Brand.lilac,
+    onAccent: Brand.onAccent,
+    danger: Brand.danger,
   },
   dark: {
-    text: '#ffffff',
-    background: '#0E1111',
-    backgroundElement: '#1C2121',
-    backgroundSelected: '#123A37',
-    textSecondary: '#B0B4BA',
-    border: '#2A3030',
-    primary: '#19C2B3',
-    accent: Brand.accent,
+    text: '#EFE8DA',
+    background: '#111915',
+    backgroundElement: '#1B2620',
+    backgroundSelected: '#2A3B30',
+    textSecondary: '#A8B2A7',
+    border: '#2C3A31',
+    primary: '#5A8A6A',
+    accent: Brand.lilac,
+    onAccent: Brand.onAccent,
+    danger: '#FF6B6B',
   },
 } as const;
 

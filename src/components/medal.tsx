@@ -12,7 +12,7 @@ export const TONE: Record<string, [string, string]> = {
   bronze: ['#E0A36B', '#9C5B25'],
   silver: ['#E9EDF1', '#9AA3AD'],
   gold: ['#FFE08A', '#D49A12'],
-  teal: ['#5FE3D5', '#00877C'],
+  teal: ['#8FBF9F', '#2A3B30'],
   coral: ['#FFB199', '#E5484D'],
   violet: ['#C7B2FF', '#6E4BD8'],
   sky: ['#9FD8FF', '#2F80D1'],

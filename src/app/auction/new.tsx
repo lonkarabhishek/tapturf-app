@@ -101,7 +101,7 @@ export default function NewAuctionScreen() {
             </View>
             {f.teams.length > MIN_TEAMS ? (
               <Pressable onPress={() => set('teams', f.teams.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove team ${i + 1}`} style={styles.remove}>
-                <ThemedText style={{ color: theme.accent }}>Remove</ThemedText>
+                <ThemedText style={{ color: theme.danger }}>Remove</ThemedText>
               </Pressable>
             ) : null}
           </View>
@@ -169,7 +169,7 @@ export default function NewAuctionScreen() {
           {errorText('bad', why)}
         </ThemedText>
       ) : null}
-      {error ? <ThemedText style={{ color: theme.accent }}>{error}</ThemedText> : null}
+      {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
       <View style={styles.row}>
         <Button label={busy ? 'Creating...' : session ? 'Create auction' : SIGN_IN_COPY.button} onPress={create} disabled={busy || !!why} />
       </View>

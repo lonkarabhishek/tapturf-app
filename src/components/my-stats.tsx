@@ -39,7 +39,7 @@ export async function loadStats(): Promise<StatsData> {
   return { stats: s && s.ok ? s.data : null, passport: p && p.ok ? p.data : null };
 }
 
-const RES_COLOR: Record<Res, string> = { w: '#14C2B2', l: '#E5484D', t: '#E0A23B', n: '#8A8F98' };
+const RES_COLOR: Record<Res, string> = { w: '#4E7A5E', l: '#E5484D', t: '#E0A23B', n: '#8A8F98' };
 const RES_WORD: Record<Res, string> = { w: 'W', l: 'L', t: 'T', n: '–' };
 
 export function FormDots({ rows }: { rows: MyStats['rows'] }) {
@@ -90,7 +90,7 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
       {head}
       <Pressable onPress={() => router.push('/stats')} accessibilityRole="button" accessibilityLabel="Your stats. See all">
         {hero && c ? (
-          <LinearGradient colors={['#0B4D47', '#00877C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cricket}>
+          <LinearGradient colors={['#16211A', '#2A3B30']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cricket}>
             <View style={styles.row}>
               <ThemedText style={styles.cricketLabel}>{`🏏  ${STATS_COPY.homeTitle}`}</ThemedText>
               <FormDots rows={data.stats!.rows} />

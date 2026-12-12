@@ -192,7 +192,7 @@ function ProfileSummary() {
 
 function Hero({ p, tone, medalId }: { p: PublicProfile; tone: [string, string] | null; medalId: string | null }) {
   const since = joined(p.since);
-  const colors: [string, string, string] = tone ? [tone[0], tone[1], '#0B1F1D'] : ['#14C2B2', '#00877C', '#0B4D47'];
+  const colors: [string, string, string] = tone ? [tone[0], tone[1], '#111915'] : ['#4E7A5E', '#2A3B30', '#16211A'];
   return (
     <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <View>

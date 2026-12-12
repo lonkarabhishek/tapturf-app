@@ -7,7 +7,7 @@ import { Card } from '@/components/card';
 import { TextField } from '@/components/inputs';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LivePanel } from '@/components/live-panel';
 import { haptic } from '@/lib/haptics';
@@ -98,7 +98,7 @@ function Setup({ onStart }: { onStart: (b: Board) => void }) {
 
 function PadButton({ a, onTap, big }: { a: PadAction; onTap: (a: PadAction) => void; big?: boolean }) {
   const theme = useTheme();
-  const bg = a.tone === 'primary' ? Brand.primary : a.tone === 'danger' ? theme.accent : a.tone === 'warn' ? '#F5C542' : theme.backgroundSelected;
+  const bg = a.tone === 'primary' ? theme.primary : a.tone === 'danger' ? theme.danger : a.tone === 'warn' ? '#F5C542' : theme.backgroundSelected;
   const fg = a.tone === 'primary' || a.tone === 'danger' ? '#fff' : a.tone === 'warn' ? '#222' : theme.text;
   return (
     <Pressable
@@ -235,7 +235,7 @@ export default function SportScoreboardScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           {[view.sportName, view.period?.label, view.currentLabel].filter(Boolean).join(' · ')}
         </ThemedText>
-        {clock ? <ThemedText style={[styles.clock, late && { color: theme.accent }]}>{clock}</ThemedText> : null}
+        {clock ? <ThemedText style={[styles.clock, late && { color: theme.danger }]}>{clock}</ThemedText> : null}
         <View style={styles.sides}>
           {side('a')}
           {side('b')}
@@ -251,7 +251,7 @@ export default function SportScoreboardScreen() {
           </ThemedText>
         ) : null}
         {[...view.notices, ...(view.gameJustEnded ? [view.gameJustEnded.label] : [])].map((n) => (
-          <ThemedText key={n} type="smallBold" style={{ color: theme.accent }}>
+          <ThemedText key={n} type="smallBold" style={{ color: theme.danger }}>
             {n}
           </ThemedText>
         ))}

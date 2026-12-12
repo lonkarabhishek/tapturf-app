@@ -100,7 +100,7 @@ function Tabs({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data:
               </ThemedText>
               {n ? (
                 <View style={[styles.count, { backgroundColor: on ? theme.primary : theme.accent }]}>
-                  <ThemedText style={styles.countText}>{n > 99 ? '99+' : String(n)}</ThemedText>
+                  <ThemedText style={[styles.countText, !on && { color: theme.onAccent }]}>{n > 99 ? '99+' : String(n)}</ThemedText>
                 </View>
               ) : null}
             </View>
@@ -221,7 +221,6 @@ function TurfersTab({ people }: { people: Person[] }) {
 }
 
 function PersonRow({ p }: { p: Person }) {
-  const theme = useTheme();
   const line = [`${times(p.together)} together`, p.last ? `last ${shortDay(p.last)}` : ''].filter(Boolean).join(' · ');
   const open = p.username
     ? () =>
@@ -236,7 +235,7 @@ function PersonRow({ p }: { p: Person }) {
         {p.photo ? (
           <Image source={{ uri: p.photo }} style={styles.avatar} contentFit="cover" />
         ) : (
-          <LinearGradient colors={[theme.primary, theme.accent]} style={styles.avatar}>
+          <LinearGradient colors={['#4E7A5E', '#2A3B30']} style={styles.avatar}>
             <ThemedText style={styles.initial}>{p.name.slice(0, 1).toUpperCase()}</ThemedText>
           </LinearGradient>
         )}

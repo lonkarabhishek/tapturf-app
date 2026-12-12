@@ -134,7 +134,7 @@ export default function UmpireCounterScreen() {
         <View style={styles.marks}>
           {count.thisOver.length ? (
             count.thisOver.map((k, i) => (
-              <View key={i} style={[styles.mark, { backgroundColor: k === 'wicket' || k === 'wicketOnly' ? theme.accent : theme.backgroundSelected }]}>
+              <View key={i} style={[styles.mark, { backgroundColor: k === 'wicket' || k === 'wicketOnly' ? theme.danger : theme.backgroundSelected }]}>
                 <Text style={[styles.markText, { color: k === 'wicket' || k === 'wicketOnly' ? '#fff' : theme.text }]}>{TAP_MARKS[k]}</Text>
               </View>
             ))
@@ -147,8 +147,8 @@ export default function UmpireCounterScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           {extrasWords(count)}
         </ThemedText>
-        {count.freeHit ? <ThemedText style={[styles.flag, { color: theme.accent }]}>{C.freeHit}</ThemedText> : null}
-        {done ? <ThemedText style={[styles.flag, { color: theme.accent }]}>{C.inningsDone[done]}</ThemedText> : null}
+        {count.freeHit ? <ThemedText style={[styles.flag, { color: theme.danger }]}>{C.freeHit}</ThemedText> : null}
+        {done ? <ThemedText style={[styles.flag, { color: theme.danger }]}>{C.inningsDone[done]}</ThemedText> : null}
       </Card>
 
       {done ? (
@@ -164,7 +164,7 @@ export default function UmpireCounterScreen() {
       <View style={styles.row}>
         {small('wide', 'Wide')}
         {small('noBall', 'No ball')}
-        {small('wicket', 'Wicket', theme.accent)}
+        {small('wicket', 'Wicket', theme.danger)}
       </View>
 
       <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button" hitSlop={12}>
@@ -179,7 +179,7 @@ export default function UmpireCounterScreen() {
             {small('legBye', 'Leg bye')}
             {small('dead', 'Dead ball')}
           </View>
-          <View style={styles.row}>{small('wicketOnly', 'Wicket, no ball counted', theme.accent)}</View>
+          <View style={styles.row}>{small('wicketOnly', 'Wicket, no ball counted', theme.danger)}</View>
           <ThemedText type="small" themeColor="textSecondary">
             {C.wicketOnlyHint}
           </ThemedText>

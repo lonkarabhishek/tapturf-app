@@ -35,7 +35,7 @@ import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from 
  */
 
 const KIND_COLOR: Record<Kind, [string, string]> = {
-  game: ['#14C2B2', '#00877C'],
+  game: ['#4E7A5E', '#2A3B30'],
   tournament: ['#7EA2F0', '#3F6AC8'],
   auction: ['#FFB27D', '#E07A4F'],
   live: ['#FF7A7F', '#E5484D'],
@@ -305,7 +305,7 @@ function LiveTile({ m }: { m: LiveMatch }) {
       accessibilityLabel={`Live: ${m.teamA} vs ${m.teamB}`}
       style={({ pressed }) => [styles.liveTile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
       <View style={styles.row}>
-        <View style={[styles.liveBadge, { backgroundColor: theme.accent }]}>
+        <View style={[styles.liveBadge, { backgroundColor: theme.danger }]}>
           <ThemedText style={styles.liveBadgeText}>LIVE</ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.flex}>
@@ -330,10 +330,10 @@ const FOCUS_COLORS: Record<Focus['kind'], [string, string, string]> = {
   scoring: ['#1FD1A5', '#0E8F7A', '#0A3F3A'],
   auction: ['#F5C451', '#C98A1B', '#3A2A08'],
   owner: ['#F5C451', '#C98A1B', '#3A2A08'],
-  hosting: ['#14C2B2', '#00877C', '#0B4D47'],
-  joined: ['#14C2B2', '#00877C', '#0B4D47'],
+  hosting: ['#4E7A5E', '#2A3B30', '#16211A'],
+  joined: ['#4E7A5E', '#2A3B30', '#16211A'],
   tournament: ['#7EA2F0', '#3F6AC8', '#1B2D5C'],
-  start: ['#14C2B2', '#00877C', '#0B4D47'],
+  start: ['#4E7A5E', '#2A3B30', '#16211A'],
 };
 const FOCUS_ICON: Record<Focus['kind'], string> = {
   scoring: '🏏',
@@ -561,7 +561,7 @@ function PlayHome() {
       </View>
 
       {!signedIn && session !== undefined ? (
-        <LinearGradient colors={['#14C2B2', '#00877C', '#0B4D47']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.invite}>
+        <LinearGradient colors={['#4E7A5E', '#2A3B30', '#16211A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.invite}>
           <ThemedText style={styles.inviteTitle}>Your games, streak and awards, here</ThemedText>
           <ThemedText style={styles.inviteSub}>Sign in with the Google account you use on tapturf.in.</ThemedText>
           <Pressable onPress={() => void askSignIn()} accessibilityRole="button" style={({ pressed }) => [styles.inviteBtn, pressed && styles.pressed]}>
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   inviteBtnText: {
-    color: '#00877C',
+    color: '#2A3B30',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: 800,

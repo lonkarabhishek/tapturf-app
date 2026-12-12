@@ -277,7 +277,7 @@ export default function GamesScreen() {
               </FilterBar>
             ) : null}
             {error && games ? (
-              <ThemedText type="small" style={{ color: theme.accent }}>
+              <ThemedText type="small" style={{ color: theme.danger }}>
                 {error}
               </ThemedText>
             ) : null}
@@ -368,9 +368,9 @@ export default function GamesScreen() {
           }}
           accessibilityRole="button"
           accessibilityLabel="Host a game"
-          style={({ pressed }) => [styles.fab, { backgroundColor: theme.primary }, pressed && styles.fabPressed]}>
-          <ThemedText style={styles.fabPlus}>＋</ThemedText>
-          <ThemedText style={styles.hostText}>Host a game</ThemedText>
+          style={({ pressed }) => [styles.fab, { backgroundColor: theme.accent }, pressed && styles.fabPressed]}>
+          <ThemedText style={[styles.fabPlus, { color: theme.onAccent }]}>＋</ThemedText>
+          <ThemedText style={[styles.hostText, { color: theme.onAccent }]}>Host a game</ThemedText>
         </Pressable>
       </SafeAreaView>
     </View>

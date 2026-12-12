@@ -359,7 +359,7 @@ export default function AuctionDeskScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Say no to ${w.name}`}
                     style={styles.smallBtn}>
-                    <ThemedText type="small" style={{ color: theme.accent }}>
+                    <ThemedText type="small" style={{ color: theme.danger }}>
                       No
                     </ThemedText>
                   </Pressable>
@@ -446,7 +446,7 @@ export default function AuctionDeskScreen() {
                   />
                 </View>
                 <Pressable onPress={() => confirm(`New link for ${x.name}?`, 'The old bid link stops working.', 'Make a new one', { op: 'team_token', id: x.id })} accessibilityRole="button">
-                  <ThemedText type="small" style={{ color: theme.accent }}>
+                  <ThemedText type="small" style={{ color: theme.danger }}>
                     Make a new link (the old one stops working)
                   </ThemedText>
                 </Pressable>

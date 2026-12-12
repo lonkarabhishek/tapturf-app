@@ -36,7 +36,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'auction', label: 'Auctions' },
   { value: 'live', label: 'Live' },
 ];
-const KIND_COLOR: Record<Kind, string> = { game: '#00A699', tournament: '#4F7CD6', auction: '#E07A4F', live: '#E5484D' };
+const KIND_COLOR: Record<Kind, string> = { game: '#2A3B30', tournament: '#4F7CD6', auction: '#E07A4F', live: '#E5484D' };
 const KIND_WORD: Record<Kind, string> = { game: 'Game', tournament: 'Tournament match', auction: 'Auction', live: 'Live match' };
 const clock = () => Date.now();
 
@@ -148,7 +148,7 @@ function Sheet({ e, onClose }: { e: CalEvent | null; onClose: () => void }) {
           </View>
         </View>
         {msg ? (
-          <ThemedText type="small" style={{ color: msg.startsWith('Added') ? theme.primary : theme.accent }}>
+          <ThemedText type="small" style={{ color: msg.startsWith('Added') ? theme.primary : theme.danger }}>
             {msg}
           </ThemedText>
         ) : null}

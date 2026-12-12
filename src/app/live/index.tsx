@@ -18,7 +18,7 @@ export function MatchCard({ m }: { m: LiveMatch }) {
   return (
     <Card onPress={() => router.push({ pathname: '/live/[code]', params: { code: m.code } })} accessibilityLabel={`${m.teamA} vs ${m.teamB}`}>
       <View style={styles.row}>
-        {live ? <View style={[styles.dot, { backgroundColor: theme.accent }]} /> : null}
+        {live ? <View style={[styles.dot, { backgroundColor: theme.danger }]} /> : null}
         <ThemedText type="small" themeColor="textSecondary" style={styles.flex} numberOfLines={1}>
           {m.tournament?.name ?? (m.tool === 'board' && m.sport ? m.sport[0].toUpperCase() + m.sport.slice(1) : 'Cricket')}
         </ThemedText>

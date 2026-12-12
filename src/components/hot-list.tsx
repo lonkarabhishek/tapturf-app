@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   stadium: { fontSize: 24 },
   text: { flex: 1, gap: 2 },
-  tick: { color: '#00A699' },
+  tick: { color: '#2A3B30' },
   tag: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2, marginTop: 2 },
   tagText: { fontSize: 11.5, fontWeight: 800 },
 });

@@ -37,7 +37,7 @@ export default function NrrCalculatorScreen() {
   // Some keyboards type a comma for the decimal point: "5,3" is 5.3 overs, never 53.
   const oversText = (s: string) => s.replace(/,/g, '.').replace(/[^0-9.]/g, '');
 
-  const nrrColor = result?.nrr != null && result.nrr < 0 ? theme.accent : theme.primary;
+  const nrrColor = result?.nrr != null && result.nrr < 0 ? theme.danger : theme.primary;
 
   return (
     <Screen>
@@ -70,7 +70,7 @@ export default function NrrCalculatorScreen() {
       <TextField label="Runs scored" value={runsFor} onChangeText={(v) => setRunsFor(digits(v))} keyboardType="number-pad" placeholder="63" error={runsError(runsFor)} />
       <TextField label="Overs faced" value={oversFor} onChangeText={(v) => setOversFor(oversText(v))} keyboardType="decimal-pad" placeholder="6" hint="Like 6 or 5.3" error={oversError(oversFor, pf)} />
 
-      <ThemedText type="smallBold" style={{ color: theme.accent }}>
+      <ThemedText type="smallBold" style={{ color: theme.danger }}>
         Opponent
       </ThemedText>
       <TextField label="Runs scored" value={runsAgainst} onChangeText={(v) => setRunsAgainst(digits(v))} keyboardType="number-pad" placeholder="54" error={runsError(runsAgainst)} />

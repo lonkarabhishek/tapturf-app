@@ -32,7 +32,7 @@ export function WhereSheet({ open, onClose, source }: { open: boolean; onClose: 
         </ThemedText>
       </Pressable>
       {note ? (
-        <ThemedText type="small" style={{ color: theme.accent }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
           {note}
         </ThemedText>
       ) : null}

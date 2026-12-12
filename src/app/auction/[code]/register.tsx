@@ -127,7 +127,7 @@ export default function AuctionRegisterScreen() {
         </View>
       </View>
       <TextField label="A line about you (optional)" value={note} onChangeText={setNote} maxLength={NOTE_MAX} placeholder="Opening bat, left arm spin" />
-      {error ? <ThemedText style={{ color: theme.accent }}>{error}</ThemedText> : null}
+      {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
       <View style={styles.row}>
         <Button label={busy ? 'Sending...' : session ? 'Put my name in' : 'Sign in and put my name in'} onPress={submit} disabled={busy} />
       </View>

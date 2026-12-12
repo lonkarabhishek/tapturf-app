@@ -71,7 +71,7 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
       ['Wickets', s.wickets],
     ] as [string, number | undefined][]
   ).filter((n): n is [string, number] => n[1] !== undefined);
-  const standColors: [string, string] = where.tone === 'gold' ? ['#FFE38A', '#F5B82E'] : where.tone === 'team' ? [team?.color ?? '#14C2B2', '#0B4D47'] : [theme.backgroundSelected, theme.backgroundSelected];
+  const standColors: [string, string] = where.tone === 'gold' ? ['#FFE38A', '#F5B82E'] : where.tone === 'team' ? [team?.color ?? '#4E7A5E', '#16211A'] : [theme.backgroundSelected, theme.backgroundSelected];
   const standText = where.tone === 'gold' ? '#3A2600' : where.tone === 'team' ? '#fff' : theme.text;
 
   return (

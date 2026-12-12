@@ -4,7 +4,8 @@ import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Chips, InningsCard, Row } from '@/components/cricket';
+import { InningsCard, Row } from '@/components/cricket';
+import { BallByBall, BoardHero, BoardTimeline, CricketHero, OverBars } from '@/components/live-board';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -42,59 +43,12 @@ function feelLive(before: Followed | null, next: Followed) {
 }
 
 function CricketView({ v }: { v: MatchView }) {
-  const theme = useTheme();
   const cur = v.current;
   return (
     <>
-      <Card style={styles.center}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {v.setup.teamA} vs {v.setup.teamB} · {v.setup.overs} overs
-        </ThemedText>
-        {v.innings.map((i) => (
-          <ThemedText key={i.index} style={i === cur && v.status === 'live' ? styles.score : styles.scoreSmall}>
-            {i.battingName} {i.score}{' '}
-            <ThemedText type="small" themeColor="textSecondary">
-              ({i.overs} ov)
-            </ThemedText>
-          </ThemedText>
-        ))}
-        <ThemedText type="smallBold" style={{ color: v.result ? theme.primary : theme.text, textAlign: 'center' }}>
-          {v.result ? v.result.text : (v.chase?.text ?? v.headline)}
-        </ThemedText>
-        {v.status === 'live' && cur.crr != null ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            Run rate {cur.crr.toFixed(2)}
-            {v.chase?.rrr != null ? ` · Required ${v.chase.rrr.toFixed(2)}` : ''}
-          </ThemedText>
-        ) : null}
-        {v.freeHit && v.status === 'live' ? <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>Free hit</ThemedText> : null}
-      </Card>
-
-      {v.status === 'live' && (cur.striker || cur.bowler) ? (
-        <Card>
-          {[cur.striker, cur.nonStriker]
-            .filter((b) => b !== null)
-            .map((b) => (
-              <Row key={b!.id} cells={[`${b!.name}${b!.onStrike ? '*' : ''}`, `${b!.runs} (${b!.balls})`]} bold={b!.onStrike} />
-            ))}
-          {cur.bowler ? <Row cells={[cur.bowler.name, `${cur.bowler.wickets}/${cur.bowler.runs} (${cur.bowler.overs})`]} dim /> : null}
-          {cur.partnership ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              Partnership {cur.partnership.runs} ({cur.partnership.balls})
-            </ThemedText>
-          ) : null}
-        </Card>
-      ) : null}
-
-      {cur.thisOver && v.status === 'live' ? (
-        <Card>
-          <ThemedText type="small" themeColor="textSecondary">
-            Over {cur.thisOver.number}
-            {cur.thisOver.bowlerName ? ` · ${cur.thisOver.bowlerName}` : ''}
-          </ThemedText>
-          <Chips balls={cur.thisOver.balls} />
-        </Card>
-      ) : null}
+      <CricketHero v={v} />
+      <OverBars inn={cur} />
+      <BallByBall lines={cur.commentary} />
 
       {v.status === 'done' && (v.awards.potm || v.awards.topScorer || v.awards.bestBowler) ? (
         <Card>
@@ -107,64 +61,14 @@ function CricketView({ v }: { v: MatchView }) {
       {[...v.innings].reverse().map((i) => (
         <InningsCard key={i.index} inn={i} />
       ))}
-
-      {cur.commentary.length ? (
-        <Card>
-          <ThemedText type="smallBold">Ball by ball</ThemedText>
-          {cur.commentary
-            .slice(-15)
-            .reverse()
-            .map((l) => (
-              <ThemedText key={l.key} type={l.kind === 'over' ? 'smallBold' : 'small'} style={l.wicket ? { color: theme.accent } : undefined}>
-                {l.line}
-              </ThemedText>
-            ))}
-        </Card>
-      ) : null}
     </>
   );
 }
 
 function BoardViewCard({ v }: { v: BoardView }) {
-  const theme = useTheme();
-  const side = (s: 'a' | 'b') => (
-    <View style={styles.side}>
-      <ThemedText type="smallBold" numberOfLines={2} style={styles.sideName}>
-        {v.teams[s].name}
-      </ThemedText>
-      {/* Racquet and set sports: the points in the game being played are the big number, games or sets under them. */}
-      <ThemedText style={styles.boardScore}>{v.current ? v.current[s] : v.teams[s].score}</ThemedText>
-      {v.current ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {v.scoreUnit} {v.teams[s].score}
-        </ThemedText>
-      ) : null}
-    </View>
-  );
   return (
     <>
-      <Card style={styles.center}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {[v.sportName, v.period?.label, v.currentLabel].filter(Boolean).join(' · ')}
-        </ThemedText>
-        <View style={styles.sides}>
-          {side('a')}
-          <ThemedText type="small" themeColor="textSecondary">
-            {v.current ? 'vs' : v.scoreUnit}
-          </ThemedText>
-          {side('b')}
-        </View>
-        {v.result ? (
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
-            {v.result.text}
-          </ThemedText>
-        ) : null}
-        {v.notices.map((n) => (
-          <ThemedText key={n} type="smallBold" style={{ color: theme.accent }}>
-            {n}
-          </ThemedText>
-        ))}
-      </Card>
+      <BoardHero v={v} />
       {v.sets.length > 1 || (v.sets.length === 1 && v.sets[0].winner) ? (
         <Card>
           <ThemedText type="smallBold">Sets</ThemedText>
@@ -188,6 +92,7 @@ function BoardViewCard({ v }: { v: BoardView }) {
           ))}
         </Card>
       ) : null}
+      <BoardTimeline lines={v.timeline} />
     </>
   );
 }

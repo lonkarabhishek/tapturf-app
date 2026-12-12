@@ -16,11 +16,11 @@ export function TextField({ label, hint, error, style, ...rest }: FieldProps) {
       <TextInput
         placeholderTextColor={theme.textSecondary}
         accessibilityLabel={label}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: error ? theme.accent : theme.border }, rest.multiline && styles.multiline, style]}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: error ? theme.danger : theme.border }, rest.multiline && styles.multiline, style]}
         {...rest}
       />
       {error ? (
-        <ThemedText type="small" style={{ color: theme.accent }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
           {error}
         </ThemedText>
       ) : hint ? (

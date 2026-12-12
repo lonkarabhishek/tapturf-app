@@ -6,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { BallChip, InningsView } from '@/shared/cricket/scoring';
 
-const CHIP_COLORS: Record<BallChip['tone'], string | null> = { dot: null, run: null, four: '#2E7D32', six: '#6A1B9A', wicket: '#FF385C', extra: '#B26A00' };
+const CHIP_COLORS: Record<BallChip['tone'], string | null> = { dot: null, run: null, four: '#2E7D32', six: '#6A1B9A', wicket: '#D64545', extra: '#B26A00' };
 
 /** One ball of an over: ".", "4", "W", "Wd". */
 export function Chip({ c }: { c: BallChip }) {

@@ -97,7 +97,7 @@ export function LivePanel({ live, signedInAs, what }: { live: ReturnType<typeof 
       <ThemedText type="smallBold" style={{ color: theme.primary }}>
         Live · {url.replace(/^https:\/\/(www\.)?/, '')}
       </ThemedText>
-      <ThemedText type="small" style={{ color: s.problem ? theme.accent : theme.textSecondary }}>
+      <ThemedText type="small" style={{ color: s.problem ? theme.danger : theme.textSecondary }}>
         {s.link.closed ? 'Closed.' : (s.problem ?? (s.synced ? 'Followers have the latest score.' : 'Sending...'))}
       </ThemedText>
       <View style={styles.row}>

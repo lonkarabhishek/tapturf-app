@@ -41,7 +41,7 @@ function AuctionCard({ c, now }: { c: BrowseAuction; now: number }) {
         <ThemedText type="smallBold" style={styles.flex} numberOfLines={1}>
           {c.name}
         </ThemedText>
-        {c.status === 'live' ? <ThemedText style={[styles.badge, { color: theme.accent }]}>{c.paused ? 'PAUSED' : 'LIVE'}</ThemedText> : null}
+        {c.status === 'live' ? <ThemedText style={[styles.badge, { color: theme.danger }]}>{c.paused ? 'PAUSED' : 'LIVE'}</ThemedText> : null}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {cardFacts(c)}
@@ -124,7 +124,7 @@ export default function AuctionsScreen() {
 
       <Card>
         <TextField label="Have a link? Paste it here" value={link} onChangeText={setLink} autoCapitalize="none" autoCorrect={false} placeholder="tapturf.in/auction/..." />
-        {linkError ? <ThemedText style={{ color: theme.accent }}>{linkError}</ThemedText> : null}
+        {linkError ? <ThemedText style={{ color: theme.danger }}>{linkError}</ThemedText> : null}
         <View style={styles.row}>
           <Button label="Open" variant="secondary" onPress={open} disabled={!link.trim()} />
         </View>

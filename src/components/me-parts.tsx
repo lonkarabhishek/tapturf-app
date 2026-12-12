@@ -107,7 +107,7 @@ export function TabBar<T extends string>({ tabs, tab, setTab, counts }: { tabs: 
               </ThemedText>
               {count > 0 ? (
                 <View style={[styles.count, { backgroundColor: on ? theme.primary : theme.accent }]}>
-                  <ThemedText style={styles.countText}>{count > 99 ? '99+' : String(count)}</ThemedText>
+                  <ThemedText style={[styles.countText, !on && { color: theme.onAccent }]}>{count > 99 ? '99+' : String(count)}</ThemedText>
                 </View>
               ) : null}
             </View>

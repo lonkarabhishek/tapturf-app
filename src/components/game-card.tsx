@@ -101,7 +101,7 @@ export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: st
               <View style={[styles.bar, { backgroundColor: theme.backgroundSelected }]}>
                 <View style={[styles.fill, { width: `${Math.min(100, (have / Math.max(1, max)) * 100)}%`, backgroundColor: left === 0 ? theme.textSecondary : theme.primary }]} />
               </View>
-              <ThemedText type="small" style={{ color: left === 0 ? theme.textSecondary : left! <= 2 ? theme.accent : theme.primary, fontWeight: 700 }}>
+              <ThemedText type="small" style={{ color: left === 0 ? theme.textSecondary : left! <= 2 ? theme.danger : theme.primary, fontWeight: 700 }}>
                 {left === 0 ? 'Full' : `${left} ${left === 1 ? 'spot' : 'spots'} left`}
               </ThemedText>
             </View>

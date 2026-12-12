@@ -136,7 +136,7 @@ export function MyGames() {
         <Group title="You're hosting">
           {data.hosting.map((g) => {
             const n = data.waitingFor.get(g.id) ?? 0;
-            return <Row key={g.id} g={g} tag={n ? `${n} waiting` : undefined} tagColor={n ? theme.accent : undefined} />;
+            return <Row key={g.id} g={g} tag={n ? `${n} waiting` : undefined} tagColor={n ? theme.danger : undefined} />;
           })}
         </Group>
       ) : null}

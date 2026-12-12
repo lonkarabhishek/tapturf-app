@@ -249,7 +249,7 @@ function Chooser() {
           />
         </View>
         {denied ? (
-          <ThemedText type="small" style={{ color: theme.accent }}>
+          <ThemedText type="small" style={{ color: theme.danger }}>
             Could not use your location. Pick your city below, or turn location on in Settings.
           </ThemedText>
         ) : null}

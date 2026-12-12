@@ -13,7 +13,7 @@ import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import type { Placed } from '@/lib/turfList';
 import { cityLabel, rupees } from '@/lib/turfs';
 
-const OWNER = '#00A699';
+const OWNER = '#2A3B30';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const awayText = (d: number) => (!Number.isFinite(d) ? null : d < 1 ? `${Math.round(d * 1000)} m` : `${d < 10 ? d.toFixed(1) : Math.round(d)} km`);
@@ -45,7 +45,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
         {t.photo ? (
           <Image source={t.photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
-          <LinearGradient colors={['#0B6E64', '#00A699', '#3DD6C4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
+          <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
             <Text style={styles.noPhotoIcon}>{t.sports[0] ? sportEmoji(t.sports[0]) : '🏟️'}</Text>
           </LinearGradient>
         )}
