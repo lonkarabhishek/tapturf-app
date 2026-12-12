@@ -653,3 +653,10 @@ Checked on web with the real public auction list (a read-only GET) served by a s
 - With a sport chip picked the court rows hide, since every row is already that sport.
 
 Checked on web with the real public turf list (a read-only GET) served by a stand-in: Pune shows all 8 court rows except swimming; Nashik shows Badminton and Volleyball. → opens search on that sport with its chip on. No writes, no page errors. iOS and Android bundles build. Not checked on phones. A venue counts as a court for a sport only if its listing names that sport, so a turf that lists badminton beside football shows in both.
+
+### 12 Dec · stats in Me
+- Me has a Stats tab (Games, Stats, Activity): everything the old Your stats screen had, cricket (big numbers, last 5, batting, bowling, fielding, every match), the CricHeroes numbers apart and labelled, and every sport played with hosted, turfs, cities and Turfers (src/components/stats-body.tsx). Pull to refresh on Me reads it again.
+- Home's Your stats is now one slim card: "6 matches · 201 runs · 12 wkts" with the last-5 dots (or the CricHeroes numbers, labelled), "14 games · Football 8, Cricket 4, Badminton 2", and See all in Me. Tapping it, or Me › beside the heading, opens Me on Stats.
+- The /stats screen is gone; its address now opens Me on the Stats tab, so old links still work.
+
+Checked on web with stand-ins signed in: the Home card's lines, Me's Stats tab (cricket, every sport), and /stats landing on Me's Stats. No page errors; the only POSTs are the existing owner_home read, to a stand-in. iOS and Android bundles build. Not checked on phones.

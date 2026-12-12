@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -8,7 +7,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchPassport, type Passport } from '@/lib/passport';
 import { fetchMyStats, type MyStats } from '@/lib/stats';
-import { formOf, hasCareer, heroOf, STATS_COPY, type Res } from '@/shared/stats/career';
+import { formOf, hasCareer, STATS_COPY, type Res } from '@/shared/stats/career';
 import { Icon, sportIconName } from '@/components/icons';
 
 /**
@@ -60,8 +59,7 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
   const c = data.stats?.career;
   const sports = (data.passport?.sports ?? []).filter((s) => s.games > 0).sort((a, b) => b.games - a.games);
   const imported = data.stats?.imported;
-  const hero = hasCareer(c) ? heroOf(c) : null;
-  if (!hero && !sports.length && !imported)
+  if (!hasCareer(c) && !sports.length && !imported)
     return (
       <View style={style}>
         {head}
@@ -71,55 +69,55 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
       </View>
     );
 
+  // One line of the numbers that matter most: cricket when a scored match counts, else the CricHeroes numbers (labelled), and the games by sport.
+  const n = (x: number) => x.toLocaleString('en-IN');
+  const cricket = hasCareer(c)
+    ? [`${n(c.matches)} ${c.matches === 1 ? 'match' : 'matches'}`, `${n(c.bat.runs)} runs`, `${n(c.bowl.wickets)} ${c.bowl.wickets === 1 ? 'wkt' : 'wkts'}`].join(' · ')
+    : imported
+      ? [`${n(imported.n.m)} matches`, imported.n.r != null ? `${n(imported.n.r)} runs` : '', imported.n.w != null ? `${n(imported.n.w)} wkts` : ''].filter(Boolean).join(' · ')
+      : null;
+  const games = sports.reduce((t, s) => t + s.games, 0);
+  const played = sports.length
+    ? `${n(games)} ${games === 1 ? 'game' : 'games'} · ${sports
+        .slice(0, 3)
+        .map((s) => `${s.label} ${s.games}`)
+        .join(', ')}${sports.length > 3 ? ` +${sports.length - 3}` : ''}`
+    : null;
+
   return (
     <View style={style}>
       {head}
-      <Pressable onPress={() => router.push('/stats')} accessibilityRole="button" accessibilityLabel="Your stats. See all">
-        {hero && c ? (
-          <LinearGradient colors={['#16211A', '#2A3B30']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cricket}>
-            <View style={styles.row}>
-              <ThemedText style={styles.cricketLabel}>{STATS_COPY.homeTitle}</ThemedText>
-              <FormDots rows={data.stats!.rows} />
-            </View>
-            <View style={styles.big}>
-              {hero.big.map((t) => (
-                <View key={t.label} style={styles.bigCell}>
-                  <ThemedText style={styles.bigNum}>{t.value}</ThemedText>
-                  <ThemedText style={styles.bigLabel}>{t.label}</ThemedText>
-                </View>
-              ))}
-            </View>
-            {hero.lines.map((l) => (
-              <ThemedText key={l.label} style={styles.line} numberOfLines={1}>
-                <ThemedText style={styles.lineLabel}>{`${l.label}  `}</ThemedText>
-                {l.parts.join(' · ')}
+      <Pressable
+        onPress={() => router.push({ pathname: '/me', params: { tab: 'stats' } })}
+        accessibilityRole="button"
+        accessibilityLabel={['Your stats', cricket ? `Cricket: ${cricket}` : '', played ?? '', 'See all in Me'].filter(Boolean).join('. ')}
+        style={({ pressed }) => [styles.strip, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+        {cricket ? (
+          <View style={styles.stripRow}>
+            <Icon name="bat" size={18} color={theme.text} />
+            <View style={styles.flex}>
+              <ThemedText type="smallBold" numberOfLines={2}>
+                {cricket}
               </ThemedText>
-            ))}
-            {c.potm ? <ThemedText style={styles.line}>{STATS_COPY.potm(c.potm)}</ThemedText> : null}
-          </LinearGradient>
-        ) : imported ? (
-          <View style={[styles.plain, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <ThemedText type="smallBold">{'Your cricket (from CricHeroes, your own numbers)'}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {[`${imported.n.m} matches`, imported.n.r != null ? `${imported.n.r} runs` : '', imported.n.w != null ? `${imported.n.w} wickets` : ''].filter(Boolean).join(' · ')}
+              {!hasCareer(c) ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  From CricHeroes, your own numbers
+                </ThemedText>
+              ) : null}
+            </View>
+            {hasCareer(c) ? <FormDots rows={data.stats!.rows} /> : null}
+          </View>
+        ) : null}
+        {played ? (
+          <View style={styles.stripRow}>
+            <Icon name={sportIconName(sports[0].label)} size={18} color={theme.text} />
+            <ThemedText type="small" style={styles.flex} numberOfLines={2}>
+              {played}
             </ThemedText>
           </View>
         ) : null}
-        {sports.length ? (
-          <View style={styles.sports}>
-            {sports.slice(0, 6).map((s) => (
-              <View key={s.key} style={[styles.sport, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                <Icon name={sportIconName(s.label)} size={20} color={theme.text} />
-                <ThemedText style={styles.sportNum}>{String(s.games)}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                  {`${s.label} ${s.games === 1 ? 'game' : 'games'}`}
-                </ThemedText>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        <ThemedText type="smallBold" style={[styles.more, { color: theme.primary }]}>
-          {`${STATS_COPY.seeAll} ›`}
+        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          See all in Me ›
         </ThemedText>
       </Pressable>
     </View>
@@ -127,6 +125,10 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
 }
 
 const styles = StyleSheet.create({
+  strip: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
+  stripRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  flex: { flex: 1 },
+  pressed: { opacity: 0.85 },
   cricket: { borderRadius: 24, padding: Spacing.three, gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   cricketLabel: { color: '#fff', fontWeight: '800', fontSize: 16 },

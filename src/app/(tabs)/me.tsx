@@ -9,6 +9,7 @@ import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { StatsBody } from '@/components/stats-body';
 import { Empty, Line, LIVE_RED, Section, TabBar, cap, dayWords } from '@/components/me-parts';
 import { inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { ThemedText } from '@/components/themed-text';
@@ -30,13 +31,14 @@ import { Icon, sportIconName } from '@/components/icons';
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
  * (photo, name, username, streak, played numbers, best medals), then
- * Games and Matches. Requests and alerts are behind the bell (/inbox). Profile editing, the
+ * Games, Stats (cricket and every sport, components/stats-body.tsx) and Activity. Requests and alerts are behind the bell (/inbox). Profile editing, the
  * passport and turf bookings stay on tapturf.in for now.
  */
 
-type Tab = 'games' | 'matches';
+type Tab = 'games' | 'stats' | 'matches';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'games', label: 'Games' },
+  { key: 'stats', label: 'Stats' },
   { key: 'matches', label: 'Activity' },
 ];
 
@@ -72,7 +74,7 @@ export default function MeScreen() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   // ?tab=matches opens Me on that tab. Requests and alerts live in the Inbox behind the bell (/inbox).
   const params = useLocalSearchParams<{ tab?: string }>();
-  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'matches' ? v : v === 'activity' ? 'matches' : null);
+  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'stats' || v === 'matches' ? v : v === 'activity' ? 'matches' : null);
   const [tab, setTab] = useState<Tab>(asTab(params.tab) ?? 'games');
   const [askedTab, setAskedTab] = useState(params.tab);
   if (params.tab !== askedTab) {
@@ -108,8 +110,10 @@ export default function MeScreen() {
     }, [seen, session, read]),
   );
 
+  const [reloads, setReloads] = useState(0);
   const refresh = async () => {
     setRefreshing(true);
+    setReloads((n) => n + 1);
     await read();
     setRefreshing(false);
   };
@@ -147,6 +151,7 @@ export default function MeScreen() {
       <ProfileCard profile={d.profile} played={d.played} />
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
+      {tab === 'stats' ? <StatsBody reload={reloads} /> : null}
       {tab === 'matches' ? <MatchesTab d={d} /> : null}
       <OwnerAccess />
       <SavedTurfs />
@@ -235,7 +240,7 @@ function SavedTurfs() {
 function counts(d: Data): Record<Tab, number> {
   const upcoming = d.games.filter((g) => !gameOver(g)).length;
   const live = (d.home?.live ?? []).filter((l) => l.status === 'live').length + (d.home?.tagged ?? []).filter((l) => l.status === 'live').length;
-  return { games: upcoming, matches: live };
+  return { games: upcoming, stats: 0, matches: live };
 }
 
 /** The bell at the top right of Me: requests and alerts, one red number for both. */

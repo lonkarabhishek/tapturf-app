@@ -618,7 +618,7 @@ function PlayHome() {
       ) : null}
 
       {/* Your stats: cricket from scored matches, then every sport played. */}
-      {session ? <MyStatsCard head={<SectionHead title="Your stats" right="All ›" onRight={() => router.push('/stats')} />} style={styles.section} /> : null}
+      {session ? <MyStatsCard head={<SectionHead title="Your stats" right="Me ›" onRight={() => router.push({ pathname: '/me', params: { tab: 'stats' } })} />} style={styles.section} /> : null}
 
       {nearby ? <NearbyGames n={nearby} /> : null}
 
