@@ -286,7 +286,18 @@ export default function TurfScreen() {
             <View style={styles.head}>
               <View style={styles.badges}>
                 {extras?.claimed ? <Badge text="✓ Owner-managed" bg="#E6F7F5" fg="#00796B" /> : null}
-                {rank ? <Badge text={`🔥 Trending #${rank}`} bg="#FFECE6" fg="#D84315" /> : null}
+                {rank ? (
+                  <Pressable
+                    onPress={() => {
+                      haptic.tap();
+                      router.push('/trending');
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Trending number ${rank} in India. See what is trending`}>
+                    <Badge text={`🔥 Trending #${rank}  ›`} bg="#FFECE6" fg="#D84315" />
+                  </Pressable>
+                ) : null}
                 {free ? <Badge text="🟢 Free hours today" bg="#E8F5E9" fg="#2E7D32" /> : null}
               </View>
               <ThemedText style={styles.title}>{name}</ThemedText>

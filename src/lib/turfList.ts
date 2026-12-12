@@ -9,6 +9,9 @@ import type { TurfCard } from '@/lib/turfs';
  * once and kept). Sorting and filters run here on the phone; the list shows 10 at a time.
  */
 
+/** The city last picked on the Turfs tab (kept on the phone). */
+export const CITY_KEY = 'tapturf_near_city_v1';
+
 export type Placed = MapTurf & { km: number };
 
 /** Every turf with its distance from `at`, nearest first. */
@@ -94,11 +97,11 @@ export function floodlitKeys(): Promise<Set<string> | null> {
 export type Hot = { t: Placed; rank: number | null; level: number | null };
 
 /**
- * Trending near you, at most 5: first any of India's 10 most viewed of the last 7 days within 60 km (by rank), then
+ * Trending near you, at most `limit`: first any of India's 10 most viewed of the last 7 days within 60 km (by rank), then
  * the most viewed nearby over the last 30 days (the map's Popular levels 5, then 4, within 25 km, nearest first).
  * Empty when none are close: nothing from far away is shown as near.
  */
-export async function hotNear(all: Placed[]): Promise<Hot[]> {
+export async function hotNear(all: Placed[], limit = 5): Promise<Hot[]> {
   const [trend, heat] = await Promise.all([loadTrending().catch(() => null), loadHeat().catch(() => null)]);
   const byKey = new Map(all.map((t) => [t.k, t] as const));
   const out: Hot[] = [];
@@ -115,10 +118,22 @@ export async function hotNear(all: Placed[]): Promise<Hot[]> {
     .filter((h): h is { t: Placed; level: 1 | 2 | 3 | 4 | 5 } => !!h.t && h.t.km <= 25 && h.level >= 4)
     .sort((a, b) => b.level - a.level || a.t.km - b.t.km);
   for (const h of warm) {
-    if (out.length >= 5) break;
+    if (out.length >= limit) break;
     if (taken.has(h.t.k)) continue;
     out.push({ t: h.t, rank: null, level: h.level });
     taken.add(h.t.k);
   }
-  return out.slice(0, 5);
+  return out.slice(0, limit);
+}
+
+/** India's 10 most viewed turfs of the last 7 days (/api/map/trending), by rank, with the distance from `at` when known. */
+export async function hotIndia(all: MapTurf[], at: { lat: number; lng: number } | null): Promise<Hot[]> {
+  const trend = await loadTrending().catch(() => null);
+  const byKey = new Map(all.map((t) => [t.k, t] as const));
+  const out: Hot[] = [];
+  for (const x of [...(trend?.list ?? [])].sort((a, b) => a.r - b.r)) {
+    const t = byKey.get(x.k);
+    if (t) out.push({ t: { ...t, km: at ? distanceKm(at, { lat: t.lat, lng: t.lng }) : NaN }, rank: x.r, level: null });
+  }
+  return out;
 }

@@ -46,6 +46,7 @@ export default function RootLayout() {
         <Stack.Screen name="passport" options={{ title: 'Your games' }} />
         <Stack.Screen name="stats" options={{ title: 'Your stats' }} />
         <Stack.Screen name="map" options={{ title: 'Map' }} />
+        <Stack.Screen name="trending" options={{ title: 'Trending' }} />
         <Stack.Screen name="edit-turf/[id]" options={{ title: 'Edit your page' }} />
         <Stack.Screen name="turf-photos/[id]" options={{ title: 'Photos' }} />
       </Stack>

@@ -1,7 +1,6 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -12,19 +11,18 @@ import { MyTurfsButtons } from '@/components/my-turfs';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { HotList } from '@/components/hot-list';
 import { TurfCard } from '@/components/turf-card';
 import { TurfMap } from '@/components/turf-map';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { whereAmI } from '@/lib/location';
-import { loadMapTurfs, loadTrending, turfIdFor, type MapTurf } from '@/lib/map';
+import { loadMapTurfs, loadTrending, type MapTurf } from '@/lib/map';
 import { readKey, writeKey } from '@/lib/store';
-import { floodlitKeys, hotNear, mapCard, narrowList, placeAll, type Hot, type Sort } from '@/lib/turfList';
-import { cityLabel, fetchNearTurfs, remember, type NearAnswer, type TurfCard as Turf } from '@/lib/turfs';
+import { CITY_KEY, floodlitKeys, hotNear, mapCard, narrowList, placeAll, type Hot, type Sort } from '@/lib/turfList';
+import { fetchNearTurfs, remember, type NearAnswer, type TurfCard as Turf } from '@/lib/turfs';
 import { CITIES, type City } from '@/shared/cities';
-
-const CITY_KEY = 'tapturf_near_city_v1';
 
 const PRICE_CAPS = [800, 1200, 1600, 2000];
 const PAGE = 10;
@@ -421,7 +419,14 @@ export default function TurfsScreen() {
               <Button label="Clear filters" onPress={clear} />
             </View>
           ) : null}
-          {hot.length && !narrowed && sort === 'near' ? <TrendingNear hot={hot} /> : null}
+          {hot.length && !narrowed && sort === 'near' ? (
+            <HotList
+              hot={hot}
+              title="🔥 Trending near you"
+              hint="Most viewed on TapTurf around here, last 7 to 30 days"
+              onSeeAll={() => router.push({ pathname: '/trending', params: source.kind === 'city' ? { city: source.city.id } : {} })}
+            />
+          ) : null}
           {hot.length && !narrowed && sort === 'near' && visible.length ? <ThemedText style={styles.listTitle}>{source.kind === 'gps' ? 'All turfs near you' : `All turfs near ${source.city.label}`}</ThemedText> : null}
           {waitingLit ? <Loading /> : null}
           {visible.map((t) => (
@@ -453,74 +458,5 @@ const styles = StyleSheet.create({
   mapTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   listTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3, marginTop: Spacing.two },
   moreBtn: { alignSelf: 'center', paddingVertical: Spacing.three, paddingHorizontal: Spacing.four },
-  hotCard: { borderRadius: Radius.card + 4, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-  hotHead: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.two, gap: 2 },
-  hotTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3 },
-  hotRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 10 },
-  hotNum: { width: 30, fontSize: 26, fontWeight: 900, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  hotPhoto: { width: 64, height: 64, borderRadius: 14 },
-  hotNoPhoto: { alignItems: 'center', justifyContent: 'center' },
-  hotText: { flex: 1, gap: 2 },
-  hotTag: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2, marginTop: 2 },
-  hotTagText: { fontSize: 11.5, fontWeight: 800 },
   mapHead: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.two, gap: Spacing.two },
 });
-
-const MEDAL = ['#E0A800', '#9AA5B1', '#C07A3E'];
-
-/** Trending near you: a numbered list of at most 5 (lib/turfList.ts hotNear says how they are picked). */
-function TrendingNear({ hot }: { hot: Hot[] }) {
-  const theme = useTheme();
-  const open = (k: string) => {
-    haptic.tap();
-    void turfIdFor(k).then((id) => id && router.push({ pathname: '/turf/[id]', params: { id } }));
-  };
-  return (
-    <View style={[styles.hotCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      <View style={styles.hotHead}>
-        <ThemedText style={styles.hotTitle}>🔥 Trending near you</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Most viewed on TapTurf around here, last 7 to 30 days
-        </ThemedText>
-      </View>
-      {hot.map(({ t, rank, level }, i) => {
-        const tag = rank ? `#${rank} in India this week` : level === 5 ? 'Very popular this month' : 'Popular this month';
-        const place = [t.place, cityLabel(t.city)].filter(Boolean).join(', ');
-        const away = t.km < 1 ? `${Math.round(t.km * 1000)} m` : `${t.km.toFixed(t.km < 10 ? 1 : 0)} km`;
-        return (
-          <Pressable
-            key={t.k}
-            onPress={() => open(t.k)}
-            accessibilityRole="button"
-            accessibilityLabel={`Number ${i + 1}, ${t.name}, ${place}, ${away} away, ${tag}${t.claimed ? ', owner-managed' : ''}`}
-            style={({ pressed }) => [styles.hotRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }, pressed && { opacity: 0.7 }]}>
-            <Text style={[styles.hotNum, { color: MEDAL[i] ?? theme.textSecondary }]}>{i + 1}</Text>
-            {t.photo ? (
-              <Image source={t.photo} style={styles.hotPhoto} contentFit="cover" transition={150} />
-            ) : (
-              <View style={[styles.hotPhoto, styles.hotNoPhoto, { backgroundColor: theme.backgroundSelected }]}>
-                <Text style={{ fontSize: 24 }}>🏟️</Text>
-              </View>
-            )}
-            <View style={styles.hotText}>
-              <ThemedText type="smallBold" numberOfLines={1}>
-                {t.name}
-                {t.claimed ? <Text style={{ color: '#00A699' }}> ✓</Text> : null}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {away} · {place}
-              </ThemedText>
-              <View style={[styles.hotTag, { backgroundColor: rank ? '#FFECE6' : '#FFF4D6' }]}>
-                <Text style={[styles.hotTagText, { color: rank ? '#D84315' : '#9A6B00' }]}>
-                  {rank ? '🔥 ' : '⭐ '}
-                  {tag}
-                </Text>
-              </View>
-            </View>
-            <ThemedText themeColor="textSecondary">›</ThemedText>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
