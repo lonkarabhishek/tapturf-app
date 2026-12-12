@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
+import { BallSwitch } from '@/components/ball-switch';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -138,9 +139,9 @@ function TurfRequests({ row, many, onChange }: { row: Row; many: boolean; onChan
                 {b.on ? (b.open ? 'Players can ask for your free slots.' : 'On, but players see no free slots until you update Free slots.') : 'Off: players call or WhatsApp you instead.'}
               </ThemedText>
             </View>
-            <Switch
+            <BallSwitch
               value={b.on}
-              onValueChange={async (on) => {
+              onChange={async (on) => {
                 setBusy('toggle');
                 onChange(await setBookingRequestsOn(v.id, on));
                 setBusy(null);

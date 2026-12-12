@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { BallSwitch } from '@/components/ball-switch';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -99,13 +100,12 @@ export function Stepper({
 }
 
 export function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  const theme = useTheme();
   return (
     <View style={styles.row}>
       <ThemedText type="small" style={styles.flex}>
         {label}
       </ThemedText>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: theme.primary }} accessibilityLabel={label} />
+      <BallSwitch value={value} onChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }

@@ -443,3 +443,9 @@ Not yet: live link for a scoreboard (needs sign-in), naming who scored, changing
 - Moved code: src/components/me-parts.tsx (Section, Empty, Line, TabBar, ask) and src/components/me-inbox.tsx (loading, the counts, the Requests and Alerts lists). The lists, buttons and confirms are the same as before.
 - Badge count: requests waiting on you for a game not over yet plus your own pending requests, plus unread alerts. The old Requests tab count also counted requests for games already over; the bell does not.
 - Checked: tsc, lint (0 errors), web / iOS / Android bundles; stand-in browser test (Me shows Games and Matches only, bell says 3 new, the Inbox lists Ravi's request and yours, Alerts tab and ?tab=alerts work; no writes, no page errors). Not checked here: real phones (on web the top tab bar covers the bell row, a web-only layout).
+
+### Switches: a tennis ball on grass
+- Asked for: switches like the TapTurf "Weekend Mode: ON" post, everywhere the app has a switch, with haptics. Decided with the user: a tennis ball everywhere; a dark track off, grass on; a light haptic and a rolling ball.
+- New src/components/ball-switch.tsx (60 x 34, drawn with react-native-svg: a felt ball with two white seams, a grass gradient with blades). The ball rolls across with a small overshoot; every flip gives haptic.select(), which the Me "Vibration and haptics" switch still turns off. Screen readers get role switch and its on/off state.
+- Used by SwitchRow (host a game, auction setup, edit turf, scorecard maker, umpire counter, cricket scorer, Me haptics) and the owner "Take booking requests" switch. No phone Switch is left in the app.
+- Checked: tsc, lint (0 errors), web / iOS / Android bundles; browser check in light and dark (3 switches on the cricket scorer, a tap flips the state, no page errors; screenshots looked right). Not checked here: the roll animation and the haptic on real phones.
