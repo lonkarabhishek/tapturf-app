@@ -32,7 +32,8 @@ export async function readBlocks(codes: string[]): Promise<Record<string, OnBloc
   return out;
 }
 
-export function LiveCard({ c, block }: { c: BrowseAuction; block: OnBlock | undefined }) {
+/** stamp: the Live list's 'Created ... · updated ...' line; the Auctions page leaves it out. */
+export function LiveCard({ c, block, stamp }: { c: BrowseAuction; block: OnBlock | undefined; stamp?: string | null }) {
   return (
     <Pressable
       onPress={() => {
@@ -68,11 +69,12 @@ export function LiveCard({ c, block }: { c: BrowseAuction; block: OnBlock | unde
         {cardFacts(c)}
         {c.host ? ` · by ${c.host.name}` : ''}
       </Text>
+      {stamp ? <Text style={styles.liveStamp}>{stamp}</Text> : null}
     </Pressable>
   );
 }
 
-export function SoonCard({ c, now }: { c: BrowseAuction; now: number }) {
+export function SoonCard({ c, now, stamp }: { c: BrowseAuction; now: number; stamp?: string | null }) {
   const theme = useTheme();
   const when = cardWhen(c, now);
   return (
@@ -94,6 +96,11 @@ export function SoonCard({ c, now }: { c: BrowseAuction; now: number }) {
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
           {[when, cardFacts(c), c.host ? `by ${c.host.name}` : null].filter(Boolean).join(' · ')}
         </ThemedText>
+        {stamp ? (
+          <ThemedText themeColor="textSecondary" style={styles.stamp}>
+            {stamp}
+          </ThemedText>
+        ) : null}
       </View>
       <ThemedText themeColor="textSecondary" style={styles.chev}>
         ›
@@ -112,6 +119,8 @@ const styles = StyleSheet.create({
   live: { borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: AU.bg },
   liveName: { color: AU.ink, fontSize: 20, lineHeight: 25, fontWeight: '900' },
   liveFacts: { color: AU.dim, fontSize: 13, lineHeight: 18 },
+  liveStamp: { color: AU.dim, fontSize: 12, lineHeight: 16, marginTop: -4 },
+  stamp: { fontSize: 12, lineHeight: 16, marginTop: 2 },
   block: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12, backgroundColor: 'rgba(0,0,0,0.22)' },
   blockName: { color: AU.ink, fontSize: 17, fontWeight: '800', marginTop: 2 },
   blockAmount: { color: AU.ink, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 2 },

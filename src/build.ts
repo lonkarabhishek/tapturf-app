@@ -1,2 +1,2 @@
 /** Shown under Sign out on Me, so a phone can tell which published update it runs. Change with every publish. */
-export const BUILD = '12 Dec · time left';
+export const BUILD = '12 Dec · live groups';

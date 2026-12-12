@@ -575,3 +575,14 @@ Checked on web (light and dark) with stand-in games, including a mid-roll screen
 - Only for games today (or starting within 6 hours, e.g. just after midnight). Games on later days show nothing extra, since the day header already says Tomorrow or the date. Home and Me lists are unchanged.
 
 Checked on web (light and dark) with stand-in games at 41 min, 2 h 21 min, started 20 min ago and tomorrow; no page errors, no writes. iOS and Android bundles build. Not checked on real phones.
+
+### 12 Dec · live groups
+- Live is now four dropdowns: Live (open on arrival), Paused, Coming up, Finished, each with a count. Search opens all four. The All / Matches / Tournaments / Auctions tabs still narrow them.
+  - Live: matches being scored, auctions running, tournaments with a match on.
+  - Paused: paused auctions, and live matches with no score for 30 min (my cut-off; the app cannot tell a break from a scorer who left).
+  - Coming up: auctions not started, tournaments between matches. All auctions link at the end.
+  - Finished: the week's results, finished tournaments and auctions.
+- Every card shows "Created 10 min ago"; live and paused ones add "updated 2 min ago". Matches use their start time as created. Tournaments and auctions use the created and updated times the lists send.
+- The live list's updatedAt for a match always equals its start time, so the app reads each live match's own page (GET /api/live/<code>, read-only, at most 12) for its real last update. A match whose page fails stays under Live without an updated time.
+
+Checked on web (light and dark) with stand-ins for every group; no page errors, no writes. iOS and Android bundles build. Not checked on real phones or with real live data (the site's bot check blocked my read of the live list today; the field names come from a copy saved earlier today).

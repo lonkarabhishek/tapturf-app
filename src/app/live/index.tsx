@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +13,9 @@ import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
-import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
+import { fetchLastUpdates, fetchLiveBrowse, LIVE_POLL_MS, QUIET_MATCH_MS, stampText, type LiveBrowse, type LiveMatch } from '@/lib/live';
+import { useNow } from '@/components/game-parts';
+import type { IconName } from '@/components/icons';
 import type { BrowseTournament } from '@/lib/tournament';
 import { readAuctionBrowse, type BrowseAuction } from '@/shared/auction/browse';
 import { dayLabel, timeLabel } from '@/shared/tournament/format';
@@ -23,16 +25,32 @@ const cap = (s: string | null | undefined) => (s ? s.replace(/[_-]/g, ' ')[0].to
 /** Every match played: no match on, none left to play, nothing next. */
 export const tournamentDone = (t: BrowseTournament) => t.total > 0 && t.played >= t.total && t.live.length === 0 && !t.next;
 
-const LivePill = ({ word = 'LIVE' }: { word?: string }) => (
-  <View style={styles.livePill}>
+const PAUSED_PILL = '#C98A1B';
+
+const LivePill = ({ word = 'LIVE', color }: { word?: string; color?: string }) => (
+  <View style={[styles.livePill, color ? { backgroundColor: color } : null]}>
     <View style={styles.liveDot} />
     <ThemedText style={styles.livePillText}>{word}</ThemedText>
   </View>
 );
 
-export function MatchCard({ m }: { m: LiveMatch }) {
+function Stamp({ text, live }: { text: string | null | undefined; live?: boolean }) {
   const theme = useTheme();
-  const live = m.status === 'live';
+  if (!text) return null;
+  return (
+    <View style={styles.stampRow}>
+      <Icon name="clock" size={12} color={live ? theme.primary : theme.textSecondary} />
+      <ThemedText themeColor="textSecondary" style={styles.stamp} numberOfLines={1}>
+        {text}
+      </ThemedText>
+    </View>
+  );
+}
+
+/** paused: live but quiet for QUIET_MATCH_MS (shown amber, not LIVE). stamp: 'Created ... · updated ...'. */
+export function MatchCard({ m, paused, stamp }: { m: LiveMatch; paused?: boolean; stamp?: string | null }) {
+  const theme = useTheme();
+  const live = m.status === 'live' && !paused;
   const sport = m.tool === 'cricket' ? 'cricket' : (m.sport ?? 'other');
   const kicker = m.tournament?.name ?? (m.tool === 'board' && m.sport ? cap(m.sport) : 'Cricket');
   return (
@@ -42,7 +60,7 @@ export function MatchCard({ m }: { m: LiveMatch }) {
         router.push({ pathname: '/live/[code]', params: m.tournament ? { code: m.code, t: m.tournament.code } : { code: m.code } });
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${live ? 'Live. ' : ''}${m.teamA} vs ${m.teamB}${m.line ? `. ${m.line}` : ''}`}
+      accessibilityLabel={`${live ? 'Live. ' : paused ? 'Paused. ' : ''}${m.teamA} vs ${m.teamB}${m.line ? `. ${m.line}` : ''}${stamp ? `. ${stamp}` : ''}`}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement, borderColor: live ? theme.accent : theme.border }, live && styles.liveBorder, pressed && styles.pressed]}>
       <View style={[styles.cardIcon, { backgroundColor: live ? theme.primary : theme.backgroundSelected }]}>
         <Icon name={sport === 'other' ? 'board' : sportIconName(sport)} size={22} color={live ? Brand.onPrimary : theme.text} />
@@ -52,7 +70,7 @@ export function MatchCard({ m }: { m: LiveMatch }) {
           <ThemedText type="small" themeColor="textSecondary" style={styles.kicker} numberOfLines={1}>
             {kicker.toUpperCase()}
           </ThemedText>
-          {live ? <LivePill /> : null}
+          {live ? <LivePill /> : paused ? <LivePill word="PAUSED" color={PAUSED_PILL} /> : null}
         </View>
         <ThemedText style={styles.team} numberOfLines={1}>
           {m.teamA}
@@ -65,12 +83,13 @@ export function MatchCard({ m }: { m: LiveMatch }) {
             {m.line}
           </ThemedText>
         ) : null}
+        <Stamp text={stamp} live={live} />
       </View>
     </Pressable>
   );
 }
 
-function TournamentCard({ t }: { t: BrowseTournament }) {
+function TournamentCard({ t, stamp }: { t: BrowseTournament; stamp?: string | null }) {
   const theme = useTheme();
   const done = tournamentDone(t);
   const next = t.next ? `Next: ${t.next.home} vs ${t.next.away}${t.next.day ? ` · ${dayLabel(t.next.day)}` : ''}${t.next.time ? ` ${timeLabel(t.next.time)}` : ''}` : null;
@@ -112,6 +131,7 @@ function TournamentCard({ t }: { t: BrowseTournament }) {
             {next}
           </ThemedText>
         ) : null}
+        <Stamp text={stamp} live={t.live.length > 0} />
       </View>
     </Pressable>
   );
@@ -119,22 +139,9 @@ function TournamentCard({ t }: { t: BrowseTournament }) {
 
 type Tab = 'all' | 'matches' | 'tournaments' | 'auctions';
 
-function Head({ title, count, right }: { title: string; count?: number; right?: ReactNode }) {
-  return (
-    <View style={styles.head}>
-      <ThemedText style={styles.h}>{title}</ThemedText>
-      {count ? (
-        <ThemedText type="small" themeColor="textSecondary" style={styles.headCount}>
-          {count}
-        </ThemedText>
-      ) : null}
-      <View style={styles.flex} />
-      {right}
-    </View>
-  );
-}
+type Group = 'live' | 'paused' | 'soon' | 'done';
 
-function Fold({ title, sub, open, onToggle }: { title: string; sub: string; open: boolean; onToggle: () => void }) {
+function Fold({ title, count, sub, icon, tint, open, onToggle }: { title: string; count: number; sub: string; icon: IconName; tint?: string; open: boolean; onToggle: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -143,13 +150,19 @@ function Fold({ title, sub, open, onToggle }: { title: string; sub: string; open
         onToggle();
       }}
       accessibilityRole="button"
+      accessibilityLabel={`${title}, ${count}. ${open ? 'Open' : 'Closed'}`}
       accessibilityState={{ expanded: open }}
-      style={({ pressed }) => [styles.drop, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <View style={[styles.dropIcon, { backgroundColor: theme.backgroundSelected }]}>
-        <Icon name="archive" size={18} color={theme.text} />
+      style={({ pressed }) => [styles.drop, { backgroundColor: theme.backgroundElement, borderColor: open && tint ? tint : theme.border }, pressed && styles.pressed]}>
+      <View style={[styles.dropIcon, { backgroundColor: tint ?? theme.backgroundSelected }]}>
+        <Icon name={icon} size={18} color={tint ? '#FFFFFF' : theme.text} />
       </View>
       <View style={styles.flex}>
-        <ThemedText type="smallBold">{title}</ThemedText>
+        <View style={styles.dropTitleRow}>
+          <ThemedText style={styles.dropTitle}>{title}</ThemedText>
+          <View style={[styles.dropCount, { backgroundColor: count ? (tint ?? theme.backgroundSelected) : theme.backgroundSelected }]}>
+            <ThemedText style={[styles.tabCountText, { color: count && tint ? '#FFFFFF' : theme.text }]}>{count}</ThemedText>
+          </View>
+        </View>
         <ThemedText type="small" themeColor="textSecondary">
           {sub}
         </ThemedText>
@@ -160,32 +173,39 @@ function Fold({ title, sub, open, onToggle }: { title: string; sub: string; open
 }
 
 /**
- * Live: everything happening on TapTurf, grouped. Tabs for All, Matches,
- * Tournaments and Auctions. All shows what is live now (matches and
- * auctions), running tournaments, auctions coming up, and a folded
- * Finished with the week's results, finished tournaments and auctions.
+ * Live: everything happening on TapTurf, in four dropdowns. Live (open on
+ * arrival): matches being scored, auctions running, tournaments with a
+ * match on. Paused: paused auctions, and live matches with no score for
+ * QUIET_MATCH_MS. Coming up: auctions not started, tournaments between
+ * matches. Finished: the week's results, finished tournaments and auctions.
+ * Tabs narrow it to matches, tournaments or auctions; search opens them all.
+ * Every card says when it was created, and live ones when last updated.
  */
 export default function LiveScreen() {
   const theme = useTheme();
   const [data, setData] = useState<LiveBrowse | null>(null);
   const [auctions, setAuctions] = useState<BrowseAuction[]>([]);
   const [blocks, setBlocks] = useState<Record<string, OnBlock>>({});
-  const [now, setNow] = useState(0);
+  const [lastUpdate, setLastUpdate] = useState<Record<string, number>>({});
+  /** Server clock minus this phone's, from the list's own time. */
+  const [skew, setSkew] = useState(0);
+  const tick = useNow();
+  const now = tick ? tick + skew : 0;
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<Tab>('all');
   const [picking, setPicking] = useState(false);
-  const [showDone, setShowDone] = useState(false);
+  const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false });
   const busy = useRef(false);
 
   const load = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
     const [r, a] = await Promise.all([fetchLiveBrowse(), api<unknown>('/api/auction/browse')]);
-    busy.current = false;
-    setNow(Date.now());
     if (r.ok) {
+      setSkew(r.body.at - Date.now());
+      setLastUpdate(await fetchLastUpdates(r.body.live.map((m) => m.code)));
       setData(r.body);
       setError(null);
     } else {
@@ -196,6 +216,7 @@ export default function LiveScreen() {
       setAuctions(list);
       setBlocks(await readBlocks(list.filter((c) => c.status === 'live' && !c.paused).map((c) => c.code)));
     }
+    busy.current = false;
   }, []);
 
   // Poll only while the tab is on screen and the app is in front, as the website does on visible tabs.
@@ -213,23 +234,32 @@ export default function LiveScreen() {
   const needle = q.trim().toLowerCase();
   const searching = needle.length > 0;
   const has = (xs: unknown[]) => !searching || xs.some((x) => typeof x === 'string' && x.toLowerCase().includes(needle));
-  const liveMatches = (data?.live ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport]));
-  const results = (data?.results ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport]));
-  const tours = (data?.tournaments ?? []).filter((t) => has([t.name, t.venue?.name, t.venue?.area]));
-  const runningTours = tours.filter((t) => !tournamentDone(t));
-  const doneTours = tours.filter(tournamentDone);
-  const aucs = auctions.filter((c) => has([c.name, c.host?.name]));
-  const liveAucs = aucs.filter((c) => c.status === 'live');
-  const soonAucs = aucs.filter((c) => c.status === 'setup');
-  const doneAucs = aucs.filter((c) => c.status === 'done');
-
   const show = (t: Tab) => tab === 'all' || tab === t;
-  const counts: Record<Tab, number> = {
-    all: liveMatches.length + liveAucs.length,
-    matches: liveMatches.length,
-    tournaments: runningTours.length,
-    auctions: liveAucs.length + soonAucs.length,
+
+  const quiet = (m: LiveMatch) => now > 0 && lastUpdate[m.code] != null && now - lastUpdate[m.code] >= QUIET_MATCH_MS;
+  const matchesOn = show('matches') ? (data?.live ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport])) : [];
+  const results = show('matches') ? (data?.results ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport])) : [];
+  const tours = show('tournaments') ? (data?.tournaments ?? []).filter((t) => has([t.name, t.venue?.name, t.venue?.area])) : [];
+  const aucs = show('auctions') ? auctions.filter((c) => has([c.name, c.host?.name])) : [];
+
+  const g = {
+    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live' && !c.paused) },
+    paused: { matches: matchesOn.filter(quiet), aucs: aucs.filter((c) => c.status === 'live' && c.paused) },
+    soon: { tours: tours.filter((t) => !tournamentDone(t) && t.live.length === 0), aucs: aucs.filter((c) => c.status === 'setup') },
+    done: { matches: results, tours: tours.filter(tournamentDone), aucs: aucs.filter((c) => c.status === 'done') },
   };
+  const n: Record<Group, number> = {
+    live: g.live.matches.length + g.live.tours.length + g.live.aucs.length,
+    paused: g.paused.matches.length + g.paused.aucs.length,
+    soon: g.soon.tours.length + g.soon.aucs.length,
+    done: g.done.matches.length + g.done.tours.length + g.done.aucs.length,
+  };
+
+  // Tab counts: what is live now under each.
+  const allLive = (data?.live ?? []).filter((m) => !quiet(m)).length;
+  const allTours = (data?.tournaments ?? []).filter((t) => !tournamentDone(t) && t.live.length > 0).length;
+  const allAucs = auctions.filter((c) => c.status === 'live' && !c.paused).length;
+  const counts: Record<Tab, number> = { all: allLive + allTours + allAucs, matches: allLive, tournaments: allTours, auctions: allAucs };
   const TABS: { key: Tab; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'matches', label: 'Matches' },
@@ -237,9 +267,16 @@ export default function LiveScreen() {
     { key: 'auctions', label: 'Auctions' },
   ];
 
-  const liveNow = (show('matches') ? liveMatches.length : 0) + (show('auctions') ? liveAucs.length : 0);
-  const finishedCount = (show('matches') ? results.length : 0) + (show('tournaments') ? doneTours.length : 0) + (show('auctions') ? doneAucs.length : 0);
-  const openDone = showDone || searching;
+  const isOpen = (k: Group) => open[k] || searching;
+  const toggle = (k: Group) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+  const matchStamp = (m: LiveMatch, live: boolean) => stampText(Date.parse(m.startedAt), live ? lastUpdate[m.code] : null, now);
+  const tourStamp = (t: BrowseTournament, live: boolean) => stampText(t.created, live ? t.updated : null, now);
+  const aucStamp = (c: BrowseAuction, live: boolean) => stampText(c.created, live ? c.updated : null, now);
+  const none = (text: string) => (
+    <ThemedText type="small" themeColor="textSecondary">
+      {searching ? `Nothing here matches “${q.trim()}”.` : text}
+    </ThemedText>
+  );
 
   const refresh = async () => {
     setRefreshing(true);
@@ -249,7 +286,7 @@ export default function LiveScreen() {
 
   return (
     <View style={[styles.page, { backgroundColor: theme.background }]}>
-      <Screen subtitle="Matches, tournaments and auctions on TapTurf: live now, coming up, and finished." refreshing={refreshing} onRefresh={refresh}>
+      <Screen subtitle="Matches, tournaments and auctions on TapTurf: live, paused, coming up and finished." refreshing={refreshing} onRefresh={refresh}>
         {!data && !error ? <Loading /> : null}
         {error && !data ? <Notice title="Could not load live matches" body={error} onRetry={load} /> : null}
         {data ? (
@@ -291,18 +328,21 @@ export default function LiveScreen() {
               })}
             </ScrollView>
 
-            {show('matches') || show('auctions') ? (
+            <Fold title="Live" count={n.live} sub="Being scored or run right now" icon="live" tint="#D64545" open={isOpen('live')} onToggle={() => toggle('live')} />
+            {isOpen('live') ? (
               <View style={styles.section}>
-                <Head title="Live now" count={liveNow} />
-                {show('matches') ? liveMatches.map((m) => <MatchCard key={m.code} m={m} />) : null}
-                {show('auctions') ? liveAucs.map((c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} />) : null}
-                {!liveNow ? (
-                  searching ? (
-                    <ThemedText type="small" themeColor="textSecondary">{`Nothing live matches “${q.trim()}”.`}</ThemedText>
-                  ) : tab === 'auctions' ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      No auction is live right now.
-                    </ThemedText>
+                {g.live.matches.map((m) => (
+                  <MatchCard key={m.code} m={m} stamp={matchStamp(m, true)} />
+                ))}
+                {g.live.aucs.map((c) => (
+                  <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />
+                ))}
+                {g.live.tours.map((t) => (
+                  <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} />
+                ))}
+                {!n.live ? (
+                  searching || tab !== 'all' ? (
+                    none('Nothing live here right now.')
                   ) : (
                     <Notice title="Nothing live right now" body="Pull down to check again, or score your own match and share it live." actionLabel="Score a match" onRetry={() => setPicking(true)} />
                   )
@@ -310,80 +350,73 @@ export default function LiveScreen() {
               </View>
             ) : null}
 
-            {show('tournaments') ? (
+            <Fold title="Paused" count={n.paused} sub="Paused auctions, and matches with no score for 30 min" icon="hourglass" tint={PAUSED_PILL} open={isOpen('paused')} onToggle={() => toggle('paused')} />
+            {isOpen('paused') ? (
               <View style={styles.section}>
-                <Head title="Tournaments" count={runningTours.length} />
-                {runningTours.length ? (
-                  runningTours.map((t) => <TournamentCard key={t.code} t={t} />)
-                ) : (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {searching ? 'No running tournament matches your search.' : 'No tournament is running right now.'}
-                  </ThemedText>
-                )}
+                {g.paused.matches.map((m) => (
+                  <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} />
+                ))}
+                {g.paused.aucs.map((c) => (
+                  <LiveCard key={c.code} c={c} block={undefined} stamp={aucStamp(c, true)} />
+                ))}
+                {!n.paused ? none('Nothing is paused.') : null}
               </View>
             ) : null}
 
-            {show('auctions') ? (
+            <Fold title="Coming up" count={n.soon} sub="Auctions not started yet, tournaments between matches" icon="calendar" open={isOpen('soon')} onToggle={() => toggle('soon')} />
+            {isOpen('soon') ? (
               <View style={styles.section}>
-                <Head
-                  title="Auctions coming up"
-                  count={soonAucs.length}
-                  right={
-                    <Pressable onPress={() => router.push('/auctions')} accessibilityRole="link" hitSlop={8}>
-                      <ThemedText type="smallBold" style={{ color: theme.text, textDecorationLine: 'underline' }}>
-                        All auctions
-                      </ThemedText>
-                    </Pressable>
-                  }
-                />
-                {soonAucs.length ? (
-                  soonAucs.slice(0, tab === 'auctions' ? 50 : 4).map((c) => <SoonCard key={c.code} c={c} now={now} />)
-                ) : (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {searching ? 'No upcoming auction matches your search.' : 'No auction is set for later yet.'}
-                  </ThemedText>
-                )}
+                {g.soon.tours.map((t) => (
+                  <TournamentCard key={t.code} t={t} stamp={tourStamp(t, false)} />
+                ))}
+                {g.soon.aucs.slice(0, tab === 'auctions' ? 50 : 8).map((c) => (
+                  <SoonCard key={c.code} c={c} now={now} stamp={aucStamp(c, false)} />
+                ))}
+                {!n.soon ? none('Nothing coming up yet.') : null}
+                {show('auctions') ? (
+                  <Pressable onPress={() => router.push('/auctions')} accessibilityRole="link" hitSlop={8} style={styles.moreLink}>
+                    <ThemedText type="smallBold" style={{ color: theme.text, textDecorationLine: 'underline' }}>
+                      All auctions
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
 
-            <Fold title={`Finished · ${finishedCount}`} sub={searching ? 'Matching your search' : 'Results of the last week, finished tournaments and auctions'} open={openDone} onToggle={() => setShowDone(!showDone)} />
-            {openDone ? (
+            <Fold title="Finished" count={n.done} sub="Results of the last week, finished tournaments and auctions" icon="archive" open={isOpen('done')} onToggle={() => toggle('done')} />
+            {isOpen('done') ? (
               <View style={styles.section}>
-                {show('matches') && results.length ? (
+                {g.done.matches.length ? (
                   <>
                     <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
                       MATCH RESULTS
                     </ThemedText>
-                    {results.map((m) => (
-                      <MatchCard key={m.code} m={m} />
+                    {g.done.matches.map((m) => (
+                      <MatchCard key={m.code} m={m} stamp={matchStamp(m, false)} />
                     ))}
                   </>
                 ) : null}
-                {show('tournaments') && doneTours.length ? (
+                {g.done.tours.length ? (
                   <>
                     <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
                       FINISHED TOURNAMENTS
                     </ThemedText>
-                    {doneTours.map((t) => (
-                      <TournamentCard key={t.code} t={t} />
+                    {g.done.tours.map((t) => (
+                      <TournamentCard key={t.code} t={t} stamp={tourStamp(t, false)} />
                     ))}
                   </>
                 ) : null}
-                {show('auctions') && doneAucs.length ? (
+                {g.done.aucs.length ? (
                   <>
                     <ThemedText type="small" themeColor="textSecondary" style={styles.sub}>
                       FINISHED AUCTIONS
                     </ThemedText>
-                    {doneAucs.slice(0, 20).map((c) => (
-                      <SoonCard key={c.code} c={c} now={now} />
+                    {g.done.aucs.slice(0, 20).map((c) => (
+                      <SoonCard key={c.code} c={c} now={now} stamp={aucStamp(c, false)} />
                     ))}
                   </>
                 ) : null}
-                {!finishedCount ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {searching ? 'Nothing finished matches.' : 'Nothing finished this week.'}
-                  </ThemedText>
-                ) : null}
+                {!n.done ? none('Nothing finished this week.') : null}
               </View>
             ) : null}
           </>
@@ -417,9 +450,6 @@ const styles = StyleSheet.create({
   fabText: { color: Brand.onAccent, fontWeight: 800, fontSize: 16 },
   pressed: { opacity: 0.75 },
   section: { gap: Spacing.two },
-  head: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two, marginTop: Spacing.one },
-  h: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
-  headCount: { fontWeight: 700 },
   sub: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 1, marginTop: Spacing.one },
   search: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: 12, fontSize: 16 },
 
@@ -447,4 +477,10 @@ const styles = StyleSheet.create({
   drop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: 18, padding: Spacing.three, minHeight: 56, marginTop: Spacing.two },
   dropIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chev: { fontSize: 24, lineHeight: 28 },
+  dropTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  dropTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800 },
+  dropCount: { minWidth: 22, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  stampRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
+  stamp: { fontSize: 12, lineHeight: 16 },
+  moreLink: { alignSelf: 'flex-start', paddingVertical: 4 },
 });

@@ -21,13 +21,23 @@ export type BrowseTournament = {
   live: unknown[];
   next: { home: string; away: string; day: string | null; time: string | null } | null;
   venue: { name: string; area: string | null } | null;
+  /** Set up, and last changed, server ms; null when the list does not say. */
+  created: number | null;
+  updated: number | null;
 };
 
 export function toBrowseTournaments(x: unknown): BrowseTournament[] {
   if (!Array.isArray(x)) return [];
   return x
     .filter((t): t is BrowseTournament => !!t && typeof t === 'object' && typeof (t as BrowseTournament).code === 'string' && TOURNAMENT_CODE_RE.test((t as BrowseTournament).code))
-    .map((t) => ({ ...t, live: Array.isArray(t.live) ? t.live : [], played: Number(t.played) || 0, total: Number(t.total) || 0 }));
+    .map((t) => ({
+      ...t,
+      live: Array.isArray(t.live) ? t.live : [],
+      played: Number(t.played) || 0,
+      total: Number(t.total) || 0,
+      created: Number.isFinite(Number(t.created)) && t.created != null ? Number(t.created) : null,
+      updated: Number.isFinite(Number(t.updated)) && t.updated != null ? Number(t.updated) : null,
+    }));
 }
 
 export function validTournamentCode(code: string | undefined): code is string {
