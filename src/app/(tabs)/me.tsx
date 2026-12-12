@@ -2,42 +2,29 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import Constants from 'expo-constants';
-import * as WebBrowser from 'expo-web-browser';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
-import { Empty, Line, LIVE_RED, Section, TabBar, ask, cap, dayWords } from '@/components/me-parts';
+import { Empty, Line, LIVE_RED, Section, TabBar, cap, dayWords } from '@/components/me-parts';
 import { inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
+import { haptic } from '@/lib/haptics';
 import { signOut, useSession } from '@/lib/auth';
-import {
-  ago,
-  fetchHome,
-  fetchPlayed,
-  fetchProfile,
-  gameOver,
-  type Home,
-  type MyGame,
-  type Played,
-  type Profile,
-} from '@/lib/me';
+import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type MyGame, type Played, type Profile } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
-import { SwitchRow } from '@/components/inputs';
 import { MedalCoin } from '@/components/medal';
 import { MedalSheet, type MedalInfo } from '@/components/medal-sheet';
+import { Sheet } from '@/components/filter-bar';
+import { FavsSheet } from '@/components/my-turfs';
 import { MEDALS, bestFirst } from '@/shared/profile/medals';
-import { profileUrl } from '@/lib/profile';
 import { useMyTurfs } from '@/lib/myTurfs';
 import { canManage, ownerProblem, setMode, useOwner } from '@/lib/owner';
-import { BUILD } from '@/build';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -49,7 +36,7 @@ import { BUILD } from '@/build';
 type Tab = 'games' | 'matches';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'games', label: 'Games' },
-  { key: 'matches', label: 'Matches' },
+  { key: 'matches', label: 'Activity' },
 ];
 
 type Data = InboxData & {
@@ -84,7 +71,7 @@ export default function MeScreen() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   // ?tab=matches opens Me on that tab. Requests and alerts live in the Inbox behind the bell (/inbox).
   const params = useLocalSearchParams<{ tab?: string }>();
-  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'matches' ? v : null);
+  const asTab = (v?: string): Tab | null => (v === 'games' || v === 'matches' ? v : v === 'activity' ? 'matches' : null);
   const [tab, setTab] = useState<Tab>(asTab(params.tab) ?? 'games');
   const [askedTab, setAskedTab] = useState(params.tab);
   if (params.tab !== askedTab) {
@@ -139,7 +126,7 @@ export default function MeScreen() {
       <Screen title="Me" subtitle="Your games, requests, live matches, auctions and alerts.">
         <SignInCard signedInButRefused={signedIn} />
         <Line icon="📅" title="What's on" body="Games, tournament matches and auctions coming up on TapTurf" href="/calendar" />
-        <AppSettings />
+        <Line icon="⚙️" title="Settings" body="Haptics, privacy and terms" href="/settings" />
       </Screen>
     );
   }
@@ -157,36 +144,18 @@ export default function MeScreen() {
   return (
     <Screen title="Me" titleRight={<Bell count={inboxCounts(d).requests + inboxCounts(d).alerts} />} refreshing={refreshing} onRefresh={() => void refresh()}>
       <ProfileCard profile={d.profile} played={d.played} />
-      <Medals ids={d.played?.medals ?? []} username={d.profile.username ?? null} />
-      <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
-      <SavedTurfs />
-      <OwnerAccess />
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
       {tab === 'matches' ? <MatchesTab d={d} /> : null}
-      <AppSettings />
-      <AccountLinks />
-      <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={10}
-          onPress={async () => {
-            if (await ask('Sign out?', 'You can sign in again with Google any time.', 'Sign out')) await signOut();
-          }}>
-          <ThemedText type="smallBold" style={{ color: LIVE_RED }}>
-            Sign out
-          </ThemedText>
-        </Pressable>
-        <ThemedText type="small" themeColor="textSecondary">
-          {`TapTurf app ${Constants.expoConfig?.version ?? ''} · ${BUILD}`}
-        </ThemedText>
-      </View>
+      <OwnerAccess />
+      <SavedTurfs />
+      <Section title="More">
+        <Line icon="📅" title="Your calendar" body="Games, requests, matches and auctions coming up" href="/calendar" />
+        <Line icon="⚙️" title="Settings and profile" body="Your public profile, haptics, privacy, sign out" href="/settings" />
+      </Section>
     </Screen>
   );
 }
-
-const SITE = 'https://www.tapturf.in';
-const openSite = (path: string) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {});
 
 /**
  * Turf owner access, said plainly: Manage your turfs for an approved owner;
@@ -215,83 +184,24 @@ function OwnerAccess() {
   return null;
 }
 
-/** Account and privacy: what the app does not do itself yet opens on tapturf.in. */
-/** Settings kept on this phone only. */
-function AppSettings() {
-  const on = useHapticsOn();
-  return (
-    <Section title="On this phone">
-      <SwitchRow label="Vibration and haptics" value={on} onChange={setHapticsOn} />
-      <ThemedText type="small" themeColor="textSecondary">
-        A buzz for sixes, wickets, players sold, games joined and more. {"Your phone's own haptics setting also applies."}
-      </ThemedText>
-    </Section>
-  );
-}
-
-function AccountLinks() {
-  return (
-    <Section title="Account and privacy">
-      <View style={styles.linkList}>
-        <LinkRow icon="✏️" title="Edit your name, photo or username" body="On tapturf.in, signed in with the same Google account" onPress={() => openSite('/dashboard')} />
-        <LinkRow icon="🛡️" title="Privacy policy" body="What TapTurf keeps, and how to ask for a copy or to delete your account" onPress={() => openSite('/privacy')} />
-        <LinkRow icon="📄" title="Terms" onPress={() => openSite('/terms')} />
-      </View>
-    </Section>
-  );
-}
-
-function LinkRow({ icon, title, body, onPress }: { icon: string; title: string; body?: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="link"
-      accessibilityLabel={title}
-      style={({ pressed }) => [styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      <View style={[styles.lineIcon, { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText style={styles.lineIconText}>{icon}</ThemedText>
-      </View>
-      <View style={styles.flex}>
-        <ThemedText type="smallBold" numberOfLines={1}>
-          {title}
-        </ThemedText>
-        {body ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-            {body}
-          </ThemedText>
-        ) : null}
-      </View>
-      <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>↗</ThemedText>
-    </Pressable>
-  );
-}
-
-/** The turfs hearted on this phone (the same list the Turfs tab shows), a short row. */
+/** The turfs hearted on this phone (the same list the Turfs tab shows): the first 3 as rows, then See all. */
 function SavedTurfs() {
   const theme = useTheme();
   const mine = useMyTurfs();
+  const [all, setAll] = useState(false);
   const favs = mine?.favs ?? [];
   if (!mine) return null;
   if (!favs.length) return <Line icon="❤️" title="Saved turfs" body="Tap the heart on a turf's page to keep it here" href="/turfs" />;
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <ThemedText style={styles.sectionTitle}>Saved turfs</ThemedText>
-        <Pressable onPress={() => router.navigate('/turfs')} accessibilityRole="link" hitSlop={8}>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
-            {`All ${favs.length} ›`}
-          </ThemedText>
-        </Pressable>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.turfRow}>
-        {favs.slice(0, 8).map((t) => (
+    <Section title="Saved turfs" right={`${favs.length}`}>
+      <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        {favs.slice(0, 3).map((t, i) => (
           <Pressable
             key={t.id}
             onPress={() => router.push({ pathname: '/turf/[id]', params: { id: t.id } })}
             accessibilityRole="button"
             accessibilityLabel={`${t.name}, ${t.place}`}
-            style={({ pressed }) => [styles.turfTile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+            style={({ pressed }) => [styles.turfRow, i < Math.min(3, favs.length) - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }, pressed && styles.pressed]}>
             {t.photo ? (
               <Image source={{ uri: t.photo }} style={styles.turfPhoto} contentFit="cover" />
             ) : (
@@ -299,7 +209,7 @@ function SavedTurfs() {
                 <ThemedText style={styles.lineIconText}>🏟️</ThemedText>
               </View>
             )}
-            <View style={styles.turfText}>
+            <View style={styles.flex}>
               <ThemedText type="smallBold" numberOfLines={1}>
                 {t.name}
               </ThemedText>
@@ -307,10 +217,17 @@ function SavedTurfs() {
                 {t.place}
               </ThemedText>
             </View>
+            <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>›</ThemedText>
           </Pressable>
         ))}
-      </ScrollView>
-    </View>
+        {favs.length > 3 ? (
+          <Pressable onPress={() => setAll(true)} accessibilityRole="button" style={({ pressed }) => [styles.seeAll, { borderColor: theme.border }, pressed && styles.pressed]}>
+            <ThemedText type="smallBold" style={{ color: theme.primary }}>{`See all ${favs.length}`}</ThemedText>
+          </Pressable>
+        ) : null}
+      </View>
+      <FavsSheet open={all} onClose={() => setAll(false)} />
+    </Section>
   );
 }
 
@@ -397,6 +314,10 @@ const sportIcon = (s: string | null) => SPORT_ICON[(s ?? '').toLowerCase()] ?? '
 function ProfileCard({ profile, played }: { profile: Profile; played: Played | null }) {
   const name = profile.name || 'You';
   const streak = played?.streak?.current ?? 0;
+  const earned = bestFirst((played?.medals ?? []).map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
+  const best = earned[0] ?? null;
+  const [medalsOpen, setMedalsOpen] = useState(false);
+  const [open, setOpen] = useState<MedalInfo | null>(null);
   return (
     <LinearGradient colors={['#4E7A5E', '#2A3B30', '#16211A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <View style={styles.heroGlow} />
@@ -419,30 +340,28 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
           </View>
         ) : null}
       </View>
-      {profile.username ? (
-        <Pressable
-          onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username ?? '', ...(played?.medals[0] ? { medal: played.medals[0], medals: String(played.medals.length) } : {}) } })}
-          accessibilityRole="link"
-          accessibilityLabel={`@${profile.username}, view your public profile`}
-          hitSlop={8}>
-          <ThemedText style={styles.handle}>{`@${profile.username}  ·  View profile ›`}</ThemedText>
-        </Pressable>
-      ) : null}
-      {profile.username ? (
-        <Pressable
-          onPress={() => {
-            const url = profileUrl(profile.username ?? '');
-            void Share.share(Platform.OS === 'ios' ? { message: `${name} on TapTurf`, url } : { message: `${name} on TapTurf: ${url}` }).catch(() => {});
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Share your profile"
-          style={({ pressed }) => [styles.shareBtn, pressed && styles.pressed]}>
-          <ThemedText style={styles.shareText}>↗ Share profile</ThemedText>
-        </Pressable>
-      ) : null}
-      {streak >= 2 ? (
-        <View style={styles.streak}>
-          <ThemedText style={styles.streakText}>{`🔥  ${streak}-week streak`}</ThemedText>
+      {profile.username ? <ThemedText style={styles.handle}>{`@${profile.username}`}</ThemedText> : null}
+      {streak >= 2 || best ? (
+        <View style={styles.chips}>
+          {streak >= 2 ? (
+            <View style={styles.streak}>
+              <ThemedText style={styles.streakText}>{`🔥  ${streak}-week streak`}</ThemedText>
+            </View>
+          ) : null}
+          {best ? (
+            <Pressable
+              onPress={() => {
+                haptic.select();
+                setMedalsOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${best.name}, ${earned.length} ${earned.length === 1 ? 'medal' : 'medals'}. Open all medals`}
+              hitSlop={6}
+              style={({ pressed }) => [styles.streak, styles.medalChip, pressed && styles.pressed]}>
+              <MedalCoin id={best.id} size={22} />
+              <ThemedText style={styles.streakText}>{`${best.name} · ${earned.length} ›`}</ThemedText>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       {played ? (
@@ -454,6 +373,28 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
           <Stat n={played.sports} label={played.sports === 1 ? 'Sport' : 'Sports'} />
         </View>
       ) : null}
+      <Sheet title={`🏅  Your medals · ${earned.length}`} open={medalsOpen} onClose={() => setMedalsOpen(false)}>
+        <View style={styles.medalGrid}>
+          {earned.map((m) => (
+            <Pressable
+              key={m.id}
+              style={({ pressed }) => [styles.medal, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={`${m.name}: ${m.blurb}. Open to share`}
+              onPress={() => {
+                haptic.select();
+                setMedalsOpen(false);
+                setOpen({ id: m.id, earned: true });
+              }}>
+              <MedalCoin id={m.id} size={60} />
+              <ThemedText style={styles.medalName} numberOfLines={2}>
+                {m.name}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+      <MedalSheet medal={open} username={profile.username ?? null} onClose={() => setOpen(null)} />
     </LinearGradient>
   );
 }
@@ -463,57 +404,6 @@ function Stat({ n, label }: { n: number; label: string }) {
     <View style={styles.stat}>
       <ThemedText style={styles.statNum}>{String(n)}</ThemedText>
       <ThemedText style={styles.statLabel}>{label}</ThemedText>
-    </View>
-  );
-}
-
-/** Best first, as the website orders them (a playing medal before a tool one); the first few, then See all. */
-const MEDALS_SHOWN = 4;
-
-function Medals({ ids, username }: { ids: string[]; username: string | null }) {
-  const theme = useTheme();
-  const [all, setAll] = useState(false);
-  const [open, setOpen] = useState<MedalInfo | null>(null);
-  const earned = bestFirst(ids.map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
-  const medals = all ? earned : earned.slice(0, MEDALS_SHOWN);
-  if (!earned.length) return null;
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <ThemedText style={styles.sectionTitle}>Medals</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {`${earned.length} earned`}
-        </ThemedText>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.medalRow}>
-        {medals.map((m) => (
-          <Pressable
-            key={m.id}
-            style={({ pressed }) => [styles.medal, pressed && { opacity: 0.6 }]}
-            accessibilityRole="button"
-            accessibilityLabel={`${m.name}: ${m.blurb}. Open to share`}
-            onPress={() => {
-              haptic.select();
-              setOpen({ id: m.id, earned: true });
-            }}>
-            <MedalCoin id={m.id} size={60} />
-            <ThemedText style={styles.medalName} numberOfLines={2}>
-              {m.name}
-            </ThemedText>
-          </Pressable>
-        ))}
-        {earned.length > MEDALS_SHOWN ? (
-          <Pressable onPress={() => setAll(!all)} accessibilityRole="button" style={[styles.medal, styles.medalMore]}>
-            <View style={[styles.moreCoin, { borderColor: theme.border }]}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                {all ? '‹' : `+${earned.length - MEDALS_SHOWN}`}
-              </ThemedText>
-            </View>
-            <ThemedText style={styles.medalName}>{all ? 'Show fewer' : 'See all'}</ThemedText>
-          </Pressable>
-        ) : null}
-      </ScrollView>
-      <MedalSheet medal={open} username={username} onClose={() => setOpen(null)} />
     </View>
   );
 }
@@ -748,6 +638,10 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.one },
   sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
+  medalChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6 },
+  medalGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.three },
+  seeAll: { alignItems: 'center', paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
   medalRow: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 2 },
   medal: { width: 84, alignItems: 'center', gap: 6 },
   coin: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.55)' },
@@ -809,9 +703,9 @@ const styles = StyleSheet.create({
   shareText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   medalMore: { justifyContent: 'flex-start' },
   moreCoin: { width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  turfRow: { gap: Spacing.two, paddingHorizontal: Spacing.three },
+  turfRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 10, minHeight: 64 },
   turfTile: { width: 168, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
-  turfPhoto: { width: '100%', height: 92 },
+  turfPhoto: { width: 52, height: 52, borderRadius: 12 },
   turfNoPhoto: { alignItems: 'center', justifyContent: 'center' },
   turfText: { padding: Spacing.two, gap: 2 },
   footer: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three },

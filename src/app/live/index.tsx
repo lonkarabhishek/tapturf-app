@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Loading, Notice } from '@/components/notice';
@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 import type { BrowseTournament } from '@/lib/tournament';
 import { dayLabel, timeLabel } from '@/shared/tournament/format';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
@@ -50,9 +51,12 @@ function TournamentCard({ t }: { t: BrowseTournament }) {
 }
 
 export default function LiveScreen() {
+  const theme = useTheme();
   const [data, setData] = useState<LiveBrowse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [q, setQ] = useState('');
+  const [showRecent, setShowRecent] = useState(false);
   const busy = useRef(false);
 
   const load = useCallback(async () => {
@@ -79,6 +83,16 @@ export default function LiveScreen() {
     }, [load]),
   );
 
+  // Search looks through what is already loaded: team names, the result line, the tournament, the sport and the venue.
+  const needle = q.trim().toLowerCase();
+  const searching = needle.length > 0;
+  const hit = (m: LiveMatch) => !searching || [m.teamA, m.teamB, m.line, m.tournament?.name, m.sport].some((x) => typeof x === 'string' && x.toLowerCase().includes(needle));
+  const live = (data?.live ?? []).filter(hit);
+  const results = (data?.results ?? []).filter(hit);
+  const tournaments = (data?.tournaments ?? []).filter((t) => !searching || [t.name, t.venue?.name, t.venue?.area].some((x) => typeof x === 'string' && x.toLowerCase().includes(needle)));
+  // A search opens the results by itself, so a match there is never hidden.
+  const open = showRecent || searching;
+
   const refresh = async () => {
     setRefreshing(true);
     await load();
@@ -86,27 +100,62 @@ export default function LiveScreen() {
   };
 
   return (
-    <Screen subtitle="Matches being scored on TapTurf now, and the last week's results." refreshing={refreshing} onRefresh={refresh}>
+    <Screen subtitle="Matches being scored on TapTurf now, tournaments, and the last week's results." refreshing={refreshing} onRefresh={refresh}>
       {!data && !error ? <Loading /> : null}
       {error && !data ? <Notice title="Could not load live matches" body={error} onRetry={load} /> : null}
       {data ? (
         <>
-          <ThemedText type="smallBold">Live now</ThemedText>
-          {data.live.length ? (
-            data.live.map((m) => <MatchCard key={m.code} m={m} />)
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search a team, tournament or place"
+            placeholderTextColor={theme.textSecondary}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            accessibilityLabel="Search live matches, tournaments and results"
+            style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+          />
+          <ThemedText style={styles.h}>Live now</ThemedText>
+          {live.length ? (
+            live.map((m) => <MatchCard key={m.code} m={m} />)
+          ) : searching ? (
+            <ThemedText type="small" themeColor="textSecondary">{`Nothing live matches “${q.trim()}”.`}</ThemedText>
           ) : (
             <Notice title="Nothing live right now" body="Pull down to check again, or score your own match and share it live." actionLabel="Score a match" onRetry={() => router.push('/tools/cricket-scorer')} />
           )}
-          {data.tournaments.length ? (
+          {tournaments.length ? (
             <>
-              <ThemedText type="smallBold">Tournaments</ThemedText>
-              {data.tournaments.map((t) => (
+              <ThemedText style={styles.h}>Tournaments</ThemedText>
+              {tournaments.map((t) => (
                 <TournamentCard key={t.code} t={t} />
               ))}
             </>
           ) : null}
-          <ThemedText type="smallBold">Recent results</ThemedText>
-          {data.results.length ? data.results.map((m) => <MatchCard key={m.code} m={m} />) : <Notice title="No results this week" />}
+          <Pressable
+            onPress={() => {
+              haptic.select();
+              setShowRecent(!showRecent);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            style={({ pressed }) => [styles.drop, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+            <View style={styles.flex}>
+              <ThemedText type="smallBold">{`Recent results · ${results.length}`}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {searching ? 'Matching your search' : 'The last week on TapTurf'}
+              </ThemedText>
+            </View>
+            <ThemedText style={[styles.chev, { color: theme.textSecondary, transform: [{ rotate: open ? '90deg' : '0deg' }] }]}>›</ThemedText>
+          </Pressable>
+          {open ? (
+            results.length ? (
+              results.map((m) => <MatchCard key={m.code} m={m} />)
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                {searching ? 'No results match.' : 'No results this week.'}
+              </ThemedText>
+            )
+          ) : null}
         </>
       ) : null}
     </Screen>
@@ -117,4 +166,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dot: { width: 8, height: 8, borderRadius: 4 },
   flex: { flex: 1 },
+  h: { fontSize: 18, lineHeight: 24, fontWeight: 800, marginTop: Spacing.one },
+  search: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: 12, fontSize: 16 },
+  drop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: 18, padding: Spacing.three, minHeight: 56, marginTop: Spacing.two },
+  pressed: { opacity: 0.7 },
+  chev: { fontSize: 24, lineHeight: 28 },
 });

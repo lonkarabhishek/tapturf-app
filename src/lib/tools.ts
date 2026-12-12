@@ -22,7 +22,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   scorecard: { id: 'scorecard', title: 'Scorecard maker', body: 'A result card to share', icon: '🖼️', href: '/tools/scorecard-maker', offline: true, tint: 'sage' },
   tournament: { id: 'tournament', title: 'Host a tournament', body: 'League, playoffs or a series, live', icon: '🏆', href: '/tournament/new', tint: 'lilac' },
   auctions: { id: 'auctions', title: 'Player auctions', body: 'Run one, bid, or follow live', icon: '🔨', href: '/auctions', tint: 'peach' },
-  live: { id: 'live', title: 'Live matches', body: 'Scores, tournaments and auctions now', icon: '📡', href: '/live', tint: 'sky' },
+  live: { id: 'live', title: 'Live', body: 'Scores, tournaments and auctions now', icon: '📡', href: '/live', tint: 'sky' },
   nrr: { id: 'nrr', title: 'NRR calculator', body: 'Net run rate', icon: '📈', href: '/tools/nrr-calculator', offline: true, tint: 'oat' },
   expenses: { id: 'expenses', title: 'Expense splitter', body: 'Who pays whom', icon: '💸', href: '/tools/expense-splitter', offline: true, tint: 'sage' },
 };

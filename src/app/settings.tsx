@@ -1,0 +1,157 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+
+import { BallSwitch } from '@/components/ball-switch';
+import { ask, LIVE_RED } from '@/components/me-parts';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { BUILD } from '@/build';
+import { signOut, useSession } from '@/lib/auth';
+import { setHapticsOn, useHapticsOn } from '@/lib/haptics';
+import { fetchProfile, type Profile } from '@/lib/me';
+import { profileUrl } from '@/lib/profile';
+
+/**
+ * Settings and profile, opened from Me: your public profile, sharing it,
+ * editing it on tapturf.in, haptics on this phone, privacy, terms and sign
+ * out, as one grouped list.
+ */
+
+const SITE = 'https://www.tapturf.in';
+const openSite = (path: string) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {});
+
+export default function SettingsScreen() {
+  const session = useSession();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const haptics = useHapticsOn();
+
+  useEffect(() => {
+    if (!session) return;
+    let on = true;
+    void fetchProfile().then((r) => on && r.ok && setProfile(r.data));
+    return () => {
+      on = false;
+    };
+  }, [session]);
+
+  const username = profile?.username ?? null;
+  const name = profile?.name || 'You';
+
+  return (
+    <Screen>
+      {session ? (
+        <Group title="Your profile">
+          {username ? <Item icon="👤" title="View your public profile" body={`@${username}`} onPress={() => router.push({ pathname: '/u/[username]', params: { username } })} /> : null}
+          {username ? (
+            <Item
+              icon="↗️"
+              title="Share your profile"
+              onPress={() => {
+                const url = profileUrl(username);
+                void Share.share(Platform.OS === 'ios' ? { message: `${name} on TapTurf`, url } : { message: `${name} on TapTurf: ${url}` }).catch(() => {});
+              }}
+            />
+          ) : null}
+          <Item icon="✏️" title="Edit name, photo or username" body="On tapturf.in, with the same Google account" external onPress={() => openSite('/dashboard')} />
+        </Group>
+      ) : null}
+
+      <Group title="On this phone">
+        <Item
+          icon="📳"
+          title="Vibration and haptics"
+          body="Sixes, wickets, players sold, games joined. Your phone's own setting also applies."
+          right={<BallSwitch value={haptics} onChange={setHapticsOn} accessibilityLabel="Vibration and haptics" />}
+        />
+      </Group>
+
+      <Group title="Privacy and terms">
+        <Item icon="🛡️" title="Privacy policy" body="What TapTurf keeps, and how to get a copy or delete your account" external onPress={() => openSite('/privacy')} />
+        <Item icon="📄" title="Terms" external onPress={() => openSite('/terms')} />
+      </Group>
+
+      {session ? (
+        <Group>
+          <Item
+            icon="🚪"
+            title="Sign out"
+            danger
+            onPress={async () => {
+              if (await ask('Sign out?', 'You can sign in again with Google any time.', 'Sign out')) {
+                await signOut();
+                if (router.canGoBack()) router.back();
+              }
+            }}
+          />
+        </Group>
+      ) : null}
+
+      <ThemedText type="small" themeColor="textSecondary" style={styles.version}>
+        {`TapTurf app ${Constants.expoConfig?.version ?? ''} · ${BUILD}`}
+      </ThemedText>
+    </Screen>
+  );
+}
+
+function Group({ title, children }: { title?: string; children: ReactNode }) {
+  const theme = useTheme();
+  const items = (Array.isArray(children) ? children : [children]).filter(Boolean);
+  return (
+    <View style={styles.groupWrap}>
+      {title ? <ThemedText style={[styles.groupTitle, { color: theme.textSecondary }]}>{title.toUpperCase()}</ThemedText> : null}
+      <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        {items.map((c, i) => (
+          <View key={i} style={i < items.length - 1 ? [styles.divider, { borderColor: theme.border }] : undefined}>
+            {c}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Item({ icon, title, body, onPress, right, external, danger }: { icon: string; title: string; body?: string; onPress?: () => void; right?: ReactNode; external?: boolean; danger?: boolean }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? (external ? 'link' : 'button') : undefined}
+      accessibilityLabel={title}
+      style={({ pressed }) => [styles.item, pressed && onPress && styles.pressed]}>
+      <View style={[styles.icon, { backgroundColor: theme.backgroundSelected }]}>
+        <ThemedText style={styles.iconText}>{icon}</ThemedText>
+      </View>
+      <View style={styles.flex}>
+        <ThemedText type="smallBold" style={danger ? { color: LIVE_RED } : undefined}>
+          {title}
+        </ThemedText>
+        {body ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+            {body}
+          </ThemedText>
+        ) : null}
+      </View>
+      {right ?? (onPress && !danger ? <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>{external ? '↗' : '›'}</ThemedText> : null)}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  groupWrap: { gap: 6 },
+  groupTitle: { fontSize: 12, lineHeight: 16, fontWeight: 700, letterSpacing: 0.8, marginLeft: 4 },
+  group: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth },
+  item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 12, minHeight: 56 },
+  pressed: { opacity: 0.6 },
+  icon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  iconText: { fontSize: 18, lineHeight: 22 },
+  chev: { fontSize: 20, lineHeight: 24 },
+  version: { textAlign: 'center', marginTop: Spacing.two },
+});

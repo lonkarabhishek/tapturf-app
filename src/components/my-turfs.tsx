@@ -57,6 +57,31 @@ export function MyTurfsButtons() {
   );
 }
 
+/** The ❤️ favourites list on its own, for Me's "See all". */
+export function FavsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const lists = useMyTurfs();
+  return (
+    <Sheet title="❤️  Your favourites" open={open} onClose={onClose}>
+      {lists?.favs.length ? (
+        lists.favs.map((t) => (
+          <Row
+            key={t.id}
+            t={t}
+            onPress={() => {
+              onClose();
+              haptic.tap();
+              router.push({ pathname: '/turf/[id]', params: { id: t.id } });
+            }}
+            onRemove={() => void toggleFav(t)}
+          />
+        ))
+      ) : (
+        <Empty text="Tap 🤍 on any turf to keep it here. Kept on this phone only." />
+      )}
+    </Sheet>
+  );
+}
+
 function Round({ icon, count, label, onPress }: { icon: string; count: number; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
