@@ -27,9 +27,20 @@ for (let i = 0; i < 46; i++) {
 }
 const GRASS = BLADES.map(([x, y, lean, h]) => `M${x} ${y} l${lean * 0.4} ${-h}`).join(' ');
 
-function Ball() {
+function grassFor(w: number, h: number) {
+  const n = Math.round((w * h) / 26);
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = 3 + ((i * 37) % Math.max(4, Math.round(w - 6)));
+    const y = 6 + ((i * 53) % Math.max(4, Math.round(h - 8)));
+    out.push(`M${x} ${y} l${(((i * 7) % 5) - 2) * 0.4} ${-(3 + ((i * 11) % 3))}`);
+  }
+  return out.join(' ');
+}
+
+export function Ball({ size = BALL }: { size?: number }) {
   return (
-    <Svg width={BALL} height={BALL} viewBox="0 0 28 28">
+    <Svg width={size} height={size} viewBox="0 0 28 28">
       <Defs>
         <RadialGradient id="felt" cx="38%" cy="32%" r="70%">
           <Stop offset="0" stopColor="#F2FA7A" />
@@ -45,17 +56,19 @@ function Ball() {
   );
 }
 
-function Grass() {
+export function Grass({ width = W, height = H }: { width?: number; height?: number }) {
+  // Blades spread over the whole patch, the same every time.
+  const blades = width === W && height === H ? GRASS : grassFor(width, height);
   return (
-    <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#6FBF3B" />
           <Stop offset="1" stopColor="#2F7D24" />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width={W} height={H} rx={H / 2} fill="url(#turf)" />
-      <Path d={GRASS} stroke="#A6E06A" strokeWidth="0.9" strokeLinecap="round" opacity={0.55} />
+      <Rect x="0" y="0" width={width} height={height} rx={height / 2} fill="url(#turf)" />
+      <Path d={blades} stroke="#A6E06A" strokeWidth="0.9" strokeLinecap="round" opacity={0.55} />
     </Svg>
   );
 }

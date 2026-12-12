@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/card';
 import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
-import { Segmented } from '@/components/inputs';
+import { BallSegmented } from '@/components/ball-segmented';
 import { MyGames } from '@/components/my-games';
 import { cap, dayTitle, GameCard } from '@/components/game-card';
 import { Loading, Notice } from '@/components/notice';
@@ -56,7 +56,6 @@ export default function GamesScreen() {
   const [view, setView] = useState<'discover' | 'mine'>('discover');
   // Level: a game for all levels suits every level picked. Spots: only games with room.
   const [level, setLevel] = useState<'beginner' | 'intermediate' | 'advanced' | null>(null);
-  const [openOnly, setOpenOnly] = useState(false);
   const [mineKey, setMineKey] = useState(0);
   const [day, setDay] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,10 +170,9 @@ export default function GamesScreen() {
       bySportOnly.filter((g) => {
         const lv = (g.skill_level ?? 'all').toLowerCase();
         if (level && lv !== 'all' && lv !== level) return false;
-        if (openOnly && g.max_players != null && (g.current_players ?? 0) >= g.max_players) return false;
         return true;
       }),
-    [bySportOnly, level, openOnly],
+    [bySportOnly, level],
   );
   const today = todayIST();
   // Days in order, each with its games by start time (the query already sorts them).
@@ -198,7 +196,7 @@ export default function GamesScreen() {
   return (
     <View style={styles.page}>
       <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh}>
-        <Segmented
+        <BallSegmented
           options={[
             { value: 'discover', label: 'Discover' },
             { value: 'mine', label: 'My games' },
@@ -211,6 +209,29 @@ export default function GamesScreen() {
           <>
             {!games && !error ? <Loading /> : null}
             {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
+            {days.length > 1 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
+                {[null, ...days.map(([d]) => d)].map((d) => {
+                  const on = d === day;
+                  const n = d ? (days.find(([x]) => x === d)?.[1].length ?? 0) : bySport.length;
+                  return (
+                    <Pressable
+                      key={d ?? 'all'}
+                      onPress={() => setDay(d)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.dayChip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
+                      <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
+                        {d ? dayTitle(d, today) : 'All days'}
+                      </ThemedText>
+                      <ThemedText type="small" style={{ color: on ? '#fff' : theme.textSecondary }}>
+                        {n} {n === 1 ? 'game' : 'games'}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
             {games && games.length ? (
               <FilterBar>
                 <FilterPicker
@@ -255,22 +276,13 @@ export default function GamesScreen() {
                     setDay(null);
                   }}
                 />
-                <FilterChip
-                  label="Spots open"
-                  on={openOnly}
-                  onPress={() => {
-                    setOpenOnly(!openOnly);
-                    setDay(null);
-                  }}
-                />
-                {sport || level || openOnly ? (
+                {sport || level ? (
                   <FilterChip
                     label="Clear"
                     on={false}
                     onPress={() => {
                       setSport(null);
                       setLevel(null);
-                      setOpenOnly(false);
                       setDay(null);
                     }}
                   />
@@ -295,29 +307,6 @@ export default function GamesScreen() {
                 </Pressable>
               </Card>
             ) : null}
-            {days.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
-                {[null, ...days.map(([d]) => d)].map((d) => {
-                  const on = d === day;
-                  const n = d ? (days.find(([x]) => x === d)?.[1].length ?? 0) : bySport.length;
-                  return (
-                    <Pressable
-                      key={d ?? 'all'}
-                      onPress={() => setDay(d)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      style={[styles.dayChip, { backgroundColor: on ? theme.primary : theme.backgroundSelected }]}>
-                      <ThemedText type="smallBold" style={{ color: on ? '#fff' : theme.text }}>
-                        {d ? dayTitle(d, today) : 'All days'}
-                      </ThemedText>
-                      <ThemedText type="small" style={{ color: on ? '#fff' : theme.textSecondary }}>
-                        {n} {n === 1 ? 'game' : 'games'}
-                      </ThemedText>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
             {games && !games.length ? <EmptyGames title="No open games right now" body="Be the first: host a game and TapTurf players can find it." /> : null}
             {games && games.length > 0 && !inPlace.length ? (
               <EmptyGames
@@ -333,7 +322,7 @@ export default function GamesScreen() {
             ) : null}
             {inPlace.length > 0 && !bySport.length ? (
               <EmptyGames
-                title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games ${openOnly ? 'with spots ' : ''}${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
+                title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
                 body="Tap Clear above, or host one for exactly what you want."
               />
             ) : null}

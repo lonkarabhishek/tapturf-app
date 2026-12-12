@@ -562,3 +562,10 @@ Done:
 - The nine per-sport tiles and the Live scoring group are gone from All tools (Score a match covers them). Cricket scorer moved into Match day. Tools starred or opened before (including Scoreboards) still show in Favourites and Recent until they drop off.
 
 Checked on web (light and dark) with screenshots of each tab and mid-slide. Not checked on real phones.
+
+### 12 Dec · ball toggle
+- Games: the Discover / My games switch is now a pill with a grass patch and a tennis ball that rolls across to the picked side (same look as the tennis ball switch).
+- Row order is now: switch, then the day strip, then the filter chips (city, sport, level).
+- The Spots open filter is gone. Clear now shows when a sport or level is picked.
+
+Checked on web (light and dark) with stand-in games, including a mid-roll screenshot; no page errors, no writes. iOS and Android bundles build. Not checked on real phones.
