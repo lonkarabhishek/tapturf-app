@@ -1,46 +1,99 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BatTabs } from '@/components/bat-tabs';
+import { Icon } from '@/components/icons';
 import { ScoreMatchCard } from '@/components/score-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { ToolStrip, ToolTiles } from '@/components/tool-tiles';
-import { Spacing } from '@/constants/theme';
+import { ToolTiles } from '@/components/tool-tiles';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { readKey, writeKey } from '@/lib/store';
 import { TOOL_GROUPS, useToolLists } from '@/lib/tools';
 
+type Tab = 'favs' | 'recent' | 'all';
+const TAB_KEY = 'tapturf_app_tools_tab_v1';
+const isTab = (x: unknown): x is Tab => x === 'favs' || x === 'recent' || x === 'all';
+
+function Empty({ icon, title, body }: { icon: 'star' | 'clock'; title: string; body: string }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.empty, { borderColor: theme.border }]}>
+      <Icon name={icon} size={28} color={theme.textSecondary} />
+      <ThemedText type="smallBold">{title}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+        {body}
+      </ThemedText>
+    </View>
+  );
+}
+
 /**
- * Tools: the match-day companion (docs/roadmap.md). Your starred tools
- * first, then the ones used lately, then every tool grouped by what you
- * are doing. No sign-in to open any of them; the light ones work offline.
+ * Tools: the match-day companion (docs/roadmap.md). Score a match on top,
+ * then three tabs with a sliding bat: Favourites (starred), Recent (opened
+ * lately) and All tools, grouped by what you are doing. It opens on the
+ * tab picked last, else the first one with something in it.
  */
 export default function ToolsScreen() {
   const { favs, recent, ready } = useToolLists();
-  const recentShown = recent.filter((id) => !favs.includes(id)).slice(0, 6);
+  const [saved, setSaved] = useState<Tab | null | undefined>(undefined);
+  const [picked, setPicked] = useState<Tab | null>(null);
+
+  useEffect(() => {
+    readKey(TAB_KEY).then((v) => setSaved(isTab(v) ? v : null));
+  }, []);
+
+  // The tab picked last, unless it has nothing in it now; else the first that has something.
+  const smart: Tab = favs.length ? 'favs' : recent.length ? 'recent' : 'all';
+  const remembered = saved && !(saved === 'favs' && !favs.length) && !(saved === 'recent' && !recent.length) ? saved : null;
+  const tab: Tab = picked ?? remembered ?? smart;
+  const pick = (t: Tab) => {
+    setPicked(t);
+    void writeKey(TAB_KEY, t);
+  };
+
   return (
-    <Screen title="Tools" subtitle="Free, and most need no sign-in. Tap the star on a tool to keep it on Home.">
+    <Screen title="Tools" subtitle="Free, and most need no sign-in. Tap the star on a tool to keep it in Favourites and on Home.">
       <ScoreMatchCard />
-      {ready && favs.length ? (
-        <View style={styles.section}>
-          <ThemedText style={styles.h}>Your favourites</ThemedText>
-          <ToolStrip ids={favs} />
-        </View>
+      {ready && saved !== undefined ? (
+        <>
+          <BatTabs<Tab>
+            value={tab}
+            onChange={pick}
+            tabs={[
+              { key: 'favs', label: 'Favourites', count: favs.length },
+              { key: 'recent', label: 'Recent', count: recent.length },
+              { key: 'all', label: 'All tools' },
+            ]}
+          />
+          {tab === 'favs' ? (
+            favs.length ? (
+              <ToolTiles ids={favs} favs={favs} />
+            ) : (
+              <Empty icon="star" title="No favourites yet" body="Tap the star on any tool in All tools to keep it here and on Home." />
+            )
+          ) : tab === 'recent' ? (
+            recent.length ? (
+              <ToolTiles ids={recent} favs={favs} />
+            ) : (
+              <Empty icon="clock" title="Nothing opened yet" body="The tools you open show up here, the last one first." />
+            )
+          ) : (
+            TOOL_GROUPS.map((g) => (
+              <View key={g.title} style={styles.section}>
+                <View>
+                  <ThemedText style={styles.h}>{g.title}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {g.blurb}
+                  </ThemedText>
+                </View>
+                <ToolTiles ids={g.ids} favs={favs} />
+              </View>
+            ))
+          )}
+        </>
       ) : null}
-      {ready && recentShown.length ? (
-        <View style={styles.section}>
-          <ThemedText style={styles.h}>Used lately</ThemedText>
-          <ToolStrip ids={recentShown} />
-        </View>
-      ) : null}
-      {TOOL_GROUPS.map((g) => (
-        <View key={g.title} style={styles.section}>
-          <View>
-            <ThemedText style={styles.h}>{g.title}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {g.blurb}
-            </ThemedText>
-          </View>
-          <ToolTiles ids={g.ids} favs={favs} />
-        </View>
-      ))}
     </Screen>
   );
 }
@@ -48,4 +101,6 @@ export default function ToolsScreen() {
 const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   h: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.card, padding: Spacing.four, alignItems: 'center', gap: Spacing.one },
+  center: { textAlign: 'center' },
 });

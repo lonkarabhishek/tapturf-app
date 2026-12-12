@@ -553,3 +553,12 @@ Done:
 - Live: "Score a match live" is now a floating button at the bottom right (same style as Host a game on Games), opening the sport picker.
 
 Checked on web with the real Tri-Series data saved as stand-ins (read-only GETs). Not checked on real phones.
+
+## 2026-12-12: Tools tabs with a bat slider
+
+Done:
+- Tools: Score a match card on top, then three tabs: Favourites, Recent, All tools (with counts). A small drawn cricket bat lies under the picked tab and slides across with a little swing when you switch.
+- Opens on the tab picked last (kept on the phone); with none picked, Favourites if any, else Recent if any, else All tools. Empty Favourites and Recent say how to fill them.
+- The nine per-sport tiles and the Live scoring group are gone from All tools (Score a match covers them). Cricket scorer moved into Match day. Tools starred or opened before (including Scoreboards) still show in Favourites and Recent until they drop off.
+
+Checked on web (light and dark) with screenshots of each tab and mid-slide. Not checked on real phones.

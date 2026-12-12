@@ -51,12 +51,7 @@ function sportTools(): Record<SportToolId, Tool> {
 }
 
 export const TOOL_GROUPS: { title: string; blurb: string; ids: ToolId[] }[] = [
-  {
-    title: 'Live scoring',
-    blurb: 'Score any sport on this phone and share a live link',
-    ids: ['scorer', 'football', 'basketball', 'volleyball', 'badminton', 'pickleball', 'tennis', 'tabletennis', 'padel', 'othersport'],
-  },
-  { title: 'Match day', blurb: 'On the ground, before and during the game', ids: ['toss', 'teams', 'umpire', 'scorecard'] },
+  { title: 'Match day', blurb: 'On the ground, before and during the game', ids: ['scorer', 'toss', 'teams', 'umpire', 'scorecard'] },
   { title: 'Tournaments and auctions', blurb: 'Run the whole event', ids: ['tournament', 'auctions', 'live'] },
   { title: 'Calculators', blurb: 'Sort out the numbers', ids: ['nrr', 'expenses'] },
 ];
