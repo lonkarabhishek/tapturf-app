@@ -344,7 +344,7 @@ export default function GamesScreen() {
             {shownDays.map(([d, list]) => (
               <View key={d} style={styles.dayGroup}>
                 <View style={styles.dayHead}>
-                  <ThemedText type="subtitle" style={styles.dayTitle}>
+                  <ThemedText type="subtitle" style={[styles.dayTitle, { color: theme.heading }]}>
                     {dayTitle(d, today)}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">

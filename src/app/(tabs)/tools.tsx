@@ -36,6 +36,7 @@ function Empty({ icon, title, body }: { icon: 'star' | 'clock'; title: string; b
  * tab picked last, else the first one with something in it.
  */
 export default function ToolsScreen() {
+  const theme = useTheme();
   const { favs, recent, ready } = useToolLists();
   const [saved, setSaved] = useState<Tab | null | undefined>(undefined);
   const [picked, setPicked] = useState<Tab | null>(null);
@@ -83,7 +84,7 @@ export default function ToolsScreen() {
             TOOL_GROUPS.map((g) => (
               <View key={g.title} style={styles.section}>
                 <View>
-                  <ThemedText style={styles.h}>{g.title}</ThemedText>
+                  <ThemedText style={[styles.h, { color: theme.heading }]}>{g.title}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {g.blurb}
                   </ThemedText>

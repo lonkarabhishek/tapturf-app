@@ -33,14 +33,23 @@ export const Colors = {
     accent: Brand.lilac,
     onAccent: Brand.onAccent,
     danger: Brand.danger,
+    /** Section headings (a touch stronger than text in dark mode). */
+    heading: '#1F2B23',
+    /** Quick action tiles: outline, and the faint lighter top edge that makes them read as raised. */
+    tileBorder: '#D6CAB2',
+    tileHighlight: '#D6CAB2',
   },
+  // Dark lifted from near-black (#111915) to forest charcoal (review, 12 Dec 2026) so layers separate.
   dark: {
     text: '#EFE8DA',
-    background: '#111915',
-    backgroundElement: '#1B2620',
-    backgroundSelected: '#2A3B30',
+    background: '#17211C',
+    backgroundElement: '#222E27',
+    backgroundSelected: '#2F4236',
     textSecondary: '#A8B2A7',
-    border: '#2C3A31',
+    border: '#34443A',
+    heading: '#FBF8F1',
+    tileBorder: '#46584C',
+    tileHighlight: 'rgba(255,255,255,0.22)',
     primary: '#5A8A6A',
     accent: Brand.lilac,
     onAccent: Brand.onAccent,

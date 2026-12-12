@@ -115,7 +115,7 @@ function SectionHead({ title, right, onRight }: { title: string; right?: string;
   const theme = useTheme();
   return (
     <View style={styles.head}>
-      <ThemedText style={styles.h2}>{title}</ThemedText>
+      <ThemedText style={[styles.h2, { color: theme.heading }]}>{title}</ThemedText>
       {right ? (
         <Pressable onPress={onRight} disabled={!onRight} hitSlop={12} accessibilityRole={onRight ? 'button' : undefined}>
           <ThemedText type="smallBold" style={{ color: onRight ? theme.primary : theme.textSecondary }}>
@@ -396,7 +396,8 @@ function QuickActions() {
               styles.quickIcon,
               {
                 backgroundColor: theme.backgroundElement,
-                borderColor: theme.border,
+                borderColor: theme.tileBorder,
+                borderTopColor: theme.tileHighlight,
               },
             ]}>
             <Icon name={q.icon} size={22} color={theme.text} />
@@ -725,7 +726,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

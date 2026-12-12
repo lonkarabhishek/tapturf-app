@@ -597,3 +597,12 @@ Checked on web (light and dark) with stand-ins for every group; no page errors, 
 - Admin wording: still admin-only; "Admin view" now reads "TapTurf team" or "All claimed turfs".
 
 Checked on web (light and dark) with stand-ins: toggle, card colours, Host button shrink and return, owner photo first on a turf page, screenshots of Home, Tools, Me and Live. No page errors; the only non-read was the turf page's existing turf_page call (a POST that reads), sent to the stand-in. iOS and Android bundles build. Not checked on real phones: the iPhone bar shrink and Android label size only show on phones.
+
+### 12 Dec · dark lift (dark mode review)
+- Background lifted from near-black #111915 to forest charcoal #17211C; cards #222E27, selected #2F4236, borders #34443A, so layers separate. The profile page's fade now ends on the new background.
+- Quick action tiles (Home): 1 px outline a step brighter (#46584C) with a faint light top edge, so they read as raised. Light mode unchanged.
+- Section headings (Home, Games day headers, Tools groups, Me sections): a new heading colour, near-white #FBF8F1 in dark (light mode unchanged).
+- Bottom bar in dark: the active tab is cream instead of green; the Android highlight is a faint neutral. iPhone draws its own glass; only its colour is set.
+- Play / Manage switch: inactive label is text colour at 78% instead of grey, outline a step brighter.
+
+Checked on web in dark (Home, Games, Tools, Me) and light (Home) with stand-ins; no page errors, no writes. iOS and Android bundles build. Not checked: the phone tab bar (native only), the Play / Manage switch and Your form (need an owner or signed-in account).

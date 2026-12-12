@@ -29,10 +29,11 @@ export function dayWords(day: string): string {
 export const cap = (s: string | null) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
 
 export function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: string }) {
+  const theme = useTheme();
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
-        <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+        <ThemedText style={[styles.sectionTitle, { color: theme.heading }]}>{title}</ThemedText>
         {right ? (
           <ThemedText type="small" themeColor="textSecondary">
             {right}

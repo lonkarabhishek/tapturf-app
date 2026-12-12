@@ -21,7 +21,7 @@ export function ModeSwitch() {
   const { mode, owner } = useMode();
   if (!canManage(owner)) return null;
   return (
-    <View style={[styles.wrap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityRole="radiogroup" accessibilityLabel="Play or manage your turfs">
+    <View style={[styles.wrap, { backgroundColor: theme.backgroundElement, borderColor: theme.tileBorder }]} accessibilityRole="radiogroup" accessibilityLabel="Play or manage your turfs">
       {MODES.map((m) => {
         const on = m.value === mode;
         return (
@@ -36,7 +36,7 @@ export function ModeSwitch() {
             accessibilityState={{ selected: on }}
             accessibilityLabel={m.label}
             style={[styles.seg, on && { backgroundColor: theme.primary }]}>
-            <ThemedText style={[styles.label, { color: on ? '#fff' : theme.textSecondary }]}>{m.label}</ThemedText>
+            <ThemedText style={[styles.label, { color: on ? '#fff' : theme.text, opacity: on ? 1 : 0.78 }]}>{m.label}</ThemedText>
           </Pressable>
         );
       })}

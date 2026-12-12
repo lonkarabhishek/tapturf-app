@@ -13,7 +13,10 @@ import { useMode } from '@/lib/owner';
  * A hidden tab is left out of the bar, so a player never sees the owner tabs.
  */
 export default function TabsLayout() {
-  const c = Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const dark = useColorScheme() === 'dark';
+  const c = Colors[dark ? 'dark' : 'light'];
+  // Dark: the active tab is cream on a faint neutral highlight, not a green glow (review, 12 Dec 2026). iPhone draws its own glass; this sets its colour.
+  const active = dark ? c.text : c.primary;
   // The Me tab shows your photo once it is drawn (components/me-tab-photo.tsx); until then, and signed out, the person icon.
   const url = useMePhotoUrl();
   const manage = useMode().mode === 'manage';
@@ -30,10 +33,10 @@ export default function TabsLayout() {
           Android: slightly smaller labels (12 to 11). */}
       <NativeTabs
         backgroundColor={c.background}
-        indicatorColor={c.backgroundSelected}
-        tintColor={c.primary}
+        indicatorColor={dark ? 'rgba(239,232,218,0.10)' : c.backgroundSelected}
+        tintColor={active}
         minimizeBehavior="onScrollDown"
-        labelStyle={Platform.OS === 'android' ? { default: { fontSize: 11 }, selected: { color: c.primary, fontSize: 11 } } : { selected: { color: c.primary } }}>
+        labelStyle={Platform.OS === 'android' ? { default: { fontSize: 11 }, selected: { color: active, fontSize: 11 } } : { selected: { color: active } }}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="house" md="home" />
