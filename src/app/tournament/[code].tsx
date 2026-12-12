@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Row } from '@/components/cricket';
 import { TabBar } from '@/components/me-parts';
+import { AwardCards, PointsTable, tournamentAwardCards } from '@/components/tournament-parts';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -15,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
 import { tournamentSecret } from '@/lib/tournamentHost';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
-import { formatLabel, qualifyWord, resolve, type Resolved } from '@/shared/tournament/standings';
+import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 
 type Tab = 'home' | 'matches' | 'table';
@@ -26,15 +27,13 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 const STAGE: [string, string, string] = ['#33493B', Brand.pine, '#16211A'];
 
-const nrr = (x: number | null) => (x == null ? '-' : `${x >= 0 ? '+' : ''}${x.toFixed(3)}`);
-
-function FixtureCard({ r, title }: { r: Resolved; title: string }) {
+function FixtureCard({ r, title, tcode }: { r: Resolved; title: string; tcode: string }) {
   const theme = useTheme();
   const f = r.fixture;
   const live = r.live;
   const side = (s: 'a' | 'b') => (live && live[s] ? `${live[s]!.score} (${live[s]!.overs})` : '');
   const status = r.state === 'live' ? (live?.headline ?? 'Live') : r.state === 'done' ? (r.text ?? 'Played') : [f.time ? timeLabel(f.time) : null].filter(Boolean).join(' · ') || 'To be played';
-  const open = f.live ? () => router.push({ pathname: '/live/[code]', params: { code: f.live! } }) : undefined;
+  const open = f.live ? () => router.push({ pathname: '/live/[code]', params: { code: f.live!, t: tcode } }) : undefined;
   return (
     <Card onPress={open} accessibilityLabel={`${title}: ${r.homeName ?? r.homeLabel} vs ${r.awayName ?? r.awayLabel}`}>
       <View style={styles.between}>
@@ -64,21 +63,7 @@ function FixtureCard({ r, title }: { r: Resolved; title: string }) {
   );
 }
 
-/** A points table line: the team's name gets the room, the numbers stay narrow. */
-function TableLine({ cells, bold, dim }: { cells: string[]; bold?: boolean; dim?: boolean }) {
-  return (
-    <View style={styles.tr}>
-      {cells.map((c, i) => (
-        <ThemedText key={i} type={bold ? 'smallBold' : 'small'} themeColor={dim ? 'textSecondary' : undefined} style={i === 0 ? styles.tName : i === cells.length - 1 ? styles.tNrr : styles.tNum} numberOfLines={2}>
-          {c}
-        </ThemedText>
-      ))}
-    </View>
-  );
-}
-
 export default function TournamentScreen() {
-  const theme = useTheme();
   const { code, new: fresh } = useLocalSearchParams<{ code: string; new?: string }>();
   const [host, setHost] = useState<'host' | 'manager' | 'scorer' | null>(null);
 
@@ -163,6 +148,7 @@ export default function TournamentScreen() {
   const url = tournamentUrl('https://www.tapturf.in', t.code);
   const groups = groupFixtures(res.fixtures, t.teams, s.format === 'bilateral', s.playoffs);
   const liveCount = res.fixtures.filter((r) => r.state === 'live').length;
+  const awards = tournamentAwardCards(t, res);
   const live = res.fixtures.filter((r) => r.state === 'live');
   const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
   const recent = res.fixtures
@@ -213,6 +199,8 @@ export default function TournamentScreen() {
         {t.status === 'removed' ? <Text style={styles.removed}>The organiser took this tournament down.</Text> : null}
       </LinearGradient>
 
+      {awards.length && (res.champion || awards.some((a) => a.name)) ? <AwardCards cards={awards} heading={t.settings.awards?.title || 'Awards'} /> : null}
+
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={{ matches: liveCount }} />
 
       {tab === 'home' ? (
@@ -221,7 +209,7 @@ export default function TournamentScreen() {
             <View style={styles.group}>
               <ThemedText style={styles.h}>Live now</ThemedText>
               {live.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
               ))}
             </View>
           ) : null}
@@ -229,7 +217,7 @@ export default function TournamentScreen() {
             <View style={styles.group}>
               <ThemedText style={styles.h}>Up next</ThemedText>
               {next.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
               ))}
             </View>
           ) : null}
@@ -237,46 +225,22 @@ export default function TournamentScreen() {
             <View style={styles.group}>
               <ThemedText style={styles.h}>Latest results</ThemedText>
               {recent.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
               ))}
             </View>
           ) : null}
-          {res.table.length ? (
-            <Card onPress={() => setTab('table')} accessibilityLabel="Open the full points table">
-              <View style={styles.between}>
-                <ThemedText type="smallBold">Top of the table</ThemedText>
-                <ThemedText type="small" style={{ color: theme.primary }}>
-                  Full table ›
-                </ThemedText>
-              </View>
-              <TableLine cells={['Team', 'P', 'W', 'L', 'Pts', 'NRR']} dim />
-              {res.table.slice(0, 4).map((row, i) => (
-                <TableLine key={row.id} cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), String(row.points), nrr(row.nrr)]} bold={res.qualify > 0 && i < res.qualify} />
-              ))}
-            </Card>
-          ) : null}
+          {res.table.length ? <PointsTable res={res} t={t} limit={4} title="Top of the table" onMore={() => setTab('table')} /> : null}
         </>
       ) : null}
 
       {tab === 'home' ? null : tab === 'table' ? (
-        <Card>
-          {res.series ? <ThemedText type="smallBold">{res.series.line}</ThemedText> : null}
-          <TableLine cells={['Team', 'P', 'W', 'L', 'Pts', 'NRR']} dim />
-          {res.table.map((row, i) => (
-            <TableLine key={row.id} cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), String(row.points), nrr(row.nrr)]} bold={res.qualify > 0 && i < res.qualify} />
-          ))}
-          {res.qualify > 0 ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              Top {res.qualify} {qualifyWord(s.playoffs, res.qualify)}. Ties and no results: {s.points.tie} and {s.points.nr} points.
-            </ThemedText>
-          ) : null}
-        </Card>
+        <PointsTable res={res} t={t} />
       ) : (
         groups.map((g) => (
           <View key={g.key} style={styles.group}>
             <ThemedText type="smallBold">{g.title}</ThemedText>
             {g.items.map((r) => (
-              <FixtureCard key={r.fixture.id} r={r} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
+              <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} />
             ))}
             {g.byes.length ? (
               <ThemedText type="small" themeColor="textSecondary">

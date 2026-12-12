@@ -1,0 +1,161 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/card';
+import { ThemedText } from '@/components/themed-text';
+import { Brand, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { qualifyWord, type Resolution } from '@/shared/tournament/standings';
+import { awardRows, readLeaders, type AwardRow } from '@/shared/tournament/awards';
+import type { Tournament } from '@/shared/tournament/types';
+
+/** Points table, live score's tournament strip and awards: shared by the tournament page and a live score. */
+
+const nrr = (x: number | null) => (x == null ? '-' : `${x >= 0 ? '+' : ''}${x.toFixed(3)}`);
+
+function TableLine({ cells, bold, dim, mark }: { cells: string[]; bold?: boolean; dim?: boolean; mark?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.tr, mark && { backgroundColor: theme.backgroundSelected }]}>
+      {cells.map((c, i) => (
+        <ThemedText
+          key={i}
+          type={bold || mark ? 'smallBold' : 'small'}
+          themeColor={dim ? 'textSecondary' : undefined}
+          style={i === 0 ? styles.tName : i === cells.length - 1 ? styles.tNrr : styles.tNum}
+          numberOfLines={2}>
+          {c}
+        </ThemedText>
+      ))}
+    </View>
+  );
+}
+
+/** The points table. limit: only the top rows with a "Full table" link. mark: team ids to highlight (the two playing). */
+export function PointsTable({ res, t, limit, mark, onMore, title }: { res: Resolution; t: Tournament; limit?: number; mark?: number[]; onMore?: () => void; title?: string }) {
+  const theme = useTheme();
+  const rows = limit ? res.table.slice(0, limit) : res.table;
+  if (!rows.length) return null;
+  return (
+    <Card onPress={onMore} accessibilityLabel={onMore ? 'Open the full points table' : undefined}>
+      {title || onMore ? (
+        <View style={styles.between}>
+          <ThemedText type="smallBold">{title ?? 'Points table'}</ThemedText>
+          {onMore ? (
+            <ThemedText type="small" style={{ color: theme.primary }}>
+              Full table ›
+            </ThemedText>
+          ) : null}
+        </View>
+      ) : null}
+      {res.series ? <ThemedText type="smallBold">{res.series.line}</ThemedText> : null}
+      <TableLine cells={['Team', 'P', 'W', 'L', 'Pts', 'NRR']} dim />
+      {rows.map((row, i) => (
+        <TableLine
+          key={row.id}
+          cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), String(row.points), nrr(row.nrr)]}
+          bold={res.qualify > 0 && i < res.qualify}
+          mark={mark?.includes(row.id)}
+        />
+      ))}
+      {!limit && res.qualify > 0 ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Top {res.qualify} {qualifyWord(t.settings.playoffs, res.qualify)}. Ties and no results: {t.settings.points.tie} and {t.settings.points.nr} points.
+        </ThemedText>
+      ) : null}
+    </Card>
+  );
+}
+
+/** A strip at the top of a live score: which tournament and which match, tap to open it. */
+export function TournamentStrip({ code, name, match }: { code: string; name: string; match: string | null }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/tournament/[code]', params: { code } })}
+      accessibilityRole="link"
+      accessibilityLabel={`${name}${match ? `, ${match}` : ''}. Open the tournament`}
+      style={({ pressed }) => [styles.strip, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      <View style={[styles.stripMark, { backgroundColor: theme.accent }]} />
+      <View style={styles.flex}>
+        <ThemedText style={[styles.kicker, { color: theme.textSecondary }]}>TOURNAMENT</ThemedText>
+        <ThemedText type="smallBold" numberOfLines={1}>
+          {match ? `${name} · ${match}` : name}
+        </ThemedText>
+      </View>
+      <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>›</ThemedText>
+    </Pressable>
+  );
+}
+
+export type AwardCard = { key: string; title: string; name: string | null; sub: string | null };
+
+/** Awards as cards: the first one big on lilac, the rest two across. Nothing when there are none. */
+export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; heading?: string }) {
+  const theme = useTheme();
+  if (!cards.length) return null;
+  const [first, ...rest] = cards;
+  return (
+    <View style={styles.awards}>
+      <ThemedText style={styles.h}>{heading}</ThemedText>
+      <View style={styles.big} accessibilityLabel={`${first.title}: ${first.name ?? 'to be named'}`}>
+        <ThemedText style={styles.bigKicker}>{first.title.toUpperCase()}</ThemedText>
+        <ThemedText style={styles.bigName} numberOfLines={2}>
+          {first.name ?? 'To be named'}
+        </ThemedText>
+        {first.sub ? <ThemedText style={styles.bigSub}>{first.sub}</ThemedText> : null}
+      </View>
+      {rest.length ? (
+        <View style={styles.grid}>
+          {rest.map((c) => (
+            <View key={c.key} style={[styles.small, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityLabel={`${c.title}: ${c.name ?? 'to be named'}`}>
+              <ThemedText style={[styles.kicker, { color: theme.textSecondary }]} numberOfLines={2}>
+                {c.title.toUpperCase()}
+              </ThemedText>
+              <ThemedText type="smallBold" numberOfLines={2} style={!c.name ? { color: theme.textSecondary } : undefined}>
+                {c.name ?? 'To be named'}
+              </ThemedText>
+              {c.sub ? (
+                <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                  {c.sub}
+                </ThemedText>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A tournament's awards as cards. The app gets only the winners the organiser named: who leads on the scorecards
+ * is worked out on tapturf.in from data this app does not read, so those show as "To be named".
+ */
+export function tournamentAwardCards(t: Tournament, res: Resolution): AwardCard[] {
+  const teamName = (id: number | null) => (id == null ? null : (t.teams.find((x) => x.id === id)?.name ?? null));
+  const rows: AwardRow[] = awardRows(t.settings.awards, t.settings.format, readLeaders(null), { over: res.played === res.total, teamName });
+  return rows.filter((r) => r.key !== 'match').map((r) => ({ key: r.key, title: r.title, name: r.name, sub: r.team }));
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tr: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 8 },
+  tName: { flex: 1 },
+  tNum: { width: 28, textAlign: 'right' },
+  tNrr: { width: 56, textAlign: 'right' },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: 16, borderWidth: 1, paddingVertical: 10, paddingRight: Spacing.three, overflow: 'hidden', minHeight: 56 },
+  stripMark: { width: 5, alignSelf: 'stretch', borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  pressed: { opacity: 0.7 },
+  kicker: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.8 },
+  chev: { fontSize: 22, lineHeight: 26 },
+  awards: { gap: Spacing.two },
+  h: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
+  big: { backgroundColor: Brand.lilac, borderRadius: 22, padding: Spacing.three, gap: 2 },
+  bigKicker: { color: Brand.onAccent, fontSize: 11, lineHeight: 14, fontWeight: 900, letterSpacing: 1, opacity: 0.75 },
+  bigName: { color: Brand.onAccent, fontSize: 24, lineHeight: 30, fontWeight: 900 },
+  bigSub: { color: Brand.onAccent, fontSize: 14, lineHeight: 20, fontWeight: 600, opacity: 0.85 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  small: { width: '48%', flexGrow: 1, borderRadius: Radius.card, borderWidth: 1, padding: 12, gap: 2 },
+});

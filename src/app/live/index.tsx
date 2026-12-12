@@ -17,7 +17,7 @@ export function MatchCard({ m }: { m: LiveMatch }) {
   const theme = useTheme();
   const live = m.status === 'live';
   return (
-    <Card onPress={() => router.push({ pathname: '/live/[code]', params: { code: m.code } })} accessibilityLabel={`${m.teamA} vs ${m.teamB}`}>
+    <Card onPress={() => router.push({ pathname: '/live/[code]', params: m.tournament ? { code: m.code, t: m.tournament.code } : { code: m.code } })} accessibilityLabel={`${m.teamA} vs ${m.teamB}`}>
       <View style={styles.row}>
         {live ? <View style={[styles.dot, { backgroundColor: theme.danger }]} /> : null}
         <ThemedText type="small" themeColor="textSecondary" style={styles.flex} numberOfLines={1}>

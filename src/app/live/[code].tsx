@@ -1,10 +1,16 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { InningsCard, Row } from '@/components/cricket';
+import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
+import { fetchLiveBrowse } from '@/lib/live';
+import { fetchTournament, validTournamentCode } from '@/lib/tournament';
+import { fixtureTitle } from '@/shared/tournament/format';
+import { resolve, type Resolution } from '@/shared/tournament/standings';
+import type { Tournament } from '@/shared/tournament/types';
 import { BallByBall, BoardHero, BoardTimeline, CricketHero, OverBars } from '@/components/live-board';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -16,7 +22,7 @@ import { deleteLive, ownedSecret } from '@/lib/liveSend';
 import { fetchFollowed, isLiveBoard, validCode, type Followed } from '@/lib/follow';
 import { deriveBoard } from '@/shared/board/index';
 import type { Board, BoardView } from '@/shared/board/types';
-import { derive, type MatchView, type Match } from '@/shared/cricket/scoring';
+import { derive, type AwardLine, type MatchView, type Match } from '@/shared/cricket/scoring';
 import { freshness, nextPoll } from '@/shared/live/follow';
 
 /**
@@ -42,21 +48,64 @@ function feelLive(before: Followed | null, next: Followed) {
   haptic.tap();
 }
 
-function CricketView({ v }: { v: MatchView }) {
+type MatchTournament = { t: Tournament; res: Resolution; title: string | null; teams: number[] };
+
+/**
+ * The tournament a live score belongs to. A live score does not say, so: the tournament passed in (?t=, from the
+ * tournament page or the Live list), else the Live list's own note for this code (it covers the last week). Then the
+ * tournament is read and its fixture for this code found. Read-only; null when there is none or a read fails.
+ */
+function useMatchTournament(code: string | null, given?: string): MatchTournament | null {
+  const [got, setGot] = useState<MatchTournament | null>(null);
+  useEffect(() => {
+    if (!code) return;
+    let on = true;
+    void (async () => {
+      let tcode = given && validTournamentCode(given) ? given : null;
+      if (!tcode) {
+        const b = await fetchLiveBrowse();
+        if (b.ok) tcode = [...b.body.live, ...b.body.results].find((m) => m.code === code)?.tournament?.code ?? null;
+      }
+      if (!tcode || !validTournamentCode(tcode)) return;
+      const r = await fetchTournament(tcode);
+      if (!r.ok || !on) return;
+      try {
+        const res = resolve(r.body.tournament, r.body.live);
+        const fx = res.fixtures.find((x) => x.fixture.live === code) ?? null;
+        const title = fx ? fixtureTitle(fx.fixture, r.body.tournament.fixtures, r.body.tournament.settings.playoffs) : null;
+        const teams = fx ? [fx.home, fx.away].filter((x): x is number => x != null) : [];
+        setGot({ t: r.body.tournament, res, title, teams });
+      } catch {
+        // A tournament this app cannot read: the score shows without it.
+      }
+    })();
+    return () => {
+      on = false;
+    };
+  }, [code, given]);
+  return got;
+}
+
+/** A finished match's awards as cards: player of the match first, then top scorer and best bowler. */
+function matchAwardCards(v: MatchView): AwardCard[] {
+  const card = (key: string, title: string, a: AwardLine | null): AwardCard | null => {
+    if (!a) return null;
+    const team = v.teams[a.side]?.name ?? null;
+    const figures = (a.text.startsWith(a.name) ? a.text.slice(a.name.length) : a.text).replace(/^[\s,·:-]+/, '').trim();
+    return { key, title, name: a.name, sub: [team, figures].filter(Boolean).join(' · ') || null };
+  };
+  return [card('potm', 'Player of the match', v.awards.potm), card('top', 'Top scorer', v.awards.topScorer), card('bowl', 'Best bowler', v.awards.bestBowler)].filter((c): c is AwardCard => !!c);
+}
+
+function CricketView({ v, table }: { v: MatchView; table?: ReactNode }) {
   const cur = v.current;
   return (
     <>
+      {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
       <CricketHero v={v} />
       <OverBars inn={cur} />
       <BallByBall lines={cur.commentary} />
-
-      {v.status === 'done' && (v.awards.potm || v.awards.topScorer || v.awards.bestBowler) ? (
-        <Card>
-          {v.awards.potm ? <Row cells={['Player of the match', v.awards.potm.name]} bold /> : null}
-          {v.awards.topScorer ? <Row cells={['Top scorer', v.awards.topScorer.text]} /> : null}
-          {v.awards.bestBowler ? <Row cells={['Best bowler', v.awards.bestBowler.text]} /> : null}
-        </Card>
-      ) : null}
+      {table}
 
       {[...v.innings].reverse().map((i) => (
         <InningsCard key={i.index} inn={i} />
@@ -65,7 +114,7 @@ function CricketView({ v }: { v: MatchView }) {
   );
 }
 
-function BoardViewCard({ v }: { v: BoardView }) {
+function BoardViewCard({ v, table }: { v: BoardView; table?: ReactNode }) {
   return (
     <>
       <BoardHero v={v} />
@@ -93,13 +142,15 @@ function BoardViewCard({ v }: { v: BoardView }) {
         </Card>
       ) : null}
       <BoardTimeline lines={v.timeline} />
+      {table}
     </>
   );
 }
 
 export default function FollowScreen() {
   const theme = useTheme();
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, t: tParam } = useLocalSearchParams<{ code: string; t?: string }>();
+  const tour = useMatchTournament(validCode(code) ? code : null, tParam);
   const [data, setData] = useState<Followed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -209,6 +260,10 @@ export default function FollowScreen() {
   const fresh = data && data.updatedAt !== null && (data.status === 'live' || data.status === 'done') ? freshness(data.status, Math.max(0, data.fetchedAt - data.updatedAt)) : null;
 
   const link = `https://www.tapturf.in/live/${code}`;
+  const tourTable =
+    tour && tour.res.table.length ? (
+      <PointsTable res={tour.res} t={tour.t} mark={tour.teams} title={`${tour.t.name} · table`} onMore={() => router.push({ pathname: '/tournament/[code]', params: { code: tour.t.code } })} />
+    ) : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -224,8 +279,9 @@ export default function FollowScreen() {
           {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Pull down to refresh.` : ''}
         </ThemedText>
       ) : null}
-      {view?.cricket ? <CricketView v={view.cricket} /> : null}
-      {view?.board ? <BoardViewCard v={view.board} /> : null}
+      {tour ? <TournamentStrip code={tour.t.code} name={tour.t.name} match={tour.title} /> : null}
+      {view?.cricket ? <CricketView v={view.cricket} table={tourTable} /> : null}
+      {view?.board ? <BoardViewCard v={view.board} table={tourTable} /> : null}
       {data?.match && !view ? <Notice title="This score could not be shown in the app" body="Open it on tapturf.in instead." /> : null}
       {ok ? (
         <View style={styles.row}>
