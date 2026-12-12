@@ -4,7 +4,9 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { PlayerCard, useAuctionTags } from '@/components/player-card';
 import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
-import { ArenaTabs, AU, Label, LivePill, Panel } from '@/components/auction-arena';
+import { ArenaTabs, AU, Label, LivePill, Panel, STAGE } from '@/components/auction-arena';
+import { ThemedText } from '@/components/themed-text';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Results } from '@/components/auction-results';
 import { Button } from '@/components/button';
 import { Loading, Notice } from '@/components/notice';
@@ -84,24 +86,22 @@ export default function AuctionWatchScreen() {
       }}>
       <Stack.Screen options={{ title: 'Auction' }} />
       <View style={styles.head}>
+        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={styles.headRow}>
           <LivePill
             word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
-            color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.live) : AU.gold}
+            color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
           />
           <SoundButton on={sound.on} toggle={sound.toggle} />
         </View>
+        <Text style={styles.kicker}>PLAYER AUCTION{a.tournament ? ` · ${a.tournament.name.toUpperCase()}` : ''}</Text>
         <Text style={styles.title}>{a.name}</Text>
         <View style={styles.statsRow}>
           <Stat n={a.teams.length} label="Teams" />
           <Stat n={t.players} label="Players" />
           <Stat n={t.sold + t.pre} label="In squads" gold />
         </View>
-        {when || a.tournament ? (
-          <Text style={styles.meta}>
-            {[when, a.tournament?.name].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
+        {when ? <Text style={styles.meta}>{when}</Text> : null}
         {offline ? <Text style={styles.meta}>Offline: showing the last update seen.</Text> : null}
       </View>
 
@@ -129,9 +129,7 @@ export default function AuctionWatchScreen() {
             onChange={setList}
           />
           <Panel>
-            <View style={styles.listPad}>
-              {shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players here yet.</Text>}
-            </View>
+            <View style={styles.listPad}>{shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players here yet.</Text>}</View>
           </Panel>
         </>
       ) : null}
@@ -153,9 +151,7 @@ export default function AuctionWatchScreen() {
                     </Label>
                   </View>
                 </View>
-                <View style={styles.listPad}>
-                  {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}
-                </View>
+                <View style={styles.listPad}>{squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}</View>
               </Panel>
             );
           })
@@ -163,12 +159,12 @@ export default function AuctionWatchScreen() {
 
       <View style={styles.actions}>
         {mine.desk ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
-        {mine.owner ? (
-          <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} />
-        ) : null}
+        {mine.owner ? <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} /> : null}
         <Button label="Share" variant="secondary" onPress={() => Share.share({ message: `${a.name} on TapTurf: ${auctionUrl(code)}` }).catch(() => {})} />
       </View>
-      <Text style={styles.meta}>{"Team owners: open your team's bid link (the organiser sends it) from the Auctions page to bid from this phone."}</Text>
+      <ThemedText type="small" themeColor="textSecondary">
+        {"Team owners: open your team's bid link (the organiser sends it) from the Auctions page to bid from this phone."}
+      </ThemedText>
       <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
     </Screen>
   );
@@ -177,19 +173,20 @@ export default function AuctionWatchScreen() {
 function Stat({ n, label, gold }: { n: number; label: string; gold?: boolean }) {
   return (
     <View style={styles.stat}>
-      <Text style={[styles.statN, gold ? { color: AU.goldLight } : null]}>{n}</Text>
+      <Text style={[styles.statN, gold ? { color: AU.lilacLight } : null]}>{n}</Text>
       <Label>{label}</Label>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: Spacing.two },
+  head: { gap: Spacing.two, borderRadius: 24, overflow: 'hidden', padding: 18, backgroundColor: AU.bg },
+  kicker: { color: AU.dim, fontSize: 12, fontWeight: '800', letterSpacing: 1.6, marginTop: 4 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { color: AU.ink, fontSize: 30, lineHeight: 34, fontWeight: '900', letterSpacing: -0.8 },
   meta: { color: AU.dim, fontSize: 13, lineHeight: 19 },
   statsRow: { flexDirection: 'row', gap: Spacing.two },
-  stat: { flex: 1, borderRadius: 14, borderWidth: 1, borderColor: AU.line, backgroundColor: 'rgba(255,255,255,0.05)', paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
+  stat: { flex: 1, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.22)', paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
   statN: { color: AU.ink, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   listPad: { padding: 14, gap: 2 },
   flex: { flex: 1 },

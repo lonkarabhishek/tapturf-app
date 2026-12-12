@@ -3,9 +3,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Amount, AU, BigAmount, ClockRing, inkOn, Ink, Label, Panel, TeamMark } from '@/components/auction-arena';
-
+import { Amount, AU, BigAmount, ClockRing, inkOn, Ink, Label, Panel, STAGE, TeamMark } from '@/components/auction-arena';
+import { Hammer } from '@/components/auction-hammer';
+import { Icon } from '@/components/icons';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { imageUrl } from '@/lib/auctionApi';
 import { clockLeft, lotNext, money, soldWords, teamMoney, totals } from '@/shared/auction/rules';
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
@@ -24,7 +26,7 @@ export function Dot({ color, size = 10 }: { color: string; size?: number }) {
 export function Photo({ a, p, size, radius }: { a: Auction; p: Player; size: number; radius?: number }) {
   if (!p.photo) {
     return (
-      <LinearGradient colors={['#1e293b', '#0f172a']} style={[styles.initials, { width: size, height: size, borderRadius: radius ?? size / 2 }]}>
+      <LinearGradient colors={['#3D5546', '#1D2A22']} style={[styles.initials, { width: size, height: size, borderRadius: radius ?? size / 2 }]}>
         <Text style={{ fontSize: size * 0.38, fontWeight: '800', color: AU.soft }}>{p.name.slice(0, 1).toUpperCase()}</Text>
       </LinearGradient>
     );
@@ -51,11 +53,14 @@ export const secs = (ms: number) => {
 
 /** How long a hammer's moment (SOLD / UNSOLD) holds the stage, as the website's useMoment. */
 const MOMENT_MS = 5_500;
+/** A sale or a new lot seen within this long of it happening plays the gavel. */
+const FALL_MS = 2_500;
+const KNOCK_MS = 2_500;
 
 /** What is happening now (website Stage): the player on the block, the hammer's moment, or what the room waits for. */
 export function Block({ a, now }: { a: Auction; now: number }) {
   const moment = a.last && a.status === 'live' && now - a.last.at >= 0 && now - a.last.at < MOMENT_MS ? a.last : null;
-  if (moment) return <Moment a={a} />;
+  if (moment) return <Moment a={a} now={now} />;
   const lot = a.lot;
   const p = lot ? playerOf(a, lot.player) : null;
   if (lot && p) return <OnBlock a={a} now={now} />;
@@ -69,7 +74,7 @@ function OnBlock({ a, now }: { a: Auction; now: number }) {
   const lead = teamOf(a, lot.team);
   const left = a.status === 'live' ? clockLeft(lot, a.paused, now) : null;
   const total = Math.max((lot.bids > 0 ? a.settings.bidTimer : a.settings.timer) * 1000, left ?? 0);
-  const glow = lead?.color ?? AU.gold;
+  const glow = lead?.color ?? AU.lilac;
   const stats = statLine(p);
   // The bid pops when it changes.
   const [pop] = useState(() => new Animated.Value(1));
@@ -78,8 +83,23 @@ function OnBlock({ a, now }: { a: Auction; now: number }) {
     pop.setValue(1.14);
     Animated.spring(pop, { toValue: 1, friction: 5, tension: 160, useNativeDriver: true }).start();
   }, [bidKey, pop]);
+  // A player who has just come up gets two quick knocks of the gavel; opening the page mid-lot does not.
+  const [knock] = useState(() => now - lot.openedAt >= 0 && now - lot.openedAt < KNOCK_MS);
+  const [knockOut] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!knock) return;
+    const t = Animated.sequence([Animated.delay(1000), Animated.timing(knockOut, { toValue: 0, duration: 400, useNativeDriver: true })]);
+    t.start();
+    return () => t.stop();
+  }, [knock, knockOut]);
   return (
     <Panel glow={lead?.color}>
+      {knock ? (
+        <Animated.View style={[styles.knock, { opacity: knockOut }]} pointerEvents="none">
+          <Hammer knock="next" size={104} />
+          <Text style={styles.knockText}>NEXT PLAYER</Text>
+        </Animated.View>
+      ) : null}
       <View style={styles.stage}>
         <View style={styles.who}>
           <View style={styles.photoWrap}>
@@ -100,7 +120,7 @@ function OnBlock({ a, now }: { a: Auction; now: number }) {
           <View style={styles.flex}>
             <Label>{lot.bid == null ? 'Base price' : 'Highest bid'}</Label>
             <Animated.View style={{ transform: [{ scale: pop }], alignSelf: 'flex-start' }}>
-              <BigAmount value={lot.bid ?? p.base} unit={unit} gold={lot.bid != null} />
+              <BigAmount value={lot.bid ?? p.base} unit={unit} tone={lot.bid != null ? 'lilac' : 'plain'} />
             </Animated.View>
           </View>
           <ClockRing left={left} total={total} paused={a.paused} />
@@ -175,7 +195,7 @@ function Waiting({ a, now }: { a: Auction; now: number }) {
     <Panel>
       <View style={[styles.stage, styles.waiting]}>
         <Label>{label}</Label>
-        <Text style={[styles.waitTitle, gold ? styles.goldText : null]}>{title}</Text>
+        <Text style={[styles.waitTitle, gold ? styles.lilacText : null]}>{title}</Text>
         <Text style={[styles.dim, styles.centerText]}>{line}</Text>
         {a.status === 'live' && lp && last ? (
           <Text style={[styles.soft, styles.centerText]}>
@@ -200,21 +220,27 @@ function Waiting({ a, now }: { a: Auction; now: number }) {
   );
 }
 
-/** The hammer's moment: SOLD in gold on the team's colour (or UNSOLD in grey), then who and for how much. */
-function Moment({ a }: { a: Auction }) {
+/** The hammer's moment: for a sale the gavel falls, then SOLD in gold on the team's colour; UNSOLD in grey. Then who and for how much. */
+function Moment({ a, now }: { a: Auction; now: number }) {
   const m = a.last!;
   const p = playerOf(a, m.player);
   const team = teamOf(a, m.team);
   const sold = m.k === 'sold' && !!team;
+  // The gavel only falls for a sale seen as it happens; opening the page a few seconds later shows it resting.
+  const [fresh] = useState(() => now - m.at < FALL_MS);
   const [stamp] = useState(() => new Animated.Value(0));
   useEffect(() => {
     stamp.setValue(0);
-    Animated.spring(stamp, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
-  }, [m.id, stamp]);
+    const t = Animated.sequence([Animated.delay(sold && fresh ? 330 : 0), Animated.spring(stamp, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true })]);
+    t.start();
+    return () => t.stop();
+  }, [m.id, stamp, sold, fresh]);
   const scale = stamp.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] });
   return (
     <View style={[styles.moment, { borderColor: sold ? `${team!.color}aa` : AU.line }]} accessibilityLiveRegion="assertive">
-      <LinearGradient colors={sold ? [`${team!.color}88`, '#05070f'] : ['rgba(100,116,139,0.45)', '#05070f']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={sold ? [`${team!.color}77`, 'rgba(22,33,26,0)'] : ['rgba(168,178,167,0.3)', 'rgba(22,33,26,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 0.8 }} style={StyleSheet.absoluteFill} />
+      {sold ? <Hammer key={m.id} knock="sold" play={fresh} size={110} /> : null}
       <Animated.View style={{ opacity: stamp, transform: [{ scale }, { rotate: '-6deg' }] }}>
         <Text style={[styles.stamp, sold ? styles.stampSold : styles.stampUnsold]}>{sold ? 'SOLD' : 'UNSOLD'}</Text>
       </Animated.View>
@@ -364,7 +390,9 @@ const styles = StyleSheet.create({
   small: { color: AU.dim, fontSize: 12, lineHeight: 17 },
   strong: { color: '#fff', fontWeight: '700' },
   goldStrong: { color: AU.goldLight, fontWeight: '800' },
-  goldText: { color: AU.goldLight, textShadowColor: 'rgba(245,196,81,0.5)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
+  lilacText: { color: AU.lilacLight },
+  knock: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(22,33,26,0.78)' },
+  knockText: { color: AU.lilacLight, fontSize: 13, fontWeight: '900', letterSpacing: 2 },
   bidRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   leadBar: {
     flexDirection: 'row',
@@ -384,7 +412,7 @@ const styles = StyleSheet.create({
   moment: { minHeight: 330, borderRadius: 20, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 8 },
   stamp: { fontSize: 64, fontWeight: '900', letterSpacing: -1, borderWidth: 5, borderRadius: 16, paddingHorizontal: 16, overflow: 'hidden' },
   stampSold: { color: AU.goldLight, borderColor: AU.gold, textShadowColor: 'rgba(245,196,81,0.6)', textShadowRadius: 20, textShadowOffset: { width: 0, height: 0 } },
-  stampUnsold: { color: '#e2e8f0', borderColor: '#94a3b8' },
+  stampUnsold: { color: AU.soft, borderColor: AU.dim },
   soldTo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   listPad: { padding: 14, gap: 8 },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.03)' },
@@ -392,7 +420,7 @@ const styles = StyleSheet.create({
   teamName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
   leadPill: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
   leadPillText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  bar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginVertical: 5 },
+  bar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(246,241,231,0.12)', overflow: 'hidden', marginVertical: 5 },
   barFill: { height: 5, borderRadius: 3 },
   right: { alignItems: 'flex-end', gap: 2 },
   purse: { color: '#fff', fontSize: 16, fontWeight: '800' },
@@ -408,20 +436,23 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   initials: { alignItems: 'center', justifyContent: 'center' },
-  sound: { alignSelf: 'flex-start', borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, minHeight: 34, justifyContent: 'center' },
+  sound: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, minHeight: 36 },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: 7 },
 });
 
-/** The room's sound switch (website SoundButton): off until tapped. */
+/** The room's sound switch (website SoundButton): off until tapped. Sits on the page, in the page's colours. */
 export function SoundButton({ on, toggle }: { on: boolean; toggle: () => void }) {
+  const theme = useTheme();
   return (
     <Pressable
       onPress={toggle}
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
       accessibilityLabel="Auction sounds"
-      style={[styles.sound, on ? { backgroundColor: 'rgba(245,196,81,0.16)', borderColor: AU.gold } : { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: AU.line }]}>
-      <Text style={{ color: on ? AU.goldLight : AU.soft, fontWeight: '700', fontSize: 13 }}>{on ? 'Sound on' : 'Sound off'}</Text>
+      hitSlop={6}
+      style={[styles.sound, on ? { backgroundColor: theme.accent, borderColor: theme.accent } : { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      <Icon name="megaphone" size={15} color={on ? theme.onAccent : theme.textSecondary} />
+      <Text style={{ color: on ? theme.onAccent : theme.textSecondary, fontWeight: '700', fontSize: 13 }}>{on ? 'Sound on' : 'Sound off'}</Text>
     </Pressable>
   );
 }

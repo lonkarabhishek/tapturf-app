@@ -3,7 +3,6 @@ import { useContext, useState, type ReactNode } from 'react';
 import { Animated, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArenaBackdrop } from '@/components/auction-arena';
 import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -50,8 +49,7 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
     : undefined;
   const onScroll = ownBall ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: nearEnd }) : nearEnd;
   return (
-    <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: arena ? '#05070f' : theme.background }]}>
-      {arena ? <ArenaBackdrop /> : null}
+    <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: theme.background }]}>
       {ownBall ? (
         <Animated.View
           pointerEvents="none"
@@ -86,7 +84,7 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
                 haptic.tap();
                 onRefresh?.();
               }}
-              tintColor={ownBall ? 'transparent' : arena ? '#f5c451' : theme.primary}
+              tintColor={ownBall ? 'transparent' : theme.primary}
               colors={['#FFFFFF']}
               progressBackgroundColor="#C9E52F"
             />

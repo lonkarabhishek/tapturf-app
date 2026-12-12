@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Photo, teamOf } from '@/components/auction';
-import { Amount, AU, BigAmount, Ink, Label, Panel, TeamMark } from '@/components/auction-arena';
+import { Amount, AU, BigAmount, Ink, Label, Panel, STAGE, TeamMark } from '@/components/auction-arena';
+import { useTheme } from '@/hooks/use-theme';
 import { money, squadOf, teamMoney, topBuys, totals } from '@/shared/auction/rules';
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
 import { Icon } from '@/components/icons';
@@ -24,7 +25,8 @@ export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => voi
     <View style={styles.wrap}>
       {/* Hero */}
       <View style={styles.hero}>
-        <LinearGradient colors={['rgba(245,196,81,0.28)', 'rgba(245,196,81,0.04)', 'rgba(5,7,15,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(245,196,81,0.22)', 'rgba(245,196,81,0.03)', 'rgba(22,33,26,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={styles.heroTop}>
           <LinearGradient colors={[AU.goldLight, AU.gold, AU.goldDeep]} style={styles.trophy}>
             <Icon name="trophy" size={26} color="#3A2600" />
@@ -48,7 +50,7 @@ export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => voi
 
         {top ? (
           <Pressable onPress={onOpen ? () => onOpen(top) : undefined} style={[styles.dearest, topTeam ? { borderColor: `${topTeam.color}99` } : null]}>
-            {topTeam ? <LinearGradient colors={[`${topTeam.color}55`, 'rgba(5,7,15,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} /> : null}
+            {topTeam ? <LinearGradient colors={[`${topTeam.color}55`, 'rgba(22,33,26,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} /> : null}
             <Label>Dearest buy</Label>
             <View style={styles.dearRow}>
               <View style={styles.photoRing}>
@@ -147,10 +149,11 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 }
 
 function SectionHead({ title, note, outside }: { title: string; note?: string; outside?: boolean }) {
+  const theme = useTheme();
   return (
     <View style={[styles.sectionHead, outside ? { paddingHorizontal: 4, marginTop: 6 } : null]}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {note ? <Text style={styles.small}>{note}</Text> : null}
+      <Text style={[styles.sectionTitle, outside && { color: theme.text }]}>{title}</Text>
+      {note ? <Text style={[styles.small, outside && { color: theme.textSecondary }]}>{note}</Text> : null}
     </View>
   );
 }
@@ -172,7 +175,7 @@ function SquadCard({ a, team, onOpen }: { a: Auction; team: Team; onOpen?: (p: P
   return (
     <Panel>
       <View style={[styles.stripe, { backgroundColor: team.color }]} />
-      <LinearGradient colors={[`${team.color}33`, 'rgba(5,7,15,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.squadGlow} />
+      <LinearGradient colors={[`${team.color}33`, 'rgba(22,33,26,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.squadGlow} />
       <View style={styles.pad}>
         <View style={styles.squadHead}>
           <TeamMark code={a.code} team={team} size={48} />
@@ -272,7 +275,7 @@ function Unsold({ a, players, onOpen }: { a: Auction; players: Player[]; onOpen?
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
   flex: { flex: 1, minWidth: 0 },
-  hero: { borderRadius: 24, borderWidth: 1, borderColor: 'rgba(245,196,81,0.35)', backgroundColor: 'rgba(15,20,35,0.85)', padding: 16, gap: 12, overflow: 'hidden' },
+  hero: { borderRadius: 24, borderWidth: 1, borderColor: 'rgba(245,196,81,0.35)', backgroundColor: AU.bg, padding: 16, gap: 12, overflow: 'hidden' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   trophy: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   trophyIcon: { fontSize: 26 },
