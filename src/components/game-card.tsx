@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { gameClock } from '@/components/game-parts';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,8 +38,17 @@ export function clock(t: string | null) {
   return m ? `${h12}:${String(m).padStart(2, '0')} ${ampm}` : `${h12} ${ampm}`;
 }
 
-/** day: shown over the time when the list is not already grouped by day (Home). */
-export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: string }) {
+/** Time left as the Games list shows it: today only (or within 6 h), "in 2 h 15 min" or "Playing now"; nothing for later days. */
+export function timeLeft(g: GameRow, now: number): { text: string; live: boolean } | null {
+  const c = gameClock(g.date, g.start_time, g.end_time, now);
+  if (!c || c.over) return null;
+  if (c.live) return { text: 'Playing now', live: true };
+  if (!c.text.startsWith('Starts in ')) return null;
+  return { text: c.text.replace('Starts in ', 'in '), live: false };
+}
+
+/** day: shown over the time when the list is not already grouped by day (Home). now: pass to show the time left (Games tab). */
+export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day?: string; now?: number }) {
   const theme = useTheme();
   const venue = g.turf?.name ?? g.venue_name ?? 'Venue to be confirmed';
   const area = g.turf?.area ?? g.venue_area ?? g.turf?.city ?? g.venue_city;
@@ -49,6 +59,7 @@ export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: st
   const end = clock(g.end_time);
   const title = ownTitle(g.title, g.sport);
   const sportLine = cap(g.sport) || 'Game';
+  const until = now ? timeLeft(g, now) : null;
   return (
     <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${title ?? `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
       <View style={styles.cardRow}>
@@ -62,6 +73,11 @@ export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: st
           {end ? (
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               to {end}
+            </ThemedText>
+          ) : null}
+          {until ? (
+            <ThemedText style={[styles.leftText, { color: theme.primary }]} numberOfLines={2} accessibilityLabel={until.live ? 'Playing now' : `Starts ${until.text}`}>
+              {until.text}
             </ThemedText>
           ) : null}
         </View>
@@ -120,6 +136,7 @@ const styles = StyleSheet.create({
   dayText: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.5, textAlign: 'center' },
   timeText: { fontSize: 16, fontWeight: 800, textAlign: 'center' },
   center: { textAlign: 'center' },
+  leftText: { fontSize: 11, lineHeight: 14, fontWeight: 800, textAlign: 'center', marginTop: 4 },
   body: { flex: 1, gap: 2 },
   spots: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: 4 },
   bar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },

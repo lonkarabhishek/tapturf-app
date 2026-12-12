@@ -569,3 +569,9 @@ Checked on web (light and dark) with screenshots of each tab and mid-slide. Not 
 - The Spots open filter is gone. Clear now shows when a sport or level is picked.
 
 Checked on web (light and dark) with stand-in games, including a mid-roll screenshot; no page errors, no writes. iOS and Android bundles build. Not checked on real phones.
+
+### 12 Dec · time left
+- Games tab (Discover): each game card shows the time left under its start and end time, e.g. "in 41 min" or "in 2 h 21 min", and "Playing now" once it has started. It updates every 30 seconds.
+- Only for games today (or starting within 6 hours, e.g. just after midnight). Games on later days show nothing extra, since the day header already says Tomorrow or the date. Home and Me lists are unchanged.
+
+Checked on web (light and dark) with stand-in games at 41 min, 2 h 21 min, started 20 min ago and tomorrow; no page errors, no writes. iOS and Android bundles build. Not checked on real phones.

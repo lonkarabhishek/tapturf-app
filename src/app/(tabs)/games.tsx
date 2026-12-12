@@ -9,6 +9,7 @@ import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
 import { BallSegmented } from '@/components/ball-segmented';
 import { MyGames } from '@/components/my-games';
 import { cap, dayTitle, GameCard } from '@/components/game-card';
+import { useNow } from '@/components/game-parts';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -51,6 +52,7 @@ function EmptyGames({ title, body }: { title: string; body: string }) {
 
 export default function GamesScreen() {
   const theme = useTheme();
+  const now = useNow();
   const [games, setGames] = useState<GameRow[] | null>(null);
   const [sport, setSport] = useState<string | null>(null);
   const [view, setView] = useState<'discover' | 'mine'>('discover');
@@ -337,7 +339,7 @@ export default function GamesScreen() {
                   </ThemedText>
                 </View>
                 {list.map((g) => (
-                  <GameCard key={g.id} g={g} away={away.get(g.id)} />
+                  <GameCard key={g.id} g={g} away={away.get(g.id)} now={now} />
                 ))}
               </View>
             ))}
