@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -166,7 +166,6 @@ export default function EditTurfScreen() {
 
 function Editor({ turf, saved, onSaved, onEdit }: { turf: OwnerTurf; saved: boolean; onSaved: () => Promise<void>; onEdit: () => void }) {
   const theme = useTheme();
-  const navigation = useNavigation();
   const base = useMemo(() => fromTurf(turf), [turf]);
   const [f, setF] = useState<Form>(base);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>(saved ? 'saved' : 'idle');
@@ -201,10 +200,19 @@ function Editor({ turf, saved, onSaved, onEdit }: { turf: OwnerTurf; saved: bool
   const dirty = count > 0;
 
   // Leaving with changes not saved asks first.
-  usePreventRemove(dirty && state !== 'saving', ({ data }) => {
+  // The guard must be off before the blocked back is repeated, or it blocks it again.
+  const [leaving, setLeaving] = useState(false);
+  usePreventRemove(dirty && state !== 'saving' && !leaving, ({ repeat }) => {
     Alert.alert('Leave without saving?', `You have ${count} unsaved ${count === 1 ? 'change' : 'changes'}.`, [
       { text: 'Keep editing', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () => {
+          setLeaving(true);
+          repeat();
+        },
+      },
     ]);
   });
 

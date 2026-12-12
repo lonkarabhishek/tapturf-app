@@ -503,3 +503,11 @@ Not done / notes:
 - If a match is already in progress on the phone, tapping another sport's tile reopens that match, not a new one.
 - Sharing a live link still needs sign-in.
 - Checked on web with stand-ins and iOS/Android bundles only, not on real phones.
+
+## 2026-12-12: Leave button fix
+
+Done:
+- Host a game and Edit your turf page: tapping Leave on the "leave without posting / saving" box now leaves. Before, the box kept blocking the back step (the Expo Router leave guard must be turned off before the back step is repeated). Works for the header back arrow and the swipe back.
+- The iPhone system box is kept as it is (user's choice).
+
+Checked: web test with stand-ins (old code loops on the box, new code leaves), tsc, lint, iOS and Android bundles. Not checked on real phones.

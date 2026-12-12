@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -189,17 +189,22 @@ export default function HostGameScreen() {
   // The steps: 0 sport, 1 where, 2 when, 3 players and cost, 4 check and post.
   const [step, setStep] = useState(0);
   // Leaving a game half made asks first (it is not saved anywhere until it is posted).
-  const navigation = useNavigation();
   const [posted, setPosted] = useState(false);
-  usePreventRemove(step > 0 && !posted && !sending, ({ data }) => {
+  // The guard must be off before the blocked back is repeated, or it blocks it again.
+  const [leaving, setLeaving] = useState(false);
+  usePreventRemove(step > 0 && !posted && !sending && !leaving, ({ repeat }) => {
+    const leave = () => {
+      setLeaving(true);
+      repeat();
+    };
     // Alert has no buttons on web, so the web build asks with the browser's own box.
     if (Platform.OS === 'web') {
-      if (globalThis.confirm?.('Leave without posting? What you picked will be lost.')) navigation.dispatch(data.action);
+      if (globalThis.confirm?.('Leave without posting? What you picked will be lost.')) leave();
       return;
     }
     Alert.alert('Leave without posting?', 'Your game is not posted yet, and what you picked will be lost.', [
       { text: 'Stay', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      { text: 'Leave', style: 'destructive', onPress: leave },
     ]);
   });
   const go = (n: number) => {
