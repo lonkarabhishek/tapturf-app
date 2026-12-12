@@ -12,7 +12,7 @@ import { haptic } from '@/lib/haptics';
 import { useMode } from '@/lib/owner';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { GameCard } from '@/components/game-card';
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   focusIcon: { fontSize: 34, lineHeight: 42 },
-  focusTitle: { color: '#fff', fontSize: 22, lineHeight: 28, fontWeight: 800 },
+  focusTitle: { color: '#fff', ...Type.feature },
   focusLine: { color: 'rgba(255,255,255,0.9)', fontSize: 14, lineHeight: 20 },
   focusBtns: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.one },
   focusBtn: {
@@ -747,10 +747,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: Spacing.two,
   },
-  h2: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
+  h2: { ...Type.section },
 
   hello: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  helloName: { fontSize: 32, lineHeight: 40, fontWeight: 800 },
+  helloName: { ...Type.pageTitle },
   helloAvatar: {
     width: 48,
     height: 48,
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
   },
 
   invite: { borderRadius: 24, padding: Spacing.four, gap: Spacing.two },
-  inviteTitle: { color: '#fff', fontSize: 22, lineHeight: 28, fontWeight: 800 },
+  inviteTitle: { color: '#fff', ...Type.feature },
   inviteSub: { color: 'rgba(255,255,255,0.85)', fontSize: 14, lineHeight: 20 },
   inviteBtn: {
     backgroundColor: '#fff',
@@ -812,7 +812,7 @@ const styles = StyleSheet.create({
   streak: { borderRadius: 24, padding: Spacing.three, gap: Spacing.two },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   streakFire: { fontSize: 40, lineHeight: 48 },
-  streakTitle: { color: '#fff', fontSize: 22, lineHeight: 28, fontWeight: 800 },
+  streakTitle: { color: '#fff', ...Type.feature },
   streakSub: { color: 'rgba(255,255,255,0.9)', fontSize: 13, lineHeight: 18 },
   best: {
     alignItems: 'center',
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statIcon: { fontSize: 20, lineHeight: 26 },
-  statNum: { fontSize: 24, lineHeight: 30, fontWeight: 800 },
+  statNum: { ...Type.stat },
 
   award: {
     width: 170,

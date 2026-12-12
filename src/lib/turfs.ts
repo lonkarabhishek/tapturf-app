@@ -156,3 +156,15 @@ export function directions(t: Pick<TurfCard, 'lat' | 'lng' | 'name' | 'address'>
   const q = encodeURIComponent([t.name, t.address].filter(Boolean).join(', '));
   return Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
 }
+
+/** A photo the turf's own owner uploaded (owner_photo_start issues paths under turf-photos/owner/<turf>/). */
+export const isOwnerPhoto = (url: string) => url.includes('/turf-photos/owner/');
+
+/**
+ * Owner uploads first, the rest after, each kept in its order. The data does not say what a photo shows;
+ * an owner's own photos are more likely to show the playing area than ones gathered from outside.
+ */
+export function pitchFirst(urls: readonly string[]): string[] {
+  const own = urls.filter(isOwnerPhoto);
+  return own.length ? [...own, ...urls.filter((u) => !isOwnerPhoto(u))] : [...urls];
+}

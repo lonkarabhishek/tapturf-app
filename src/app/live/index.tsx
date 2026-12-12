@@ -9,7 +9,7 @@ import { Loading, Notice } from '@/components/notice';
 import { ScoreSheet } from '@/components/score-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
@@ -463,8 +463,8 @@ const styles = StyleSheet.create({
   liveBorder: { borderWidth: 1.5 },
   cardIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   kickRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: 2 },
-  kicker: { flex: 1, fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.8 },
-  team: { fontSize: 16, lineHeight: 21, fontWeight: 800 },
+  kicker: { flex: 1, ...Type.label },
+  team: { ...Type.cardTitle },
   line: { marginTop: 4, fontWeight: 600 },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#D64545', borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
@@ -478,9 +478,9 @@ const styles = StyleSheet.create({
   dropIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chev: { fontSize: 24, lineHeight: 28 },
   dropTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  dropTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800 },
+  dropTitle: { ...Type.cardTitle },
   dropCount: { minWidth: 22, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   stampRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
-  stamp: { fontSize: 12, lineHeight: 16 },
+  stamp: { ...Type.caption, fontWeight: 500 },
   moreLink: { alignSelf: 'flex-start', paddingVertical: 4 },
 });

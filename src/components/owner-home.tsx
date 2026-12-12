@@ -160,7 +160,7 @@ export function OwnerHome() {
                 {v.name}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {[place(v), v.status === 'admin' ? 'Admin view' : 'Owner'].filter(Boolean).join(' · ')}
+                {[place(v), v.status === 'admin' ? 'TapTurf team' : 'Owner'].filter(Boolean).join(' · ')}
               </ThemedText>
             </View>
             {v.id === id ? <ThemedText style={{ color: theme.primary, fontWeight: '800' }}>✓</ThemedText> : null}
@@ -197,7 +197,7 @@ function VenueChip({ v, many, onPress }: { v: Venue; many: boolean; onPress: () 
           {v.name}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-          {[place(v), v.status === 'admin' ? 'Admin view' : null].filter(Boolean).join(' · ')}
+          {[place(v), v.status === 'admin' ? 'TapTurf team' : null].filter(Boolean).join(' · ')}
         </ThemedText>
       </View>
       {many ? <ThemedText style={{ color: theme.textSecondary, fontWeight: '700' }}>Change ▾</ThemedText> : null}

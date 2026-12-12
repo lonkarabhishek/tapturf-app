@@ -3,12 +3,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { turfIdFor } from '@/lib/map';
 import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
-import { cityLabel, fromPrice, km, rupees, type TurfCard as Turf } from '@/lib/turfs';
+import { cityLabel, fromPrice, km, pitchFirst, rupees, type TurfCard as Turf } from '@/lib/turfs';
 import { Icon, sportIconName } from '@/components/icons';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +33,7 @@ function priceLabel(t: Turf): string | null {
 export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; width?: number }) {
   const theme = useTheme();
   const mine = useMyTurfs();
-  const photo = t.images?.[0] ?? (t.cover_image?.startsWith('https://') ? t.cover_image : null);
+  const photo = (t.images?.length ? pitchFirst(t.images)[0] : null) ?? (t.cover_image?.startsWith('https://') ? t.cover_image : null);
   const price = priceLabel(t);
   const owner = !!t.claimed;
   const away = km(t.distanceKm)?.replace(' away', '');
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   heart: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   heartText: { fontSize: 17 },
   foot: { position: 'absolute', left: Spacing.three, right: Spacing.three, bottom: Spacing.three - 2, gap: 2 },
-  name: { color: '#fff', fontSize: 21, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 6 },
+  name: { color: '#fff', ...Type.section, letterSpacing: -0.3, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 6 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sub: { flex: 1, color: 'rgba(255,255,255,0.88)', fontSize: 14, fontWeight: 500 },
   rating: { color: '#FFD666', fontSize: 14, fontWeight: 800 },

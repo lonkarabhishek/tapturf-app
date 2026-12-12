@@ -77,7 +77,7 @@ export default function RequestsScreen() {
       {!own.length ? (
         <Notice
           title="No turf of your own to answer for"
-          body={owner?.admin ? 'Requests are answered by each turf’s approved owner. Your admin view can open their turfs on Home.' : 'Once TapTurf approves your claim, requests for your turf show here.'}
+          body={owner?.admin ? 'Requests are answered by each turf’s approved owner. As TapTurf team you can open their turfs on Home.' : 'Once TapTurf approves your claim, requests for your turf show here.'}
         />
       ) : null}
       {own.length && !rows ? <Loading /> : null}

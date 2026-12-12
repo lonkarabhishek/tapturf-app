@@ -56,19 +56,26 @@ export function Ball({ size = BALL }: { size?: number }) {
   );
 }
 
-export function Grass({ width = W, height = H }: { width?: number; height?: number }) {
+/** Bright pitch green (the switch), or muted brand pine (the Discover / My games toggle). */
+const GRASS_TONES = {
+  bright: { id: 'turf', top: '#6FBF3B', bottom: '#2F7D24', blade: '#A6E06A', bladeOpacity: 0.55 },
+  pine: { id: 'turfPine', top: '#46634F', bottom: '#2A3B30', blade: '#8FAE97', bladeOpacity: 0.35 },
+} as const;
+
+export function Grass({ width = W, height = H, tone = 'bright' }: { width?: number; height?: number; tone?: keyof typeof GRASS_TONES }) {
   // Blades spread over the whole patch, the same every time.
   const blades = width === W && height === H ? GRASS : grassFor(width, height);
+  const t = GRASS_TONES[tone];
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#6FBF3B" />
-          <Stop offset="1" stopColor="#2F7D24" />
+        <LinearGradient id={t.id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={t.top} />
+          <Stop offset="1" stopColor={t.bottom} />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width={width} height={height} rx={height / 2} fill="url(#turf)" />
-      <Path d={blades} stroke="#A6E06A" strokeWidth="0.9" strokeLinecap="round" opacity={0.55} />
+      <Rect x="0" y="0" width={width} height={height} rx={height / 2} fill={`url(#${t.id})`} />
+      <Path d={blades} stroke={t.blade} strokeWidth="0.9" strokeLinecap="round" opacity={t.bladeOpacity} />
     </Svg>
   );
 }

@@ -586,3 +586,14 @@ Checked on web (light and dark) with stand-in games at 41 min, 2 h 21 min, start
 - The live list's updatedAt for a match always equals its start time, so the app reads each live match's own page (GET /api/live/<code>, read-only, at most 12) for its real last update. A match whose page fails stays under Live without an updated time.
 
 Checked on web (light and dark) with stand-ins for every group; no page errors, no writes. iOS and Android bundles build. Not checked on real phones or with real live data (the site's bot check blocked my read of the live list today; the field names come from a copy saved earlier today).
+
+### 12 Dec · polish (review fixes)
+- Turf photos: the turf's own owner uploads (paths under turf-photos/owner/) now come first on turf cards, the turf page and the game page; other photos follow. The data does not say what a photo shows, so this is a likelihood, not a check. Read-only look at 20 claimed turfs: 8 have owner photos, and in 7 of them an outside photo was first before this change. If an owner picked an outside photo as cover on purpose, their own uploads now show before it.
+- Bottom bar: still the phone's own bar. iPhone (iOS 26+) shrinks it while a page scrolls down; Android labels 12 to 11. Apple fixes its height and icon size otherwise.
+- Game cards: each sport has its own soft colour behind the time and a small sport icon (Games, and Home and Me, which share the card).
+- Discover / My games toggle: grass is now muted brand pine instead of bright green; same rolling ball.
+- Host a game: shrinks to a round + while the list scrolls down, back to the words on scroll up. The list already has room at its end.
+- Typography: one scale in constants/theme.ts (Type: pageTitle, section, feature, cardTitle, body, secondary, caption, label, stat). Applied to tab titles and the section headings, hero titles, stats and small labels on Home, Games, Tools, Turfs, Me and Live. Other screens still use their own sizes.
+- Admin wording: still admin-only; "Admin view" now reads "TapTurf team" or "All claimed turfs".
+
+Checked on web (light and dark) with stand-ins: toggle, card colours, Host button shrink and return, owner photo first on a turf page, screenshots of Home, Tools, Me and Live. No page errors; the only non-read was the turf page's existing turf_page call (a POST that reads), sent to the stand-in. iOS and Android bundles build. Not checked on real phones: the iPhone bar shrink and Android label size only show on phones.

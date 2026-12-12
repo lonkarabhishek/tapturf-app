@@ -16,7 +16,7 @@ import { addDaysIST, fetchTurfGames, ownTitle, todayIST, type GameRow } from '@/
 import { haptic } from '@/lib/haptics';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { fetchExtras, fetchFreeHours, trendRank, type Review, type TurfExtras } from '@/lib/turfExtras';
-import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, km, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
+import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
@@ -144,14 +144,14 @@ export default function TurfScreen() {
 
   const name = turf?.name ?? card?.name ?? 'Turf';
   const width = Math.min(Dimensions.get('window').width, MaxContentWidth);
-  const images = (turf?.images ?? card?.images ?? []).slice(0, 12);
+  const images = pitchFirst(turf?.images ?? card?.images ?? []).slice(0, 12);
   const hours = hoursLines(turf?.opening_hours ?? null);
   const away = km(card?.distanceKm);
   const mine = useMyTurfs();
   const fav = !!mine?.favs.some((f) => f.id === id);
   const place = [turf?.area ?? card?.area, cityLabel(turf?.city ?? card?.city)].filter(Boolean).join(', ');
   // What a saved tile shows, kept on this phone (lib/myTurfs.ts).
-  const tile = turf ? { id, name: turf.name, place, photo: turf.images?.[0] ?? null } : null;
+  const tile = turf ? { id, name: turf.name, place, photo: images[0] ?? null } : null;
   const tileKey = tile ? JSON.stringify(tile) : '';
   useEffect(() => {
     if (tileKey) void noteViewed(JSON.parse(tileKey));

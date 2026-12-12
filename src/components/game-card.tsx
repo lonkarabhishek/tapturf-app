@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { gameClock } from '@/components/game-parts';
+import { Icon, sportHue, sportIconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ownTitle, skillWords, type GameRow } from '@/lib/games';
 import { km } from '@/lib/turfs';
@@ -60,10 +61,13 @@ export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day
   const title = ownTitle(g.title, g.sport);
   const sportLine = cap(g.sport) || 'Game';
   const until = now ? timeLeft(g, now) : null;
+  const hue = sportHue(g.sport);
+  const dark = isDarkish(theme.background);
   return (
     <Card onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} accessibilityLabel={`${title ?? `${cap(g.sport)} game`}${time ? ` at ${time}` : ''}`}>
       <View style={styles.cardRow}>
-        <View style={[styles.timeBox, { backgroundColor: theme.backgroundSelected }]}>
+        <View style={[styles.timeBox, { backgroundColor: `${hue}${dark ? '38' : '2E'}` }]}>
+          <Icon name={sportIconName(g.sport)} size={16} color={hue} />
           {day ? (
             <ThemedText style={[styles.dayText, { color: theme.primary }]} numberOfLines={1}>
               {day.toUpperCase()}
@@ -130,11 +134,19 @@ export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day
   );
 }
 
+/** True for a dark background colour (#RRGGBB). */
+function isDarkish(hex: string) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 < 128;
+}
+
 const styles = StyleSheet.create({
   cardRow: { flexDirection: 'row', gap: Spacing.three },
   timeBox: { width: 76, borderRadius: Radius.card / 1.5, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 4 },
   dayText: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.5, textAlign: 'center' },
-  timeText: { fontSize: 16, fontWeight: 800, textAlign: 'center' },
+  timeText: { ...Type.cardTitle, textAlign: 'center' },
   center: { textAlign: 'center' },
   leftText: { fontSize: 11, lineHeight: 14, fontWeight: 800, textAlign: 'center', marginTop: 4 },
   body: { flex: 1, gap: 2 },

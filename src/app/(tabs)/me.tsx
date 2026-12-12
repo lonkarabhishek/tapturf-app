@@ -12,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { Empty, Line, LIVE_RED, Section, TabBar, cap, dayWords } from '@/components/me-parts';
 import { inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { signOut, useSession } from '@/lib/auth';
@@ -174,7 +174,7 @@ function OwnerAccess() {
           router.navigate('/');
         }}
         accessibilityRole="button">
-        <Line icon="venue" title="Manage your turfs" body={`${n === 1 ? '1 turf' : `${n} turfs`}${owner!.admin ? ' (admin view)' : ''} · or use Play | Manage at the top of Home`} />
+        <Line icon="venue" title="Manage your turfs" body={`${n === 1 ? '1 turf' : `${n} turfs`}${owner!.admin ? ' (all claimed turfs)' : ''} · or use Play | Manage at the top of Home`} />
       </Pressable>
     );
   }
@@ -647,12 +647,12 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: Spacing.three, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 18, paddingVertical: Spacing.two + 4 },
   stat: { flex: 1, alignItems: 'center' },
   statLine: { width: 1, height: 32, backgroundColor: 'rgba(255,255,255,0.25)' },
-  statNum: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: 800 },
-  statLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12, lineHeight: 16, fontWeight: 600, letterSpacing: 0.4, textTransform: 'uppercase' },
+  statNum: { color: '#fff', ...Type.stat },
+  statLabel: { color: 'rgba(255,255,255,0.8)', ...Type.label, textTransform: 'uppercase' },
 
   section: { gap: Spacing.two },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.one },
-  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
+  sectionTitle: { ...Type.section },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6 },
   calChip: { width: 34, height: 30, paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', justifyContent: 'center' },
   medalChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6 },
@@ -684,21 +684,21 @@ const styles = StyleSheet.create({
   chev: { fontSize: 24, lineHeight: 26 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tag: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  tagText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
+  tagText: { ...Type.caption, fontWeight: 700 },
 
   game: { flexDirection: 'row', gap: Spacing.three, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three },
   dateTile: { width: 62, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.two },
-  dateWeek: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.6 },
+  dateWeek: { ...Type.label },
   dateNum: { fontSize: 26, lineHeight: 30, fontWeight: 800 },
-  dateMonth: { fontSize: 11, lineHeight: 14, fontWeight: 700, letterSpacing: 0.6 },
+  dateMonth: { ...Type.label },
   gameBody: { flex: 1, gap: 3, justifyContent: 'center' },
   gameTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   role: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 2 },
-  roleText: { fontSize: 11, lineHeight: 15, fontWeight: 800, letterSpacing: 0.3 },
+  roleText: { ...Type.label, letterSpacing: 0.3 },
   spots: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: 4 },
   bar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
-  spotsText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
+  spotsText: { ...Type.caption, fontWeight: 700 },
   group: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   pastRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 12 },
   pastHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   bubble: { borderRadius: 14, borderTopLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start', marginLeft: 56 },
   gap: { gap: 2 },
   alertRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three },
-  when: { fontSize: 12, lineHeight: 16 },
+  when: { ...Type.caption },
   linkList: { gap: Spacing.two },
   shareBtn: { marginTop: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', paddingVertical: 8, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
   shareText: { color: '#fff', fontWeight: '700', fontSize: 14 },
@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: Spacing.two },
   dot: { width: 8, height: 8, borderRadius: 4 },
   welcomeIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  welcomeTitle: { textAlign: 'center', fontSize: 22, lineHeight: 28 },
+  welcomeTitle: { textAlign: 'center', ...Type.feature },
   perks: { gap: Spacing.two, marginVertical: Spacing.two },
   perk: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
 });

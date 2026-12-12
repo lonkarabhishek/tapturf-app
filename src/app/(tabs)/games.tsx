@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutAnimation, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +13,7 @@ import { useNow } from '@/components/game-parts';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { fetchOpenGames, gameCity, gamePoint, todayIST, type GameRow } from '@/lib/games';
@@ -53,6 +53,19 @@ function EmptyGames({ title, body }: { title: string; body: string }) {
 export default function GamesScreen() {
   const theme = useTheme();
   const now = useNow();
+  // Host a game shrinks to a round + while the list scrolls down, so it covers less of the cards; scrolling up brings the words back.
+  const [compact, setCompact] = useState(false);
+  const lastY = useRef(0);
+  const onScrollY = (y: number) => {
+    const dy = y - lastY.current;
+    if (Math.abs(dy) < 12) return;
+    lastY.current = y;
+    const next = dy > 0 && y > 80;
+    if (next !== compact) {
+      LayoutAnimation.configureNext(LayoutAnimation.create(180, 'easeInEaseOut', 'opacity'));
+      setCompact(next);
+    }
+  };
   const [games, setGames] = useState<GameRow[] | null>(null);
   const [sport, setSport] = useState<string | null>(null);
   const [view, setView] = useState<'discover' | 'mine'>('discover');
@@ -197,7 +210,7 @@ export default function GamesScreen() {
 
   return (
     <View style={styles.page}>
-      <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh}>
+      <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh} onScrollY={onScrollY}>
         <BallSegmented
           options={[
             { value: 'discover', label: 'Discover' },
@@ -360,9 +373,9 @@ export default function GamesScreen() {
           }}
           accessibilityRole="button"
           accessibilityLabel="Host a game"
-          style={({ pressed }) => [styles.fab, { backgroundColor: theme.accent }, pressed && styles.fabPressed]}>
+          style={({ pressed }) => [styles.fab, compact && styles.fabRound, { backgroundColor: theme.accent }, pressed && styles.fabPressed]}>
           <ThemedText style={[styles.fabPlus, { color: theme.onAccent }]}>＋</ThemedText>
-          <ThemedText style={[styles.hostText, { color: theme.onAccent }]}>Host a game</ThemedText>
+          {compact ? null : <ThemedText style={[styles.hostText, { color: theme.onAccent }]}>Host a game</ThemedText>}
         </Pressable>
       </SafeAreaView>
     </View>
@@ -385,6 +398,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.three,
     boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
   },
+  fabRound: { width: 52, height: 52, paddingVertical: 0, paddingHorizontal: 0, justifyContent: 'center' },
   fabPressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
   fabPlus: { color: '#fff', fontWeight: 800, fontSize: 20, lineHeight: 22 },
   hostText: { color: '#fff', fontWeight: 800, fontSize: 16 },
@@ -392,7 +406,7 @@ const styles = StyleSheet.create({
   dayChip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', minWidth: 76 },
   dayGroup: { gap: Spacing.two },
   dayHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.two },
-  dayTitle: { fontSize: 20, lineHeight: 26 },
+  dayTitle: { ...Type.section },
   cardRow: { flexDirection: 'row', gap: Spacing.three },
   timeBox: { width: 76, borderRadius: Radius.card / 1.5, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 4 },
   timeText: { fontSize: 16, fontWeight: 800, textAlign: 'center' },

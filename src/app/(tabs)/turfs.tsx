@@ -13,7 +13,7 @@ import { SportChip } from '@/components/sport-chip';
 import { ThemedText } from '@/components/themed-text';
 import { TurfTile } from '@/components/turf-tile';
 import { WhereSheet } from '@/components/where-sheet';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { loadMapTurfs, playsSport, type MapTurf } from '@/lib/map';
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   whereRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -Spacing.one },
   row: { gap: Spacing.two },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  rowTitle: { fontSize: 21, lineHeight: 27, fontWeight: 800, letterSpacing: -0.3 },
+  rowTitle: { ...Type.section, letterSpacing: -0.3 },
   arrow: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   arrowText: { fontSize: 18, fontWeight: 700 },
   tiles: { gap: Spacing.three, paddingHorizontal: Spacing.three },

@@ -5,7 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 
@@ -21,12 +21,14 @@ type Props = {
   titleRight?: ReactNode;
   /** Called when the page is scrolled to within about a screen of its end (to load more). */
   onNearEnd?: () => void;
+  /** Called with the scroll position as the page scrolls (e.g. to shrink a floating button). */
+  onScrollY?: (y: number) => void;
 };
 
 type ScrollInfo = { nativeEvent: { contentOffset: { y: number }; layoutMeasurement: { height: number }; contentSize: { height: number } } };
 
 /** A tab's page: safe area, a big title, and scrolling content. */
-export function Screen({ title, subtitle, children, refreshing, onRefresh, arena, titleRight, onNearEnd }: Props) {
+export function Screen({ title, subtitle, children, refreshing, onRefresh, arena, titleRight, onNearEnd, onScrollY }: Props) {
   const theme = useTheme();
   // A page pushed on the stack has a header above it. On iOS that header is see-through and the page runs under it,
   // so the scroll view takes the header's height as its inset (automatic); the header already clears the status bar.
@@ -41,12 +43,14 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
   const [scrollY] = useState(() => new Animated.Value(0));
   // How far past the top the page is pulled (at rest a pushed page sits at minus the header's height).
   const pull = Animated.multiply(Animated.add(scrollY, header), -1);
-  const nearEnd = onNearEnd
-    ? (e: ScrollInfo) => {
-        const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-        if (contentOffset.y + layoutMeasurement.height >= contentSize.height - Math.max(600, layoutMeasurement.height)) onNearEnd();
-      }
-    : undefined;
+  const nearEnd =
+    onNearEnd || onScrollY
+      ? (e: ScrollInfo) => {
+          const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+          onScrollY?.(contentOffset.y);
+          if (onNearEnd && contentOffset.y + layoutMeasurement.height >= contentSize.height - Math.max(600, layoutMeasurement.height)) onNearEnd();
+        }
+      : undefined;
   const onScroll = ownBall ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: nearEnd }) : nearEnd;
   return (
     <SafeAreaView edges={pushed ? [] : ['top']} style={[styles.safe, { backgroundColor: theme.background }]}>
@@ -116,7 +120,7 @@ const styles = StyleSheet.create({
   pullBall: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingTop: 6, zIndex: 1 },
   content: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.six * 2 },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.three },
-  title: { fontSize: 32, lineHeight: 40, fontWeight: 700 },
+  title: { ...Type.pageTitle },
   subtitle: { marginTop: -Spacing.two },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },

@@ -1,6 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/components/me-tab-photo';
 
@@ -26,7 +26,14 @@ export default function TabsLayout() {
   });
   return (
     <>
-      <NativeTabs backgroundColor={c.background} indicatorColor={c.backgroundSelected} tintColor={c.primary} labelStyle={{ selected: { color: c.primary } }}>
+      {/* iPhone (iOS 26+): the bar shrinks while a page scrolls down and comes back on scroll up; Apple fixes its size otherwise.
+          Android: slightly smaller labels (12 to 11). */}
+      <NativeTabs
+        backgroundColor={c.background}
+        indicatorColor={c.backgroundSelected}
+        tintColor={c.primary}
+        minimizeBehavior="onScrollDown"
+        labelStyle={Platform.OS === 'android' ? { default: { fontSize: 11 }, selected: { color: c.primary, fontSize: 11 } } : { selected: { color: c.primary } }}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="house" md="home" />

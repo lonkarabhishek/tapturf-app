@@ -7,7 +7,7 @@ import { ScoreMatchCard } from '@/components/score-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ToolTiles } from '@/components/tool-tiles';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { readKey, writeKey } from '@/lib/store';
 import { TOOL_GROUPS, useToolLists } from '@/lib/tools';
@@ -100,7 +100,7 @@ export default function ToolsScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.two },
-  h: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
+  h: { ...Type.section },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.card, padding: Spacing.four, alignItems: 'center', gap: Spacing.one },
   center: { textAlign: 'center' },
 });

@@ -225,3 +225,20 @@ export function sportIconName(sport: string | null | undefined): IconName {
   if (s.includes('tennis') || s.includes('padel')) return 'racket';
   return 'ball';
 }
+
+/**
+ * A sport's own colour, so cards for different sports look different at a glance (Games list).
+ * Used as a soft tint behind the sport (about 18 to 22 percent) and at full strength for its icon.
+ */
+export function sportHue(sport: string | null | undefined): string {
+  const s = (sport ?? '').toLowerCase().replace(/[_-]/g, ' ');
+  if (s.includes('cricket')) return '#5E9A4B';
+  if (s.includes('basketball')) return '#D2773A';
+  if (s.includes('volleyball')) return '#C49A2C';
+  if (s.includes('football') || s.includes('futsal') || s.includes('soccer')) return '#2F9277';
+  if (s.includes('badminton')) return '#8B70C8';
+  if (s.includes('table tennis')) return '#C55448';
+  if (s.includes('pickleball')) return '#3F86B0';
+  if (s.includes('tennis') || s.includes('padel')) return '#A3A21E';
+  return '#7D857C';
+}

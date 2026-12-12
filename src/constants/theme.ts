@@ -61,3 +61,21 @@ export const Spacing = { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32,
 export const Radius = { card: 16, pill: 999 } as const;
 
 export const MaxContentWidth = 800;
+
+/**
+ * One type scale for the app (review, 12 Dec 2026). Spread into a style: { ...Type.section, color }.
+ * pageTitle: a tab's big title. section: a heading over a group on a page. feature: the title on a coloured hero card.
+ * cardTitle: a card's main line. body / secondary: text. caption: small facts under a card. label: small capitals over a card.
+ * stat: a number in a stats row.
+ */
+export const Type = {
+  pageTitle: { fontSize: 32, lineHeight: 40, fontWeight: 800 },
+  section: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
+  feature: { fontSize: 22, lineHeight: 28, fontWeight: 800 },
+  cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800 },
+  body: { fontSize: 16, lineHeight: 24, fontWeight: 500 },
+  secondary: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: 600 },
+  label: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.8 },
+  stat: { fontSize: 24, lineHeight: 30, fontWeight: 800 },
+} as const;

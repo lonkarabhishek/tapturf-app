@@ -39,7 +39,7 @@ export function BallSegmented<T extends string>({ options, value, onChange }: { 
     <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={[styles.track, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityRole="radiogroup">
       {cell ? (
         <Animated.View pointerEvents="none" style={[styles.patch, { width: cell, transform: [{ translateX: x }] }]}>
-          <Grass width={cell} height={PATCH_H} />
+          <Grass width={cell} height={PATCH_H} tone="pine" />
           <Animated.View style={[styles.ball, { transform: [{ rotate: spin }] }]}>
             <Ball size={BALL} />
           </Animated.View>
@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
   },
   seg: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingLeft: BALL },
   label: { fontSize: 16, lineHeight: 21, fontWeight: 700 },
-  onLabel: { color: '#FFFFFF', fontWeight: 800, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  onLabel: { color: '#F6F1E7', fontWeight: 800 },
 });

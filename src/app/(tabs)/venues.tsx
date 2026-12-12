@@ -48,7 +48,7 @@ export default function VenuesScreen() {
   return (
     <Screen
       title="Your turfs"
-      subtitle={owner?.admin ? `Admin view: ${venues.length} claimed turfs` : undefined}
+      subtitle={owner?.admin ? `All claimed turfs: ${venues.length}` : undefined}
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
@@ -112,7 +112,7 @@ function VenueCard({ v, d, current, onManage }: { v: Venue; d: Dashboard | null 
             {v.name}
           </ThemedText>
           <View style={[styles.badge, { backgroundColor: v.status === 'admin' ? theme.backgroundSelected : theme.primary }]}>
-            <ThemedText style={[styles.badgeText, { color: v.status === 'admin' ? theme.text : '#fff' }]}>{v.status === 'admin' ? 'Admin view' : 'Owner'}</ThemedText>
+            <ThemedText style={[styles.badgeText, { color: v.status === 'admin' ? theme.text : '#fff' }]}>{v.status === 'admin' ? 'TapTurf team' : 'Owner'}</ThemedText>
           </View>
         </View>
         <ThemedText type="small" themeColor="textSecondary">
