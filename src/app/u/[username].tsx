@@ -3,109 +3,54 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Share, StyleSheet, View } from 'react-native';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Icon } from '@/components/icons';
 import { MEDAL_BY_ID, MedalCoin, TONE } from '@/components/medal';
 import { Loading, Notice } from '@/components/notice';
-import { TennisBall } from '@/components/tennis-ball';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchPublicProfile, joined, profileUrl, type PublicProfile } from '@/lib/profile';
 import { shortDay } from '@/lib/passport';
-import { Icon } from '@/components/icons';
+import { fetchProfileExtras, fetchPublicProfile, joined, profileUrl, type ProfileExtras, type PublicProfile } from '@/lib/profile';
+import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/career';
+import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /**
- * A player's full profile, in the app: the website's own /u/<username> page
- * (every number, medal and cricket stat; the website works those out on its
- * server with a key the app must not hold), shown in an app screen with the
- * website's top bar, bottom bar, footer and Ask button hidden. Links that
- * leave the profile open in the browser sheet. If the page cannot load (or
- * on web, which has no WebView), the app's own summary shows instead.
- */
-
-// Hides the website's own navigation inside the app: the sticky top bar, the bottom bar and Ask button (data-bottom-bar) and the footer.
-const HIDE_SITE_CHROME = `(function(){var s=document.createElement('style');s.textContent='body>div header.sticky,header.sticky,[data-bottom-bar],footer{display:none!important}main{padding-bottom:24px!important}';(document.head||document.documentElement).appendChild(s);})();true;`;
-
-const isProfileUrl = (url: string) => /^https:\/\/(www\.)?tapturf\.in\/u\/[A-Za-z0-9_]+\/?(\?.*)?(#.*)?$/.test(url);
-
-export default function ProfileScreen() {
-  const params = useLocalSearchParams<{ username: string }>();
-  const username = String(params.username ?? '');
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  if (Platform.OS === 'web' || failed || !USERNAME_OK.test(username)) return <ProfileSummary />;
-
-  const onRequest = (r: WebViewNavigation) => {
-    // Frames inside the page, the profile itself, and Vercel's own visitor check stay in the app.
-    if ((r as WebViewNavigation & { isTopFrame?: boolean }).isTopFrame === false) return true;
-    if (isProfileUrl(r.url) || r.url === 'about:blank' || /^https:\/\/(www\.)?tapturf\.in\/\.well-known\/vercel\//.test(r.url)) return true;
-    if (/^https?:\/\//.test(r.url)) void WebBrowser.openBrowserAsync(r.url);
-    return false;
-  };
-
-  return (
-    <View style={styles.webWrap}>
-      <Stack.Screen options={{ title: 'Profile' }} />
-      <WebView
-        source={{ uri: profileUrl(username) }}
-        style={styles.web}
-        injectedJavaScriptBeforeContentLoaded={HIDE_SITE_CHROME}
-        injectedJavaScript={HIDE_SITE_CHROME}
-        onShouldStartLoadWithRequest={onRequest}
-        onLoadEnd={() => setLoading(false)}
-        onError={() => setFailed(true)}
-        onHttpError={(e) => {
-          if (e.nativeEvent.statusCode >= 500) setFailed(true);
-        }}
-        pullToRefreshEnabled
-        allowsBackForwardNavigationGestures={false}
-        setSupportMultipleWindows={false}
-      />
-      {loading ? (
-        <View style={styles.webLoading} pointerEvents="none">
-          <TennisBall size={30} />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-const USERNAME_OK = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
-
-/**
- * The app's own summary of a public profile: photo, name, verified tick,
- * @username and when they joined (profile_get), dressed in their top
- * medal's colours when the page that opened it knew it (the Turfers list,
- * an auction player card). From the Turfers list it also says how many
- * games you played together. The full profile (numbers, every medal,
- * cricket stats) is on tapturf.in, one tap away.
+ * A player's public profile, drawn by the app (no website page inside it):
+ * photo, name, verified tick, @username and when they joined (profile_get,
+ * readable with the public key), dressed in their top medal's colours.
+ * Their numbers, medals, cricket stats and reviewed turfs come from
+ * GET /api/profile/<username> once the website has that read-only route
+ * (docs/proposals/profile-api.md); until then those parts are left out
+ * and a link opens the full profile on tapturf.in. Never a phone, email
+ * or who they played with.
  *
- * Params: username; medal (a medal id), medals (how many), together, last (India date): all optional.
+ * Params: username; medal (a medal id), medals (how many), together, last (India date): all optional,
+ * from the page that opened it (the Turfers list, an auction player card).
  */
 
-type State = { kind: 'loading' } | { kind: 'ok'; profile: PublicProfile } | { kind: 'error'; missing: boolean; error: string };
+type State = { kind: 'loading' } | { kind: 'ok'; profile: PublicProfile; extras: ProfileExtras | null } | { kind: 'error'; missing: boolean; error: string };
 
 const num = (v: string | undefined) => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : 0;
 };
 
-function ProfileSummary() {
+const MEDALS_SHOWN = 6;
+
+export default function ProfileScreen() {
   const params = useLocalSearchParams<{ username: string; medal?: string; medals?: string; together?: string; last?: string }>();
   const username = String(params.username ?? '');
-  const medal = params.medal && MEDAL_BY_ID.has(params.medal) ? MEDAL_BY_ID.get(params.medal)! : null;
-  const medals = num(params.medals);
   const together = num(params.together);
   const theme = useTheme();
   const last = typeof params.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.last) ? params.last : '';
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
+  const [allMedals, setAllMedals] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetchPublicProfile(username);
@@ -113,7 +58,12 @@ function ProfileSummary() {
       router.setParams({ username: r.movedTo });
       return;
     }
-    setState(r.ok ? { kind: 'ok', profile: r.profile } : { kind: 'error', missing: r.missing, error: r.error });
+    if (!r.ok) {
+      setState({ kind: 'error', missing: r.missing, error: r.error });
+      return;
+    }
+    const extras = await fetchProfileExtras(r.profile.u).catch(() => null);
+    setState({ kind: 'ok', profile: r.profile, extras });
   }, [username]);
 
   useEffect(() => {
@@ -129,67 +79,201 @@ function ProfileSummary() {
 
   const openFull = () => void WebBrowser.openBrowserAsync(profileUrl(state.kind === 'ok' ? state.profile.u : username));
 
+  if (state.kind !== 'ok') {
+    return (
+      <Screen refreshing={refreshing} onRefresh={refresh}>
+        <Stack.Screen options={{ title: 'Profile' }} />
+        {state.kind === 'loading' ? <Loading /> : null}
+        {state.kind === 'error' ? (
+          state.missing ? (
+            <Notice title="No profile to show" body="This player has no public profile, or turned it off." />
+          ) : (
+            <Notice title="Could not load" body={state.error} onRetry={() => void load()} />
+          )
+        ) : null}
+      </Screen>
+    );
+  }
+
+  const { profile: p, extras: x } = state;
+  const first = p.name.split(' ')[0] || p.u;
+  // The top medal: the profile's own when the stats could be read, else the one the opening page knew.
+  const topId = x?.medals.find((m) => MEDAL_BY_ID.has(m.id))?.id ?? (params.medal && MEDAL_BY_ID.has(params.medal) ? params.medal : null);
+  const top = topId ? MEDAL_BY_ID.get(topId)! : null;
+  const medalCount = x ? x.medals.length : num(params.medals);
+  const n = x?.numbers ?? null;
+  const big: { label: string; value: number }[] =
+    n && n.games > 0
+      ? [
+          { label: n.games === 1 ? 'Game' : 'Games', value: n.games },
+          ...(n.turfers ? [{ label: n.turfers === 1 ? 'Turfer' : 'Turfers', value: n.turfers }] : []),
+          ...(medalCount > 0 ? [{ label: medalCount === 1 ? 'Medal' : 'Medals', value: medalCount }] : []),
+        ]
+      : [];
+  const more: StatTile[] = n
+    ? [
+        { label: 'Hosted', value: n.hosted },
+        { label: n.turfs === 1 ? 'Turf' : 'Turfs', value: n.turfs },
+        { label: n.cities === 1 ? 'City' : 'Cities', value: n.cities },
+        { label: n.sports === 1 ? 'Sport' : 'Sports', value: n.sports },
+        { label: n.reviews === 1 ? 'Review' : 'Reviews', value: n.reviews },
+        { label: 'Best streak', value: n.bestStreak },
+      ]
+        .filter((t) => t.value > 0)
+        .map((t) => ({ label: t.label, value: t.label === 'Best streak' ? `${t.value} wk` : t.value.toLocaleString('en-IN') }))
+    : [];
+  const medals = (x?.medals ?? []).filter((m) => MEDAL_BY_ID.has(m.id));
+  const career = x?.career ?? null;
+  const hero = career ? heroOf(career) : null;
+  const tiles = career ? careerTiles(career) : null;
+  const imp = x?.imported ? importedTiles(x.imported.n) : null;
+
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen options={{ title: 'Profile' }} />
-      {state.kind === 'loading' ? <Loading /> : null}
-      {state.kind === 'error' ? (
-        state.missing ? (
-          <Notice title="No profile to show" body="This player has no public profile, or turned it off." />
-        ) : (
-          <Notice title="Could not load" body={state.error} onRetry={() => void load()} />
-        )
-      ) : null}
-      {state.kind === 'ok' ? (
-        <>
-          <Hero p={state.profile} tone={medal ? (TONE[medal.art.tone] ?? null) : null} medalId={medal?.id ?? null} />
+      <Stack.Screen options={{ title: p.name }} />
+      <Hero p={p} tone={top ? (TONE[top.art.tone] ?? null) : null} medalId={top?.id ?? null} streak={n?.streak ?? 0} founding={!!x?.founding} big={big} />
 
-          {together ? (
-            <Card style={styles.row}>
-              <Icon name="people" size={20} color={theme.text} />
+      {together ? (
+        <Card style={styles.row}>
+          <Icon name="people" size={20} color={theme.text} />
+          <View style={styles.flex}>
+            <ThemedText style={styles.rowTitle}>{together === 1 ? 'You played 1 game together' : `You played ${together} games together`}</ThemedText>
+            {last ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Last on {shortDay(last)}
+              </ThemedText>
+            ) : null}
+          </View>
+        </Card>
+      ) : null}
+
+      {medals.length ? (
+        <Section title="Medals" right={String(medals.length)}>
+          {(allMedals ? medals : medals.slice(0, MEDALS_SHOWN)).map((m, i) => (
+            <View key={m.id} style={[styles.medalRow, { borderColor: theme.border }, i === 0 && top?.id === m.id ? { backgroundColor: theme.backgroundElement } : null]}>
+              <MedalCoin id={m.id} size={i === 0 ? 52 : 40} />
               <View style={styles.flex}>
-                <ThemedText style={styles.rowTitle}>{together === 1 ? 'You played 1 game together' : `You played ${together} games together`}</ThemedText>
-                {last ? (
+                {i === 0 ? (
                   <ThemedText type="small" themeColor="textSecondary">
-                    Last on {shortDay(last)}
+                    TOP MEDAL
+                  </ThemedText>
+                ) : null}
+                <ThemedText style={styles.rowTitle}>{m.name}</ThemedText>
+                {m.blurb ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {m.blurb}
                   </ThemedText>
                 ) : null}
               </View>
-            </Card>
-          ) : null}
+            </View>
+          ))}
+          {medals.length > MEDALS_SHOWN && !allMedals ? <LinkText label={`Show all ${medals.length} medals`} onPress={() => setAllMedals(true)} /> : null}
+        </Section>
+      ) : top ? (
+        <Card style={styles.row}>
+          <MedalCoin id={top.id} size={56} />
+          <View style={styles.flex}>
+            <ThemedText type="small" themeColor="textSecondary">
+              TOP MEDAL
+            </ThemedText>
+            <ThemedText style={styles.rowTitle}>{top.name}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {top.blurb}
+              {medalCount > 1 ? ` · ${medalCount} medals in all` : ''}
+            </ThemedText>
+          </View>
+        </Card>
+      ) : null}
 
-          {medal ? (
-            <Card style={styles.row}>
-              <MedalCoin id={medal.id} size={56} />
-              <View style={styles.flex}>
+      {more.length ? (
+        <Section title="On TapTurf">
+          <Tiles tiles={more} />
+        </Section>
+      ) : null}
+
+      {career && hero && tiles ? (
+        <Section title={STATS_COPY.heading} right={STATS_COPY.record(career)}>
+          <View style={[styles.statHero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+            {hero.big.map((t) => (
+              <View key={t.label} style={styles.statCell}>
+                <ThemedText style={styles.statNum}>{t.value}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  TOP MEDAL
-                </ThemedText>
-                <ThemedText style={styles.rowTitle}>{medal.name}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {medal.blurb}
-                  {medals > 1 ? ` · ${medals} medals in all` : ''}
+                  {t.label}
                 </ThemedText>
               </View>
-            </Card>
-          ) : null}
-
-          <View style={styles.buttons}>
-            <Button label="Full profile on TapTurf" onPress={openFull} />
+            ))}
           </View>
-          <View style={styles.buttons}>
-            <Button label="Share profile" variant="secondary" onPress={() => Share.share({ message: `${state.profile.name} on TapTurf: ${profileUrl(state.profile.u)}` }).catch(() => {})} />
-          </View>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-            Their games, Turfers, every medal and cricket stats are on the full profile.
+          {career.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(career.potm)}</ThemedText> : null}
+          <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
+          <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
+          <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />
+          <ThemedText type="small" themeColor="textSecondary">
+            {SOURCE_COPY.tapturfLine(first)}
           </ThemedText>
-        </>
+        </Section>
       ) : null}
+
+      {x?.imported && imp ? (
+        <Section title={IMPORT_COPY.heading} right={IMPORT_COPY.badge}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {IMPORT_COPY.line(first)}
+          </ThemedText>
+          <Tiles tiles={imp.head} />
+          <Tiles title={STATS_COPY.batting} tiles={imp.batting} />
+          <Tiles title={STATS_COPY.bowling} tiles={imp.bowling} />
+          <Tiles title={STATS_COPY.fielding} tiles={imp.fielding} />
+          {x.imported.link ? <LinkText label={`${IMPORT_COPY.linkLabel} ›`} onPress={() => void Linking.openURL(x.imported!.link!)} /> : null}
+        </Section>
+      ) : null}
+
+      {x?.reviewed.length ? (
+        <Section title="Turfs reviewed" right={String(x.reviewed.length)}>
+          {x.reviewed.map((r) => (
+            <Pressable key={r.turfId} onPress={() => router.push({ pathname: '/turf/[id]', params: { id: r.turfId } })} accessibilityRole="button" style={[styles.medalRow, { borderColor: theme.border }]}>
+              <Icon name="venue" size={20} color={theme.text} />
+              <View style={styles.flex}>
+                <ThemedText style={styles.rowTitle} numberOfLines={1}>
+                  {r.name}
+                </ThemedText>
+                {r.cityLabel ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {r.cityLabel}
+                  </ThemedText>
+                ) : null}
+              </View>
+              {r.rating ? (
+                <View style={styles.stars} accessibilityLabel={`${r.rating} out of 5`}>
+                  {[1, 2, 3, 4, 5].map((k) => (
+                    <Icon key={k} name="star" size={13} color={k <= r.rating ? '#E0A23B' : theme.border} filled={k <= r.rating} />
+                  ))}
+                </View>
+              ) : null}
+            </Pressable>
+          ))}
+        </Section>
+      ) : null}
+
+      {!x ? (
+        <Card style={styles.row}>
+          <Icon name="chart" size={20} color={theme.text} />
+          <View style={styles.flex}>
+            <ThemedText style={styles.rowTitle}>{`${first}'s games, medals and cricket stats`}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              These are on tapturf.in for now and are coming to the app.
+            </ThemedText>
+            <LinkText label="Open full profile ›" onPress={openFull} />
+          </View>
+        </Card>
+      ) : null}
+
+      <View style={styles.buttons}>
+        <Button label="Share profile" variant="secondary" onPress={() => Share.share({ message: `${p.name} on TapTurf: ${profileUrl(p.u)}` }).catch(() => {})} />
+      </View>
     </Screen>
   );
 }
 
-function Hero({ p, tone, medalId }: { p: PublicProfile; tone: [string, string] | null; medalId: string | null }) {
+function Hero({ p, tone, medalId, streak, founding, big }: { p: PublicProfile; tone: [string, string] | null; medalId: string | null; streak: number; founding: boolean; big: { label: string; value: number }[] }) {
   const since = joined(p.since);
   const colors: [string, string, string] = tone ? [tone[0], tone[1], '#17211C'] : ['#4E7A5E', '#2A3B30', '#16211A'];
   return (
@@ -220,16 +304,87 @@ function Hero({ p, tone, medalId }: { p: PublicProfile; tone: [string, string] |
           </View>
         ) : null}
       </View>
-      <ThemedText style={styles.handle}>@{p.u}</ThemedText>
+      <View style={styles.handleRow}>
+        <ThemedText style={styles.handle}>@{p.u}</ThemedText>
+        {streak >= 2 ? (
+          <View style={styles.chip} accessibilityLabel={`${streak}-week streak: played ${streak} weeks in a row`}>
+            <Icon name="flame" size={13} color="#fff" />
+            <ThemedText style={styles.chipText}>{`${streak} wk`}</ThemedText>
+          </View>
+        ) : null}
+      </View>
       {since ? <ThemedText style={styles.since}>{since}</ThemedText> : null}
+      {founding ? (
+        <View style={styles.chip}>
+          <Icon name="sparkle" size={13} color="#fff" />
+          <ThemedText style={styles.chipText}>Founding player</ThemedText>
+        </View>
+      ) : null}
+      {big.length ? (
+        <View style={styles.bigRow}>
+          {big.map((b, i) => (
+            <View key={b.label} style={[styles.bigCell, i > 0 ? styles.bigDivider : null]}>
+              <ThemedText style={styles.bigNum}>{b.value.toLocaleString('en-IN')}</ThemedText>
+              <ThemedText style={styles.bigLabel}>{b.label}</ThemedText>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </LinearGradient>
   );
 }
 
+function Section({ title, right, children }: { title: string; right?: string; children: React.ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.section}>
+      <View style={styles.head}>
+        <ThemedText style={[Type.section, { color: theme.heading }]}>{title}</ThemedText>
+        {right ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {right}
+          </ThemedText>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Tiles({ title, tiles }: { title?: string; tiles: StatTile[] }) {
+  const theme = useTheme();
+  if (!tiles.length) return null;
+  return (
+    <View style={styles.tilesWrap}>
+      {title ? <ThemedText type="smallBold">{title}</ThemedText> : null}
+      <View style={styles.grid}>
+        {tiles.map((t) => (
+          <View key={t.label} style={[styles.tile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+            <ThemedText style={styles.tileNum}>{t.value}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              {t.label}
+            </ThemedText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8}>
+      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+const shadow = { textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
+
 const styles = StyleSheet.create({
-  webWrap: { flex: 1 },
-  web: { flex: 1 },
-  webLoading: { ...StyleSheet.absoluteFill, alignItems: 'center', paddingTop: 120 },
   hero: { borderRadius: 24, paddingVertical: Spacing.five, paddingHorizontal: Spacing.four, alignItems: 'center', gap: 4 },
   ring: { padding: 4, borderRadius: 64, backgroundColor: 'rgba(255,255,255,0.35)', marginBottom: Spacing.two },
   photo: { width: 112, height: 112, borderRadius: 56 },
@@ -237,15 +392,32 @@ const styles = StyleSheet.create({
   initial: { color: '#fff', fontSize: 44, lineHeight: 52, fontWeight: 800 },
   corner: { position: 'absolute', right: -2, bottom: 6 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-  name: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: 800, textAlign: 'center', flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
+  name: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: 800, textAlign: 'center', flexShrink: 1, ...shadow },
   tick: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#1D9BF0', alignItems: 'center', justifyContent: 'center' },
   tickText: { color: '#fff', fontSize: 13, lineHeight: 16, fontWeight: 900 },
-  handle: { color: '#fff', fontSize: 16, fontWeight: 600, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
-  since: { color: 'rgba(255,255,255,0.9)', fontSize: 13, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
+  handleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  handle: { color: '#fff', fontSize: 16, fontWeight: 600, ...shadow },
+  since: { color: 'rgba(255,255,255,0.9)', fontSize: 13, ...shadow },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, marginTop: 2 },
+  chipText: { color: '#fff', fontSize: 12, lineHeight: 16, fontWeight: 700 },
+  bigRow: { flexDirection: 'row', alignSelf: 'stretch', marginTop: Spacing.three, maxWidth: 320, alignItems: 'stretch', justifyContent: 'center', marginHorizontal: 'auto' },
+  bigCell: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
+  bigDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: 'rgba(255,255,255,0.45)' },
+  bigNum: { color: '#fff', fontSize: 24, lineHeight: 30, fontWeight: 800, ...shadow },
+  bigLabel: { color: 'rgba(255,255,255,0.9)', fontSize: 12, ...shadow },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  rowIcon: { fontSize: 28, lineHeight: 34 },
   rowTitle: { fontSize: 16, fontWeight: 700 },
   flex: { flex: 1, gap: 2 },
+  medalRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three },
+  stars: { flexDirection: 'row', gap: 1 },
+  section: { gap: Spacing.two },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two },
+  statHero: { flexDirection: 'row', borderWidth: 1, borderRadius: 16, paddingVertical: Spacing.three },
+  statCell: { flex: 1, alignItems: 'center' },
+  statNum: { fontSize: 24, lineHeight: 30, fontWeight: 800 },
+  tilesWrap: { gap: 6 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { minWidth: '30%', flexGrow: 1, borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
+  tileNum: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
   buttons: { flexDirection: 'row' },
-  note: { textAlign: 'center' },
 });

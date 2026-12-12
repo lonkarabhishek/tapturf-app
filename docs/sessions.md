@@ -626,3 +626,11 @@ Checked on web with stand-ins signed in as the host: edit, bad name refused, unt
 - Someone who picked Dark or System sees Light for a moment at launch while the choice is read.
 
 Checked on web with the browser in dark: opens Light, Dark and System switch to dark, Light back, the choice survives a reload and applies on other tabs. No page errors. iOS and Android bundles build. Not checked on phones: whether Expo Go's tab bar and alert boxes follow the override.
+
+### 12 Dec · native profile
+- A player's profile (src/app/u/[username].tsx) is now drawn by the app. The website page inside the app (WebView) is gone.
+- Always shown (profile_get, public key): photo, name, verified tick, @username, joined month, the top medal's colours when the opening page knew it, "You played N games together" from the Turfers list, Share.
+- Games, Turfers, medals, streak, founding badge, hosted/turfs/cities/sports/reviews/best streak, cricket stats, CricHeroes numbers (labelled self-declared) and turfs reviewed: read from GET /api/profile/<username>. That route does not exist on the website yet. It is proposed in docs/proposals/profile-api.md and needs your approval. Until then the app shows "These are on tapturf.in for now" with a link to the full profile.
+- Every field from that route is checked in src/lib/profile.ts (fetchProfileExtras); anything else in the answer (for example a phone or email) is never read.
+
+Checked on web with stand-ins: the route answering 404 (header plus link) and answering in full (every section, no phone or email shown even when the stand-in sent one). Only profile_get and the GET were called, no page errors. iOS and Android bundles build. Not checked on phones or against the real server.

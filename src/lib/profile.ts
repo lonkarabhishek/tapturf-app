@@ -1,4 +1,7 @@
+import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import type { Career } from '@/shared/stats/career';
+import { readImported, type Imported } from '@/shared/stats/imported';
 
 /**
  * A player's public profile, as the website's /u/<username> reads it: the
@@ -37,3 +40,93 @@ export function joined(since: string | null): string | null {
 }
 
 export const profileUrl = (u: string) => `https://www.tapturf.in/u/${encodeURIComponent(u)}`;
+
+/* ------------------------------------------------------------------ */
+/* The rest of a public profile (proposed website route)               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The numbers, medals, reviewed turfs and cricket stats of a public
+ * profile, from GET /api/profile/<username>: a read-only route proposed in
+ * docs/proposals/profile-api.md that returns exactly what the public
+ * /u/<username> page shows. Until the website has it (it answers 404),
+ * this gives null and the profile shows its header only. Every field is
+ * checked; anything unexpected is dropped.
+ */
+export type ProfileNumbers = { games: number; hosted: number; turfs: number; cities: number; sports: number; reviews: number; bestStreak: number; streak: number; turfers: number | null };
+export type ProfileMedal = { id: string; name: string; blurb: string };
+export type ProfileReview = { turfId: string; name: string; cityLabel: string | null; rating: number };
+export type ProfileExtras = { numbers: ProfileNumbers | null; medals: ProfileMedal[]; reviewed: ProfileReview[]; career: Career | null; imported: Imported | null; founding: boolean };
+
+const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
+const whole = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
+const text = (x: unknown, max: number): string => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+function readNumbers(x: unknown): ProfileNumbers | null {
+  const o = obj(x);
+  if (!o) return null;
+  const t = o.turfers;
+  return {
+    games: whole(o.games),
+    hosted: whole(o.hosted),
+    turfs: whole(o.turfs),
+    cities: whole(o.cities),
+    sports: whole(o.sports),
+    reviews: whole(o.reviews),
+    bestStreak: whole(o.bestStreak),
+    streak: whole(o.streak),
+    turfers: typeof t === 'number' && Number.isInteger(t) && t >= 0 ? t : null,
+  };
+}
+
+/** Career totals as the website sends them; null unless every part is there. */
+export function readCareer(x: unknown): Career | null {
+  const o = obj(x);
+  const bat = obj(o?.bat);
+  const bowl = obj(o?.bowl);
+  const field = obj(o?.field);
+  if (!o || !bat || !bowl || !field || whole(o.matches) < 1) return null;
+  const s = (v: unknown) => text(v, 12);
+  const best = (v: unknown) => (typeof v === 'string' ? text(v, 12) : null);
+  return {
+    matches: whole(o.matches),
+    won: whole(o.won),
+    lost: whole(o.lost),
+    tied: whole(o.tied),
+    potm: whole(o.potm),
+    bat: { inns: whole(bat.inns), notOut: whole(bat.notOut), runs: whole(bat.runs), balls: whole(bat.balls), best: best(bat.best), avg: s(bat.avg), sr: s(bat.sr), fours: whole(bat.fours), sixes: whole(bat.sixes) },
+    bowl: {
+      inns: whole(bowl.inns),
+      balls: whole(bowl.balls),
+      overs: s(bowl.overs),
+      runs: whole(bowl.runs),
+      wickets: whole(bowl.wickets),
+      best: best(bowl.best),
+      econ: s(bowl.econ),
+      avg: s(bowl.avg),
+      maidens: whole(bowl.maidens),
+    },
+    field: { catches: whole(field.catches), stumpings: whole(field.stumpings), runOuts: whole(field.runOuts), total: whole(field.total) },
+  };
+}
+
+export async function fetchProfileExtras(u: string): Promise<ProfileExtras | null> {
+  if (!USERNAME_RE.test(u)) return null;
+  const r = await api<unknown>(`/api/profile/${encodeURIComponent(u)}`);
+  if (!r.ok) return null;
+  const b = obj(r.body);
+  if (!b) return null;
+  const p = obj(b.passport);
+  const medals: ProfileMedal[] = (Array.isArray(p?.medals) ? p.medals : [])
+    .map((m) => obj(m))
+    .filter((m): m is Record<string, unknown> => !!m && typeof m.id === 'string')
+    .map((m) => ({ id: String(m.id), name: text(m.name, 40), blurb: text(m.blurb, 120) }))
+    .filter((m) => m.name)
+    .slice(0, 60);
+  const reviewed: ProfileReview[] = (Array.isArray(p?.reviewed) ? p.reviewed : [])
+    .map((x) => obj(x))
+    .filter((x): x is Record<string, unknown> => !!x && typeof x.turfId === 'string' && typeof x.name === 'string')
+    .map((x) => ({ turfId: String(x.turfId), name: text(x.name, 60), cityLabel: typeof x.cityLabel === 'string' ? text(x.cityLabel, 40) : null, rating: Math.min(5, whole(x.rating)) }))
+    .slice(0, 30);
+  return { numbers: readNumbers(p?.numbers), medals, reviewed, career: readCareer(b.career), imported: readImported(b.imported ?? null), founding: b.founding === true };
+}
