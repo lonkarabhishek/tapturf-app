@@ -13,7 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { LivePanel } from '@/components/live-panel';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
-import { useLiveLink } from '@/lib/liveSend';
+import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
 import {
   allowedWicketKinds,
@@ -182,61 +182,89 @@ function feelBall(e: { type: string; runs?: number; extra?: string; wicket?: unk
   haptic.tap();
 }
 
+/** A ball in words for the Undo button: "1 run", "dot ball", "wide", "wicket". */
+function ballWords(e: BallEvent): string {
+  if (e.wicket) return 'wicket';
+  const r = (e.runs ?? 0) + (e.extraRuns ?? 0);
+  const x = e.extra === 'wide' ? 'wide' : e.extra === 'noBall' ? 'no ball' : e.extra === 'bye' ? 'bye' : e.extra === 'legBye' ? 'leg bye' : '';
+  if (x) return r ? `${x} + ${r}` : x;
+  return r === 0 ? 'dot ball' : r === 4 ? 'four' : r === 6 ? 'six' : `${r} ${r === 1 ? 'run' : 'runs'}`;
+}
+
 /** The ball as the engine takes it: runs off the bat on a fair ball or a no-ball, else runs taken as extras. */
 function ballOf(extra: Extra, runs: number): BallEvent {
   if (extra === 'none' || extra === 'noBall') return { type: 'ball', extra, runs };
   return { type: 'ball', extra, runs: 0, extraRuns: runs };
 }
 
+/** The usual ways out, one tap each when the striker is out off a ball with no runs. Run out and the rare ones ask more. */
+const ONE_TAP: BallWicketKind[] = ['bowled', 'caught', 'lbw', 'stumped'];
+const RARE: BallWicketKind[] = ['hitWicket', 'obstructing'];
+
 function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra: Extra; onBall: (e: BallEvent) => void; onClose: () => void }) {
   const theme = useTheme();
+  const [mode, setMode] = useState<'pick' | 'runOut' | 'other'>('pick');
   const [out, setOut] = useState<End>('striker');
   const [runs, setRuns] = useState(0);
   const [fielder, setFielder] = useState('');
-  const kinds = allowedWicketKinds(extra, { freeHit: view.freeHit, out, runs });
-  const [kind, setKind] = useState<BallWicketKind | null>(null);
-  const chosen = kind && kinds.includes(kind) ? kind : null;
+  const quick = allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'striker', runs: 0 });
+  const oneTap = ONE_TAP.filter((k) => quick.includes(k));
+  const rare = RARE.filter((k) => allowedWicketKinds(extra, { freeHit: view.freeHit, out, runs: 0 }).includes(k));
   const striker = view.current.striker?.name ?? 'Striker';
   const non = view.current.nonStriker?.name ?? 'Non-striker';
-  const needsFielder = chosen === 'caught' || chosen === 'runOut' || chosen === 'stumped';
-  const go = () => {
-    if (!chosen) return;
-    const base = ballOf(extra, runs);
-    onBall({ ...base, wicket: { kind: chosen, out, ...(fielder.trim() ? { fielder: fielder.trim() } : {}) } });
-  };
+  const send = (kind: BallWicketKind, who: End, r: number) => onBall({ ...ballOf(extra, r), wicket: { kind, out: who, ...(fielder.trim() ? { fielder: fielder.trim() } : {}) } });
+  const chip = (label: string, onPress: () => void, strong = false) => (
+    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.wkChip, { backgroundColor: strong ? theme.danger : theme.backgroundSelected }, pressed && styles.pressed]}>
+      <ThemedText type="smallBold" style={{ color: strong ? '#fff' : theme.text }}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+  const who = view.current.nonStriker ? (
+    <Segmented
+      options={[
+        { value: 'striker', label: striker },
+        { value: 'nonStriker', label: non },
+      ]}
+      value={out}
+      onChange={setOut}
+    />
+  ) : null;
   return (
     <Card>
       <ThemedText type="smallBold">Wicket{extra !== 'none' ? ` on a ${EXTRAS.find((e) => e.value === extra)!.label.toLowerCase()}` : ''}</ThemedText>
-      {view.current.nonStriker ? (
-        <Segmented
-          options={[
-            { value: 'striker', label: striker },
-            { value: 'nonStriker', label: non },
-          ]}
-          value={out}
-          onChange={setOut}
-        />
+      {mode === 'pick' ? (
+        <>
+          {oneTap.some((k) => k === 'caught' || k === 'stumped') ? <TextField label="Catcher or keeper (optional, type first)" value={fielder} onChangeText={setFielder} autoCapitalize="words" /> : null}
+          <ThemedText type="small" themeColor="textSecondary">
+            {oneTap.length ? `Tap how ${striker} got out.` : view.freeHit ? 'Free hit: only a run out counts.' : 'Only a run out counts on this ball.'}
+          </ThemedText>
+          <View style={styles.chips}>
+            {oneTap.map((k) => chip(WICKET_LABELS[k], () => send(k, 'striker', 0), true))}
+            {chip('Run out', () => setMode('runOut'))}
+            {RARE.some((k) => allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'striker', runs: 0 }).includes(k) || allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'nonStriker', runs: 0 }).includes(k)) ? chip('Other', () => setMode('other')) : null}
+          </View>
+        </>
       ) : null}
-      <ThemedText type="small" themeColor="textSecondary">
-        Runs completed before the wicket
-      </ThemedText>
-      <Segmented options={[0, 1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))} value={String(runs)} onChange={(v) => setRuns(Number(v))} />
-      <View style={styles.chips}>
-        {kinds.map((k) => {
-          const on = k === chosen;
-          return (
-            <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.chip, { backgroundColor: on ? theme.danger : theme.backgroundSelected }]}>
-              <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
-                {WICKET_LABELS[k]}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
-      {needsFielder ? <TextField label={chosen === 'stumped' ? 'Keeper (optional)' : 'Fielder (optional)'} value={fielder} onChangeText={setFielder} autoCapitalize="words" /> : null}
+      {mode === 'runOut' ? (
+        <>
+          {who}
+          <ThemedText type="small" themeColor="textSecondary">
+            Runs completed before the run out
+          </ThemedText>
+          <Segmented options={[0, 1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))} value={String(runs)} onChange={(v) => setRuns(Number(v))} />
+          <TextField label="Fielder (optional)" value={fielder} onChangeText={setFielder} autoCapitalize="words" />
+          <Button label="Run out" onPress={() => send('runOut', out, runs)} />
+        </>
+      ) : null}
+      {mode === 'other' ? (
+        <>
+          {who}
+          <View style={styles.chips}>{rare.length ? rare.map((k) => chip(WICKET_LABELS[k], () => send(k, out, 0), true)) : <ThemedText type="small">Not possible for {out === 'striker' ? striker : non} on this ball.</ThemedText>}</View>
+        </>
+      ) : null}
       <View style={styles.row}>
-        <Button label="Cancel" variant="secondary" onPress={onClose} />
-        <Button label="Out" onPress={go} disabled={!chosen} />
+        <Button label={mode === 'pick' ? 'Cancel' : 'Back'} variant="secondary" onPress={mode === 'pick' ? onClose : () => setMode('pick')} />
       </View>
     </Card>
   );
@@ -312,24 +340,30 @@ export default function CricketScorerScreen() {
       { text: yes, style: 'destructive', onPress: run },
     ]);
 
-  if (match === undefined) return <Screen>{null}</Screen>;
-  if (!match || !view) return <Screen>{<Setup onStart={save} />}</Screen>;
+  if (match === undefined) return <Screen key="wait">{null}</Screen>;
+  // Different keys, so starting a match opens the scorer at the top, not where setup was scrolled to.
+  if (!match || !view) return <Screen key="setup">{<Setup onStart={save} />}</Screen>;
 
   const cur = view.current;
   const need = view.needs[0] ?? null;
   const live = view.status === 'live';
+  const link = liveLink.state.kind === 'on' ? liveLinkUrl(liveLink.state.link.code) : undefined;
+  const shareScore = () => Share.share({ message: shareText(view, { link }) }).catch(() => {});
+  const overs = (n: number) => `${n} ${n === 1 ? 'over' : 'overs'}`;
+  const last = match.events[match.events.length - 1];
+  const undoLabel = !last ? 'Undo' : last.type === 'ball' ? `Undo last ball (${ballWords(last)})` : view.lastAction ? `Undo: ${view.lastAction}` : 'Undo';
 
   return (
-    <Screen>
+    <Screen key="match">
       <Card style={styles.center}>
         <ThemedText type="small" themeColor="textSecondary">
-          {view.setup.teamA} vs {view.setup.teamB} · {view.setup.overs} overs
+          {view.setup.teamA} vs {view.setup.teamB} · {overs(view.setup.overs)}
         </ThemedText>
         <ThemedText style={styles.score}>
           {cur.battingName} {cur.score}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {cur.overs} of {view.setup.overs} overs{cur.crr != null ? ` · RR ${cur.crr.toFixed(2)}` : ''}
+          {cur.overs} of {overs(view.setup.overs)}{cur.crr != null ? ` · RR ${cur.crr.toFixed(2)}` : ''}
           {view.chase?.rrr != null ? ` · Req ${view.chase.rrr.toFixed(2)}` : ''}
         </ThemedText>
         <ThemedText type="smallBold" style={{ color: view.result ? theme.primary : theme.text, textAlign: 'center' }}>
@@ -339,6 +373,19 @@ export default function CricketScorerScreen() {
         {view.onHatTrick && live ? <ThemedText style={{ color: theme.danger, fontWeight: 700 }}>On a hat-trick</ThemedText> : null}
       </Card>
 
+      {live && view.inningsBreak && view.chase ? (
+        <Card style={styles.center}>
+          <ThemedText type="smallBold">Innings break</ThemedText>
+          <ThemedText style={styles.breakLine}>
+            {cur.battingName} need {view.chase.target} off {view.chase.ballsLeft} {view.chase.ballsLeft === 1 ? 'ball' : 'balls'}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+            Pick the openers and bowler below to start the chase.
+          </ThemedText>
+          <Button label="Share the target" variant="secondary" onPress={shareScore} />
+        </Card>
+      ) : null}
+
       {live && (cur.striker || cur.bowler) ? (
         <Card>
           {[cur.striker, cur.nonStriker]
@@ -346,7 +393,7 @@ export default function CricketScorerScreen() {
             .map((b) => (
               <Row key={b!.id} cells={[`${b!.name}${b!.onStrike ? '*' : ''}`, `${b!.runs} (${b!.balls})`]} bold={b!.onStrike} />
             ))}
-          {cur.bowler ? <Row cells={[cur.bowler.name, `${cur.bowler.wickets}/${cur.bowler.runs} (${cur.bowler.overs})`]} dim /> : null}
+          {cur.bowler ? <Row cells={[cur.bowler.name, `${cur.bowler.overs}-${cur.bowler.maidens}-${cur.bowler.runs}-${cur.bowler.wickets}`]} dim /> : null}
           {cur.thisOver ? <Chips balls={cur.thisOver.balls} /> : null}
         </Card>
       ) : null}
@@ -396,7 +443,7 @@ export default function CricketScorerScreen() {
       {live && view.ready && wicket ? <WicketPanel view={view} extra={extra} onBall={send} onClose={() => setWicket(false)} /> : null}
 
       <View style={styles.row}>
-        <Button label={view.lastAction ? `Undo: ${view.lastAction}` : 'Undo'} variant="secondary" onPress={() => save(undo(match))} disabled={!match.events.length} />
+        <Button label={undoLabel} variant="secondary" onPress={() => save(undo(match))} disabled={!match.events.length} />
       </View>
       {live ? (
         <View style={styles.row}>
@@ -405,7 +452,7 @@ export default function CricketScorerScreen() {
         </View>
       ) : null}
       <View style={styles.row}>
-        <Button label="Share score" variant="secondary" onPress={() => Share.share({ message: shareText(view) }).catch(() => {})} />
+        <Button label="Share score" variant="secondary" onPress={shareScore} />
         {live ? (
           <Button label="Abandon" variant="secondary" onPress={() => confirm('Abandon the match?', 'It ends with no result.', 'Abandon', () => send({ type: 'endInnings', reason: 'abandoned' }))} />
         ) : (
@@ -435,7 +482,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
   flex: { flex: 1 },
   center: { alignItems: 'center', gap: Spacing.one },
-  score: { fontSize: 30, lineHeight: 38, fontWeight: 800, textAlign: 'center' },
+  score: { fontSize: 48, lineHeight: 56, fontWeight: 800, textAlign: 'center' },
+  breakLine: { fontSize: 22, lineHeight: 28, fontWeight: 800, textAlign: 'center' },
+  wkChip: { borderRadius: Radius.pill, paddingHorizontal: 18, paddingVertical: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   pick: { borderRadius: Radius.card, paddingHorizontal: 14, paddingVertical: 10 },

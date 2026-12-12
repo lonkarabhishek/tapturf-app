@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -13,6 +13,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addToGoogle, addToPhone, gameEvent } from '@/lib/calendar';
+import { useSession } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { fetchGame, ownTitle, skillWords, type GameDetail, type Player } from '@/lib/games';
 import { cityLabel } from '@/lib/turfs';
@@ -29,7 +30,8 @@ const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpp
  */
 export default function GameScreen() {
   const theme = useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, posted } = useLocalSearchParams<{ id: string; posted?: string }>();
+  const session = useSession();
   const [game, setGame] = useState<GameDetail | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,26 @@ export default function GameScreen() {
   const taken = Math.max(count, players.length + named.length + (game?.confirmed_extra ?? 0));
   const spotsLeft = max != null ? Math.max(0, max - taken) : null;
 
+  const spotsWords = spotsLeft == null ? `${taken} in` : spotsLeft === 0 ? 'No spots left' : `${spotsLeft} of ${max} spots left`;
+  // Everything a player needs to decide from the chat itself: day, time, place, price and spots.
+  const shareGame = () => {
+    if (!game) return;
+    const where = [venueName, turf?.area ?? game.venue_area, cityLabel(turf?.city ?? game.venue_city)].filter(Boolean).join(', ');
+    const lines = [title, [dayWords(game.date) || game.date, time].filter(Boolean).join(', '), where, `${price ? `${price} a player` : 'Free'} · ${spotsWords}`, `Ask to join: ${link}`];
+    void Share.share({ message: lines.join('\n') }).catch(() => {});
+  };
+  const isHost = !!game && !!session && session.user.id === game.creator_id;
+  // Straight after posting, the share sheet opens once, as soon as the game has loaded.
+  const askedShare = useRef(false);
+  useEffect(() => {
+    if (posted !== '1' || !game || askedShare.current) return;
+    askedShare.current = true;
+    const t = setTimeout(shareGame, 500);
+    return () => clearTimeout(t);
+    // shareGame reads the loaded game; it runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posted, game]);
+
   const addToCalendar = () => {
     if (!game) return;
     haptic.tap();
@@ -108,6 +130,16 @@ export default function GameScreen() {
         {game ? (
           <>
             <GameHero sport={game.sport} title={title} host={game.host_name} level="" photo={turf?.photos[0] ?? null} clock={clock} status={game.status === 'cancelled' ? 'cancelled' : closed ? 'closed' : 'open'} />
+
+            {isHost && !closed ? (
+              <Card>
+                <ThemedText type="smallBold">Your game is up</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Share it in your groups so players can ask to join. Requests show here and on the Me tab.
+                </ThemedText>
+                <Button label="Share with players" onPress={shareGame} />
+              </Card>
+            ) : null}
 
             <FactTiles
               items={[
@@ -155,13 +187,13 @@ export default function GameScreen() {
 
             <View style={styles.row}>
               {!closed && !clock?.over ? <Button label="Add to calendar" variant="secondary" onPress={addToCalendar} /> : null}
-              <Button label="Share game" variant="secondary" onPress={() => Share.share({ message: `${title} on TapTurf: ${link}` }).catch(() => {})} />
+              <Button label="Share game" variant="secondary" onPress={shareGame} />
             </View>
           </>
         ) : null}
       </Screen>
       {game && !closed ? (
-        <JoinBar join={join} full={spotsLeft === 0} price={price ? `${price} a player` : 'Free game'} spots={spotsLeft == null ? `${taken} in` : spotsLeft === 0 ? 'No spots left' : `${spotsLeft} of ${max} spots left`} />
+        <JoinBar join={join} full={spotsLeft === 0} price={price ? `${price} a player` : 'Free game'} spots={spotsWords} />
       ) : null}
     </View>
   );

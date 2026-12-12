@@ -51,7 +51,7 @@ export function InningsCard({ inn }: { inn: InningsView }) {
       <Row cells={['Batter', 'R', 'B', '4s', '6s']} dim />
       {inn.batters.map((b) => (
         <View key={b.id}>
-          <Row cells={[`${b.name}${b.status === 'batting' ? '*' : ''}`, String(b.runs), String(b.balls), String(b.fours), String(b.sixes)]} bold={b.status === 'batting'} />
+          <Row cells={[`${b.name}${b.status === 'batting' && b.onStrike ? '*' : ''}`, String(b.runs), String(b.balls), String(b.fours), String(b.sixes)]} bold={b.status === 'batting'} />
           <ThemedText type="small" themeColor="textSecondary" style={styles.howOut}>
             {b.howOut}
           </ThemedText>

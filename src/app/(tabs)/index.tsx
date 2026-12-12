@@ -15,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
-import { GameCard } from '@/components/game-card';
+import { dayTitle, GameCard } from '@/components/game-card';
 import { ToolTiles } from '@/components/tool-tiles';
 import { pickFocus, scoringFocus, type Focus } from '@/lib/focus';
 import { loadNearbyGames, type Nearby } from '@/lib/nearby';
@@ -420,7 +420,7 @@ function NearbyGames({ n }: { n: Nearby }) {
         Open spots {n.where}
       </ThemedText>
       {n.games.map((x) => (
-        <GameCard key={x.g.id} g={x.g} away={Number.isFinite(x.away) ? x.away : undefined} />
+        <GameCard key={x.g.id} g={x.g} day={dayTitle(x.g.date, todayIST())} away={Number.isFinite(x.away) ? x.away : undefined} />
       ))}
     </View>
   );

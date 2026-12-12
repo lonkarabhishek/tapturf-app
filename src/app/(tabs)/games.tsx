@@ -337,7 +337,7 @@ export default function GamesScreen() {
             ) : null}
             {inPlace.length > 0 && !bySport.length ? (
               <EmptyGames
-                title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
+                title={`No ${[level, sport].filter(Boolean).join(' ').toLowerCase() || 'open'} games ${place.kind === 'all' ? 'right now' : place.kind === 'near' ? `within ${radius} km` : `in ${placeName}`}`}
                 body="Tap Clear above, or host one for exactly what you want."
               />
             ) : null}

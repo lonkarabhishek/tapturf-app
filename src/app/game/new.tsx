@@ -173,8 +173,8 @@ export default function HostGameScreen() {
       setPosted(true);
       // After the leave guard has turned off with the render this causes.
       await new Promise((done) => setTimeout(done, 0));
-      router.replace({ pathname: '/game/[id]', params: { id: r.id } });
-      setTimeout(() => Alert.alert('Your game is up', 'Share it so players can ask to join. Requests show on the game and on the Me tab.'), 400);
+      // The game page opens the share sheet once it has loaded.
+      router.replace({ pathname: '/game/[id]', params: { id: r.id, posted: '1' } });
     } else {
       haptic.error();
       setError(r.error);
