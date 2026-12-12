@@ -549,7 +549,7 @@ function PlayHome() {
           <ThemedText style={styles.inviteTitle}>Your games, streak and awards, here</ThemedText>
           <ThemedText style={styles.inviteSub}>Sign in with the Google account you use on tapturf.in.</ThemedText>
           <Pressable onPress={() => void askSignIn()} accessibilityRole="button" style={({ pressed }) => [styles.inviteBtn, pressed && styles.pressed]}>
-            <ThemedText style={styles.inviteBtnText}>Sign in with Google</ThemedText>
+            <ThemedText style={styles.inviteBtnText}>Continue with Google</ThemedText>
           </Pressable>
         </LinearGradient>
       ) : null}
@@ -557,7 +557,7 @@ function PlayHome() {
       {mine.kind === 'refused' ? (
         <View style={[styles.empty, { borderColor: theme.border }]}>
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account, then pull down here.
+            TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then pull down here.
           </ThemedText>
         </View>
       ) : null}

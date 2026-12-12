@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { BallSwitch } from '@/components/ball-switch';
 import { Segmented } from '@/components/inputs';
@@ -84,9 +84,23 @@ export default function SettingsScreen() {
         </View>
         <Item
           icon="vibrate"
-          title="Vibration and haptics"
+          title="Vibration"
           body="Sixes, wickets, players sold, games joined. Your phone's own setting also applies."
-          right={<BallSwitch value={haptics} onChange={setHapticsOn} accessibilityLabel="Vibration and haptics" />}
+          right={<BallSwitch value={haptics} onChange={setHapticsOn} accessibilityLabel="Vibration" />}
+        />
+      </Group>
+
+      <Group title="Help">
+        <Item
+          icon="chat"
+          title="Help and feedback"
+          body="Email the TapTurf team: a question, a bug, an idea"
+          external
+          onPress={() => {
+            const subject = encodeURIComponent('TapTurf app feedback');
+            const body = encodeURIComponent(`\n\nApp ${Constants.expoConfig?.version ?? ''} · ${BUILD} · ${Platform.OS}`);
+            void Linking.openURL(`mailto:info@tapturf.in?subject=${subject}&body=${body}`).catch(() => {});
+          }}
         />
       </Group>
 

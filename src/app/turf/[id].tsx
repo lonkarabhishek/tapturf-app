@@ -273,7 +273,7 @@ export default function TurfScreen() {
           <View style={styles.inner}>
             <View style={styles.head}>
               <View style={styles.badges}>
-                {extras?.claimed ? <Badge text="✓ Owner-managed" bg="#E6F7F5" fg="#00796B" /> : null}
+                {extras?.claimed ? <Badge text="✓ Owner on TapTurf" bg="#E6F7F5" fg="#00796B" /> : null}
                 {rank ? (
                   <Pressable
                     onPress={() => {
@@ -323,7 +323,7 @@ export default function TurfScreen() {
                   <Text style={styles.ownerSealText}>✓</Text>
                 </View>
                 <View style={styles.ownerBody}>
-                  <Text style={styles.ownerTitle}>Owner-managed turf</Text>
+                  <Text style={styles.ownerTitle}>The owner is on TapTurf</Text>
                   <Text style={styles.ownerLine}>This turf’s own team runs this page on TapTurf. They can update its prices, hours and photos, and mark the hours that are free.</Text>
                   {free ? <Text style={styles.ownerFree}>The owner has marked free hours today. See Free today below.</Text> : null}
                 </View>
@@ -500,7 +500,7 @@ export default function TurfScreen() {
       <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
         <View style={styles.barInner}>
           {turf?.call ? action('Call', () => call(turf.call!).catch(() => {}), true) : null}
-          {turf?.whatsapp ? action('Ask for a slot', () => setAsking(true), !turf.call) : null}
+          {turf?.whatsapp ? action('WhatsApp for a slot', () => setAsking(true), !turf.call) : null}
           {turf || card
             ? turf?.call || turf?.whatsapp
               ? action('Directions', () => directions((turf ?? card)!).catch(() => {}), false, 'Directions')

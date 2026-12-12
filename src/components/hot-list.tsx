@@ -57,7 +57,7 @@ export function HotList({ hot, title, hint, onSeeAll }: { hot: Hot[]; title?: st
             key={t.k}
             onPress={() => open(t.k)}
             accessibilityRole="button"
-            accessibilityLabel={`Number ${i + 1}, ${t.name}, ${place}${away ? `, ${away} away` : ''}, ${tag}${t.claimed ? ', owner-managed' : ''}`}
+            accessibilityLabel={`Number ${i + 1}, ${t.name}, ${place}${away ? `, ${away} away` : ''}, ${tag}${t.claimed ? ', owner on TapTurf' : ''}`}
             style={({ pressed }) => [styles.row, (i > 0 || !!title) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }, pressed && { opacity: 0.7 }]}>
             <Text style={[styles.num, { color: MEDAL[i] ?? theme.textSecondary }]}>{i + 1}</Text>
             {t.photo ? (

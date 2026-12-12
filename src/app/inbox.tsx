@@ -54,7 +54,7 @@ export default function InboxScreen() {
   if (state.kind === 'login') {
     return (
       <Screen>
-        <Notice title="Sign in to see your requests and alerts" body="Sign in with Google on the Me tab." actionLabel="Go to sign in" onRetry={() => router.replace('/me')} />
+        <Notice title="Sign in to see your requests and alerts" body="Continue with Google on the Me tab." actionLabel="Go to sign in" onRetry={() => router.replace('/me')} />
       </Screen>
     );
   }

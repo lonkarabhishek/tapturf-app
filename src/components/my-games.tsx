@@ -107,7 +107,7 @@ export function MyGames() {
           Sign in to see the games you host and play in, and the requests you sent.
         </ThemedText>
         <Pressable onPress={() => void askSignIn().then(() => read())} accessibilityRole="button" style={[styles.btn, { backgroundColor: theme.primary }]}>
-          <ThemedText style={styles.btnText}>Sign in with Google</ThemedText>
+          <ThemedText style={styles.btnText}>Continue with Google</ThemedText>
         </Pressable>
       </View>
     );

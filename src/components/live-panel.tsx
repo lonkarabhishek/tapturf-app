@@ -43,7 +43,7 @@ export function LivePanel({ live, signedInAs, what }: { live: ReturnType<typeof 
       if (!signedInAs && !(await askSignIn())) return;
       const r = await live.start();
       if (r === 'login') {
-        Alert.alert('Sign-in not accepted', 'TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account so it has a TapTurf account, then try again.');
+        Alert.alert('Sign-in not accepted', 'Open tapturf.in once and continue with the same Google account, then try again.');
       } else if (r !== 'ok') {
         Alert.alert('Could not go live', r);
       }

@@ -114,7 +114,7 @@ export function JoinPanel({ join, full, link }: { join: Join; full: boolean; lin
       <Card>
         <ThemedText type="smallBold">{state.kind === 'login' ? 'TapTurf did not accept this sign-in' : 'Could not check your request'}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {state.kind === 'login' ? 'Log in once on tapturf.in with the same Google account so it has a TapTurf account.' : state.error}
+          {state.kind === 'login' ? 'Open tapturf.in once and continue with the same Google account, then try again.' : state.error}
         </ThemedText>
         <View style={styles.row}>
           <Button label="Try again" variant="secondary" onPress={() => void read()} />

@@ -35,6 +35,9 @@ function TableLine({ cells, bold, dim, mark }: { cells: string[]; bold?: boolean
 export function PointsTable({ res, t, limit, mark, onMore, title }: { res: Resolution; t: Tournament; limit?: number; mark?: number[]; onMore?: () => void; title?: string }) {
   const theme = useTheme();
   const rows = limit ? res.table.slice(0, limit) : res.table;
+  // Tie and no-result columns only when some team has one.
+  const ties = res.table.some((r) => r.tied > 0);
+  const nrs = res.table.some((r) => r.nr > 0);
   if (!rows.length) return null;
   return (
     <Card onPress={onMore} accessibilityLabel={onMore ? 'Open the full points table' : undefined}>
@@ -49,11 +52,11 @@ export function PointsTable({ res, t, limit, mark, onMore, title }: { res: Resol
         </View>
       ) : null}
       {res.series ? <ThemedText type="smallBold">{res.series.line}</ThemedText> : null}
-      <TableLine cells={['Team', 'P', 'W', 'L', 'Pts', 'NRR']} dim />
+      <TableLine cells={['Team', 'P', 'W', 'L', ...(ties ? ['T'] : []), ...(nrs ? ['NR'] : []), 'Pts', 'NRR']} dim />
       {rows.map((row, i) => (
         <TableLine
           key={row.id}
-          cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), String(row.points), nrr(row.nrr)]}
+          cells={[`${i + 1}. ${row.team}`, String(row.played), String(row.won), String(row.lost), ...(ties ? [String(row.tied)] : []), ...(nrs ? [String(row.nr)] : []), String(row.points), nrr(row.nrr)]}
           bold={res.qualify > 0 && i < res.qualify}
           mark={mark?.includes(row.id)}
         />

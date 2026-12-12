@@ -1,4 +1,4 @@
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
@@ -101,8 +101,9 @@ function CricketView({ v, table, strip }: { v: MatchView; table?: ReactNode; str
   const cur = v.current;
   return (
     <>
-      {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
+      {/* Finished: the result (in the hero) first, then the awards. */}
       <CricketHero v={v} />
+      {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
       {strip}
       <OverBars inn={cur} />
       <BallByBall lines={cur.commentary} />
@@ -151,6 +152,7 @@ function BoardViewCard({ v, table, strip }: { v: BoardView; table?: ReactNode; s
 
 export default function FollowScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const { code, t: tParam } = useLocalSearchParams<{ code: string; t?: string }>();
   const tour = useMatchTournament(validCode(code) ? code : null, tParam);
   const [data, setData] = useState<Followed | null>(null);
@@ -270,7 +272,7 @@ export default function FollowScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen options={{ title: 'Live score' }} />
+      <Stack.Screen options={{ title: data?.status === 'done' ? 'Result' : 'Live score' }} />
       {!ok ? <Notice title="This is not a live link" /> : null}
       {ok && !data && !error ? <Loading /> : null}
       {error && !data ? <Notice title="Could not load the score" body={error} onRetry={refresh} /> : null}
@@ -279,7 +281,7 @@ export default function FollowScreen() {
       {fresh ? (
         <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.primary : theme.textSecondary }}>
           {fresh.text}
-          {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Pull down to refresh.` : ''}
+          {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Updates by itself.` : ''}
         </ThemedText>
       ) : null}
       {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} /> : null}
@@ -288,6 +290,12 @@ export default function FollowScreen() {
       {ok ? (
         <View style={styles.row}>
           <Button label="Share link" variant="secondary" onPress={() => Share.share({ message: link }).catch(() => {})} />
+        </View>
+      ) : null}
+      {!navigation.canGoBack() ? (
+        // Opened from a link with nothing behind it: a way into the rest of the app.
+        <View style={styles.row}>
+          <Button label="Open TapTurf home" variant="secondary" onPress={() => router.replace('/')} />
         </View>
       ) : null}
       {ok && secret && data && data.status !== 'stopped' && data.status !== 'expired' ? (

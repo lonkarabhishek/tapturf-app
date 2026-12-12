@@ -660,3 +660,19 @@ Checked on web with the real public turf list (a read-only GET) served by a stan
 - The /stats screen is gone; its address now opens Me on the Stats tab, so old links still work.
 
 Checked on web with stand-ins signed in: the Home card's lines, Me's Stats tab (cricket, every sport), and /stats landing on Me's Stats. No page errors; the only POSTs are the existing owner_home read, to a stand-in. iOS and Android bundles build. Not checked on phones.
+
+### 12 Dec · quick wins (critique list A, all 12)
+1. Home game cards show the day ("Today", "Fri, 18 Dec").
+2. Games empty state: "games right now" (the space was missing).
+3. Share score adds the live link when it is on ("Live score: https://www.tapturf.in/live/...").
+4. Innings break card in the scorer: "Team B need 45 off 36 balls", a Share the target button, and "Pick the openers and bowler below to start the chase."
+5. Scorer: opens at the top after Start; score is 48px; Undo says "Undo last ball (four)" / "(1 run)" / "(wicket)"; bowler line is overs-maidens-runs-wickets ("0.2-0-5-0"); "1 over" not "1 overs"; on the scorecard only the striker has the *.
+6. Wicket: Bowled, Caught, LBW and Stumped are one tap each (the catcher's or keeper's name is optional and typed first). Run out asks who, runs and fielder. Hit wicket and Obstructing sit under Other. On a free hit or a no-ball only Run out and Other show.
+7. Games: Share game sends day, time, place, price and spots with the join link. After posting, the game page opens the share sheet once, and the host sees a "Your game is up" card with Share with players at the top.
+8. Sign-in wording: every button says "Continue with Google". A refused sign-in says "Open tapturf.in once and continue with the same Google account, then try again." (That step is still needed; whether the app can sign up new people itself is the sign-up proposal.)
+9. Plain words: "Owner on TapTurf" for claimed turfs, "Vibration" in Settings, "works without internet" on tools, "WhatsApp for a slot" on the turf page, Turfers explained on the Turfers tab.
+10. Settings: Help and feedback opens an email to info@tapturf.in with the app version and build filled in. The version line and the BUILD label stay.
+11. Tournament: organisers get a card with Manage on tapturf.in; a share icon in the header; the page reads again every 20 seconds while a match is live; T and NR columns show only when some team has a tie or no result.
+12. Live score: when finished the title is "Result" and the result shows above the awards; "Pull down to refresh" is now "Updates by itself"; opened from a link with nothing behind it, an Open TapTurf home button.
+
+Checked on web, stand-ins for anything not a public read: the scorer (one-tap Bowled, Undo wording, bowler figures, wicket panel screenshot), a real game's share text (via a captured share sheet), the Home day labels, Settings, Tools, a real tournament (header share, table), a bad live link (home button). No writes. React #418 (a web-only hydration warning) shows on the scorer page before and after today's change, so it is not new. iOS and Android bundles build. Not checked on phones; the host card and auto share after posting were not run end to end (posting a real game is a write).

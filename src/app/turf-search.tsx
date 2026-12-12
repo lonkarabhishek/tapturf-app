@@ -156,7 +156,7 @@ export default function TurfSearchScreen() {
     ? failed
       ? 'Could not load turfs'
       : 'Loading turfs…'
-    : `${n.toLocaleString('en-IN')} ${n === 1 ? 'turf' : 'turfs'}${searching ? ` for “${q.trim()}”` : radius ? ` within ${radius} km` : owner ? ' owner-managed' : ''}`;
+    : `${n.toLocaleString('en-IN')} ${n === 1 ? 'turf' : 'turfs'}${searching ? ` for “${q.trim()}”` : radius ? ` within ${radius} km` : owner ? ' with the owner on TapTurf' : ''}`;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -214,7 +214,7 @@ export default function TurfSearchScreen() {
           {sport && !sports.includes(sport) ? <SportChip label={sportLabel(sport)} on onPress={() => setSport(null)} /> : null}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-          <SportChip label="Owner-managed" on={owner} onPress={() => setOwner(!owner)} />
+          <SportChip label="Owner on TapTurf" on={owner} onPress={() => setOwner(!owner)} />
           <SportChip label="Floodlights" on={lights} onPress={() => setLights(!lights)} />
           <SportChip label="Under ₹1,000/hr" on={cap === 1000} onPress={() => setCap(cap === 1000 ? null : 1000)} />
           <SportChip label="Top rated" on={sort === 'rated'} onPress={() => setSort(sort === 'rated' ? 'near' : 'rated')} />

@@ -23,7 +23,10 @@ import { AUCTION_CODE_RE, NOTE_MAX, PLAYER_MAX, ROLE_LABEL, ROLES, type Role, ty
  */
 
 type RoleChoice = Role | 'none';
-const ROLE_OPTIONS: { value: RoleChoice; label: string }[] = [{ value: 'none', label: 'Any' }, ...ROLES.map((r) => ({ value: r as RoleChoice, label: ROLE_LABEL[r].replace('Wicketkeeper', 'Keeper').replace('All-rounder', 'All-round') }))];
+const ROLE_OPTIONS: { value: RoleChoice; label: string }[] = [
+  { value: 'none', label: 'Any' },
+  ...ROLES.map((r) => ({ value: r as RoleChoice, label: ROLE_LABEL[r].replace('Wicketkeeper', 'Keeper').replace('All-rounder', 'All-round') })),
+];
 const num = (x: string) => (x.trim() === '' ? undefined : Math.min(99_999, Number(x.replace(/[^0-9]/g, '')) || 0));
 
 export default function AuctionRegisterScreen() {
@@ -101,7 +104,7 @@ export default function AuctionRegisterScreen() {
     setBusy(false);
     if ('ok' in res) setDone(true);
     else if (res.error === 'mine') setError('This account has already put in 5 names for this auction.');
-    else if (res.error === 'login') setError('TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account, then try again.');
+    else if (res.error === 'login') setError('TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then try again.');
     else setError(errorText(res.error, res.field));
   };
 

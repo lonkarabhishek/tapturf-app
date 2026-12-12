@@ -106,7 +106,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
         <Button label="Start match" onPress={start} />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        Scored on this phone. Sharing a live link comes with TapTurf sign-in in the app.
+        Scored on this phone, even without internet. Once the match starts you can turn on a live link anyone can follow (needs Google sign-in).
       </ThemedText>
     </>
   );

@@ -30,7 +30,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
   const away = awayText(t.km);
   const fav = !!mine?.favs.some((f) => f.id === t.k || (f.name === t.name && f.place === place));
   const price = t.hourly ? `from ${rupees(t.hourly)}/hr` : t.reported ? `~${rupees(t.reported)}/hr` : null;
-  const chip = badge ?? (t.claimed ? '✓ Owner-managed' : null);
+  const chip = badge ?? (t.claimed ? '✓ Owner on TapTurf' : null);
   const idOf = async () => (UUID.test(t.k) ? t.k : await turfIdFor(t.k));
   return (
     <Pressable
@@ -88,7 +88,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
         </ThemedText>
         <ThemedText type="small" numberOfLines={1}>
           {price ? <Text style={{ fontWeight: 800, color: theme.text }}>{price}</Text> : <Text style={{ color: theme.textSecondary }}>Call for prices</Text>}
-          {t.claimed && !badge ? null : t.claimed ? <Text style={{ color: OWNER, fontWeight: 700 }}> · ✓ Owner-managed</Text> : null}
+          {t.claimed && !badge ? null : t.claimed ? <Text style={{ color: OWNER, fontWeight: 700 }}> · ✓ Owner on TapTurf</Text> : null}
         </ThemedText>
       </View>
     </Pressable>

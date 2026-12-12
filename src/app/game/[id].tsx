@@ -91,13 +91,13 @@ export default function GameScreen() {
   // Straight after posting, the share sheet opens once, as soon as the game has loaded.
   const askedShare = useRef(false);
   useEffect(() => {
-    if (posted !== '1' || !game || askedShare.current) return;
+    if (posted !== '1' || !game || !isHost || askedShare.current) return;
     askedShare.current = true;
     const t = setTimeout(shareGame, 500);
     return () => clearTimeout(t);
     // shareGame reads the loaded game; it runs once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posted, game]);
+  }, [posted, game, isHost]);
 
   const addToCalendar = () => {
     if (!game) return;

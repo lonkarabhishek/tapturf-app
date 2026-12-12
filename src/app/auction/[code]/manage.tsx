@@ -142,7 +142,7 @@ export default function AuctionDeskScreen() {
       await saveDesk(code, fresh, live?.name ?? '');
       setSecret(fresh);
     } else if (r === 'login') {
-      Alert.alert('Sign-in not accepted', 'TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account, then try again.');
+      Alert.alert('Sign-in not accepted', 'Open tapturf.in once and continue with the same Google account, then try again.');
     } else {
       Alert.alert('Could not take over', errorText(r));
     }

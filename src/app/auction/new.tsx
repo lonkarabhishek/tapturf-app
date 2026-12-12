@@ -73,11 +73,15 @@ export default function NewAuctionScreen() {
     }
     if (b.error === 'week') setError(weekText(b.next));
     else if (b.error === 'month') setError(monthText(b.next, b.limit));
-    else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account, then try again.');
+    else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then try again.');
     else setError(errorText(b.error as never, b.field));
   };
 
-  const team = (i: number, patch: Partial<Form['teams'][number]>) => set('teams', f.teams.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const team = (i: number, patch: Partial<Form['teams'][number]>) =>
+    set(
+      'teams',
+      f.teams.map((t, j) => (j === i ? { ...t, ...patch } : t)),
+    );
 
   return (
     <Screen>
@@ -100,7 +104,16 @@ export default function NewAuctionScreen() {
               <TextField label={`Team ${i + 1}`} value={t.name} onChangeText={(v) => team(i, { name: v })} maxLength={TEAM_MAX} />
             </View>
             {f.teams.length > MIN_TEAMS ? (
-              <Pressable onPress={() => set('teams', f.teams.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove team ${i + 1}`} style={styles.remove}>
+              <Pressable
+                onPress={() =>
+                  set(
+                    'teams',
+                    f.teams.filter((_, j) => j !== i),
+                  )
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Remove team ${i + 1}`}
+                style={styles.remove}>
                 <ThemedText style={{ color: theme.danger }}>Remove</ThemedText>
               </Pressable>
             ) : null}
@@ -138,7 +151,13 @@ export default function NewAuctionScreen() {
           </Pressable>
         ))}
       </View>
-      <TextField label="Base price of a player" value={f.basePrice} onChangeText={(v) => set('basePrice', digits(v))} keyboardType="number-pad" hint={`Bids go up by ${s.steps.map((x) => money(x.by, f.unit)).join(', then ')}`} />
+      <TextField
+        label="Base price of a player"
+        value={f.basePrice}
+        onChangeText={(v) => set('basePrice', digits(v))}
+        keyboardType="number-pad"
+        hint={`Bids go up by ${s.steps.map((x) => money(x.by, f.unit)).join(', then ')}`}
+      />
 
       <ThemedText type="smallBold">Squads</ThemedText>
       <Stepper label="Fewest players a team" value={f.minSquad} min={1} max={f.maxSquad} onChange={(v) => set('minSquad', v ?? 1)} />

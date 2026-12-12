@@ -1,9 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icons';
 import { Card } from '@/components/card';
 import { Row } from '@/components/cricket';
 import { TabBar } from '@/components/me-parts';
@@ -66,6 +68,7 @@ function FixtureCard({ r, title, tcode }: { r: Resolved; title: string; tcode: s
 
 export default function TournamentScreen() {
   const { code, new: fresh } = useLocalSearchParams<{ code: string; new?: string }>();
+  const theme = useTheme();
   const [host, setHost] = useState<'host' | 'manager' | 'scorer' | null>(null);
 
   useEffect(() => {
@@ -120,6 +123,14 @@ export default function TournamentScreen() {
     }
   }, [data]);
 
+  // While a match is live, the page reads again every 20 seconds (only while it is open).
+  const anyLive = !!res && res.fixtures.some((r) => r.state === 'live');
+  useEffect(() => {
+    if (!anyLive) return;
+    const timer = setInterval(() => void load(), 20000);
+    return () => clearInterval(timer);
+  }, [anyLive, load]);
+
   const refresh = async () => {
     setRefreshing(true);
     await load();
@@ -155,6 +166,7 @@ export default function TournamentScreen() {
   const awards = tournamentAwardCards(t, res, leaders);
   const live = res.fixtures.filter((r) => r.state === 'live');
   const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
+  const shareIt = () => Share.share({ message: shareText(t.name, url) }).catch(() => {});
   const recent = res.fixtures
     .filter((r) => r.state === 'done')
     .slice(-2)
@@ -162,7 +174,16 @@ export default function TournamentScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen options={{ title: 'Tournament' }} />
+      <Stack.Screen
+        options={{
+          title: 'Tournament',
+          headerRight: () => (
+            <Pressable onPress={shareIt} accessibilityRole="button" accessibilityLabel="Share this tournament" hitSlop={12} style={styles.headBtn}>
+              <Icon name="share" size={20} color={theme.primary} />
+            </Pressable>
+          ),
+        }}
+      />
       {fresh === '1' ? (
         <Card>
           <ThemedText type="smallBold">Your tournament is live</ThemedText>
@@ -173,9 +194,13 @@ export default function TournamentScreen() {
         </Card>
       ) : null}
       {host && fresh !== '1' ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {host === 'host' ? 'You organise this tournament.' : `You help run this tournament (${host}).`} Entering results and editing fixtures from the app is coming next; until then, use tapturf.in.
-        </ThemedText>
+        <Card>
+          <ThemedText type="smallBold">{host === 'host' ? 'You organise this tournament' : `You help run this tournament (${host})`}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            The app shows the table and fixtures. Results and fixture changes are entered on tapturf.in for now, signed in with the same Google account.
+          </ThemedText>
+          <Button label="Manage on tapturf.in" variant="secondary" onPress={() => void WebBrowser.openBrowserAsync(url).catch(() => {})} />
+        </Card>
       ) : null}
       <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
         <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
@@ -256,10 +281,10 @@ export default function TournamentScreen() {
       )}
 
       <View style={styles.row}>
-        <Button label="Share" variant="secondary" onPress={() => Share.share({ message: shareText(t.name, url) }).catch(() => {})} />
+        <Button label="Share" variant="secondary" onPress={shareIt} />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        Pull down for the latest. Organisers run the tournament on tapturf.in.
+        {liveCount ? 'Updates by itself every 20 seconds while a match is live.' : 'Pull down for the latest.'}
       </ThemedText>
     </Screen>
   );
@@ -274,6 +299,7 @@ const styles = StyleSheet.create({
   liveChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: '#E5484D' },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
   liveText: { color: '#fff', fontSize: 11, lineHeight: 14, fontWeight: 900, letterSpacing: 0.8 },
+  headBtn: { padding: 4 },
   stage: { borderRadius: 24, padding: Spacing.three, gap: 4 },
   kicker: { color: 'rgba(239,232,218,0.68)', fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 1 },
   stageTitle: { color: '#EFE8DA', fontSize: 26, lineHeight: 32, fontWeight: 900 },

@@ -49,7 +49,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
         void idOf(t).then((id) => id && router.push({ pathname: '/turf/[id]', params: { id } }));
       }}
       accessibilityRole="button"
-      accessibilityLabel={[t.name, place, away, t.rating ? `rated ${t.rating.toFixed(1)}` : null, price, rank ? `trending number ${rank}` : null, owner ? 'owner-managed' : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[t.name, place, away, t.rating ? `rated ${t.rating.toFixed(1)}` : null, price, rank ? `trending number ${rank}` : null, owner ? 'owner on TapTurf' : null].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement, width }, owner && styles.ownerCard, pressed && styles.pressed]}>
       <View style={{ height: tall }}>
         {photo ? (
@@ -64,7 +64,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
           <View style={styles.chips}>
             {owner ? (
               <LinearGradient colors={['#00C9B7', '#00897B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pill, styles.seal]}>
-                <Text style={styles.pillText}>✓ Owner-managed</Text>
+                <Text style={styles.pillText}>✓ Owner on TapTurf</Text>
               </LinearGradient>
             ) : null}
             {rank ? (

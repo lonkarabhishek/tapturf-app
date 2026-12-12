@@ -278,7 +278,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
       </ThemedText>
       {signedInButRefused ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Log in once on tapturf.in with the same Google account so it has a TapTurf account, then pull down here or sign in again.
+          Open tapturf.in once and continue with the same Google account, then pull down here or sign in again.
         </ThemedText>
       ) : (
         <View style={styles.perks}>
@@ -294,7 +294,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
       )}
       <View style={styles.buttons}>
         <Button
-          label={signedInButRefused ? 'Sign in again' : 'Sign in with Google'}
+          label={signedInButRefused ? 'Sign in again' : 'Continue with Google'}
           loading={busy}
           onPress={async () => {
             setBusy(true);
@@ -308,7 +308,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
         />
       </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        Use the Google account you use on tapturf.in. Phone sign-in comes later.
+        Phone sign-in comes later.
       </ThemedText>
     </Card>
   );

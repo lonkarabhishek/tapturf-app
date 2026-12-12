@@ -8,12 +8,7 @@ import { api } from '@/lib/api';
  * Taking a request back is withdrawRequest in lib/me.ts.
  */
 
-export type JoinState =
-  | { kind: 'host' }
-  | { kind: 'none' }
-  | { kind: 'mine'; id: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn' }
-  | { kind: 'login' }
-  | { kind: 'error'; error: string };
+export type JoinState = { kind: 'host' } | { kind: 'none' } | { kind: 'mine'; id: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn' } | { kind: 'login' } | { kind: 'error'; error: string };
 
 export async function readJoin(gameId: string): Promise<JoinState> {
   const r = await api<{ host?: boolean; mine?: { id?: unknown; status?: unknown } | null }>(`/api/games/${encodeURIComponent(gameId)}/requests`, { auth: true });
@@ -46,7 +41,7 @@ export async function askToJoin(gameId: string, note: string): Promise<string | 
   if (r.ok) return null;
   const words = reasonWords(r.reason);
   if (words) return words;
-  return r.status === 401 ? 'TapTurf did not accept this sign-in. Log in once on tapturf.in with the same Google account, then try again.' : r.error;
+  return r.status === 401 ? 'TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then try again.' : r.error;
 }
 
 /** A refusal's reason, when the API sent one. */

@@ -92,7 +92,7 @@ export function ToolTile({ id, fav }: { id: ToolId; fav?: boolean }) {
             {t.title}
           </ThemedText>
           <ThemedText style={[styles.body, { color: c.sub }]} numberOfLines={2}>
-            {t.offline ? `${t.body} · offline` : t.body}
+            {t.offline ? `${t.body} · works without internet` : t.body}
           </ThemedText>
         </View>
       </Pressable>

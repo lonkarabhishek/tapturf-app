@@ -203,7 +203,7 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
         <Button label={`Start ${label.toLowerCase() === 'other sport' ? 'the match' : label.toLowerCase()}`} onPress={start} />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        Scored on this phone, even offline. Signed in, you can turn on a live link once the match starts, so anyone can follow it.
+        Scored on this phone, even without internet. Signed in, you can turn on a live link once the match starts, so anyone can follow it.
       </ThemedText>
     </>
   );
