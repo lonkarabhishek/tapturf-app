@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   icon: { fontSize: 18 },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: 800 },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: 800 },
   rowWrap: { flexDirection: 'row', alignItems: 'center' },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
   photo: { width: 64, height: 48, borderRadius: Radius.card / 1.5 },

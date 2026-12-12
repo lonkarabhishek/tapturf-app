@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   teamTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   teamName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
   leadPill: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
-  leadPillText: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1 },
+  leadPillText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   bar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginVertical: 5 },
   barFill: { height: 5, borderRadius: 3 },
   right: { alignItems: 'flex-end', gap: 2 },

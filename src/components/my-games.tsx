@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
   when: { width: 84, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 4 },
-  day: { fontSize: 10, lineHeight: 13, fontWeight: 800, letterSpacing: 0.5 },
+  day: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.5 },
   time: { fontSize: 15, lineHeight: 20, fontWeight: 800 },
   tag: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   tagText: { fontSize: 12, lineHeight: 16, fontWeight: 800 },

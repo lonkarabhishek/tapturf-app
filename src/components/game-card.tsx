@@ -120,7 +120,7 @@ export function GameCard({ g, away, day }: { g: GameRow; away?: number; day?: st
 const styles = StyleSheet.create({
   cardRow: { flexDirection: 'row', gap: Spacing.three },
   timeBox: { width: 76, borderRadius: Radius.card / 1.5, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 4 },
-  dayText: { fontSize: 10, lineHeight: 13, fontWeight: 800, letterSpacing: 0.5, textAlign: 'center' },
+  dayText: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.5, textAlign: 'center' },
   timeText: { fontSize: 16, fontWeight: 800, textAlign: 'center' },
   center: { textAlign: 'center' },
   body: { flex: 1, gap: 2 },

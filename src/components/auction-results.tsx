@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   squadName: { fontSize: 18, fontWeight: '900' },
   count: { color: AU.ink, fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
   countMax: { color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: '700' },
-  countLabel: { color: AU.dim, fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
+  countLabel: { color: AU.dim, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   moneyRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   moneyN: { color: AU.ink, fontSize: 15, fontWeight: '800' },
   bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginTop: 6 },

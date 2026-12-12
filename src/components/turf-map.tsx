@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   tagText: { fontSize: 11, lineHeight: 14, fontWeight: 700, color: MAP_COLORS.deep },
   tagMuted: { fontSize: 11, lineHeight: 14, color: MAP_COLORS.muted },
   badge: { position: 'absolute', top: 0, right: -6, borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 },
-  badgeText: { color: '#fff', fontSize: 10, lineHeight: 14, fontWeight: 800 },
+  badgeText: { color: '#fff', fontSize: 11, lineHeight: 14, fontWeight: 800 },
   pinWrap: { alignItems: 'center', padding: 2 },
   pill: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 3, maxWidth: 200 },
   pillText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },

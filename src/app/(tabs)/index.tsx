@@ -819,8 +819,8 @@ const styles = StyleSheet.create({
   },
   nextDay: {
     color: 'rgba(255,255,255,0.9)',
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: 800,
     letterSpacing: 0.6,
   },
@@ -841,8 +841,8 @@ const styles = StyleSheet.create({
   bestNum: { color: '#fff', fontSize: 20, lineHeight: 24, fontWeight: 800 },
   bestLabel: {
     color: 'rgba(255,255,255,0.85)',
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: 800,
     letterSpacing: 0.6,
   },
@@ -879,8 +879,8 @@ const styles = StyleSheet.create({
   },
   awardIcon: { fontSize: 28, lineHeight: 36 },
   awardName: {
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: 800,
     letterSpacing: 0.6,
   },
