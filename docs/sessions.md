@@ -511,3 +511,15 @@ Done:
 - The iPhone system box is kept as it is (user's choice).
 
 Checked: web test with stand-ins (old code loops on the box, new code leaves), tsc, lint, iOS and Android bundles. Not checked on real phones.
+
+## 2026-12-12: Game page redesign
+
+Done:
+- Hero: the turf's photo under a pine fade, or (no photo) a drawn pitch or court for the sport (cricket, football, basketball, volleyball, net courts, table tennis, other). Sport badge, title, host, and a countdown ("Starts in 1 h 49 min", "Tomorrow", "In 8 days", "Playing now", "Finished"; "Called off" in red).
+- Fact tiles: Day, Time, Each player (or Free, "paid at the game, not on TapTurf"), Level.
+- Who is playing: one circle a spot (host with a star, players, names the host added, "+" players with the host, dashed open spots) and the spots left in big type.
+- Place card: turf photo, name, address, Turf booked, rating, floodlights, surface, covered; tap opens the turf page. Small still map (iPhone and Android only), Directions, Call turf (the turf's public number by the website's rules, only when it has one). A non-turf venue shows its name, address and Directions from the host's maps link.
+- Host updates with a lilac rule. Add to calendar (phone calendar or Google Calendar; you check and save) and Share.
+- Pinned join bar: price and spots left, plus Sign in to join / Ask to join / Request sent / You're in / Game full / Open requests (host). The note for the host stays in the panel above.
+
+Not checked: the small map and Call turf on real phones (web has no map). Spots left counts host-added names and extras on top of current_players when they are more; whether current_players already includes them is not verified.

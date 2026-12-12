@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Platform, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Icon } from '@/components/icons';
 import { TextField } from '@/components/inputs';
 import { askSignIn } from '@/components/live-panel';
+import { TennisBall } from '@/components/tennis-ball';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
@@ -25,14 +28,14 @@ function confirm(title: string, body: string, yes: string): Promise<boolean> {
   );
 }
 
+export type Join = ReturnType<typeof useJoin>;
+
 /**
- * Ask to join, in the app: signed out, sign in first; signed in, a short
- * note for the host and Ask to join, then where the request stands (waiting,
- * accepted, declined) with Take back while it waits. The host sees a link
- * to answer requests in Me.
+ * Where you stand with one game (signed out, host, your request, or free to
+ * ask), shared by the pinned join bar and the panel on the game page. The
+ * server decides everything: this only reads it and sends the request.
  */
-export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; full: boolean; link: string; onChange: () => void }) {
-  const theme = useTheme();
+export function useJoin(gameId: string, onChange: () => void) {
   const session = useSession();
   const [state, setState] = useState<JoinState | null>(null);
   const [note, setNote] = useState('');
@@ -53,33 +56,55 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
     return () => clearTimeout(t);
   }, [session, read]);
 
-  if (session === undefined) return null;
+  const signIn = async () => {
+    setBusy(true);
+    try {
+      await askSignIn();
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  if (!session) {
-    return (
-      <Card>
-        <ThemedText type="smallBold">Want to play?</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Sign in with Google to ask the host. You will see their answer in Me.
-        </ThemedText>
-        <View style={styles.row}>
-          <Button
-            label="Sign in to ask to join"
-            loading={busy}
-            onPress={async () => {
-              setBusy(true);
-              try {
-                await askSignIn();
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        </View>
-      </Card>
-    );
-  }
+  const ask = async () => {
+    setBusy(true);
+    const err = await askToJoin(gameId, note);
+    setBusy(false);
+    if (err) {
+      haptic.error();
+      Alert.alert('Could not send your request', err);
+    } else {
+      haptic.success();
+      setNote('');
+    }
+    await read();
+    onChange();
+  };
 
+  const takeBack = async (id: string) => {
+    if (!(await confirm('Take back your request?', 'The host will no longer see it.', 'Take back'))) return;
+    setBusy(true);
+    const err = await withdrawRequest(id);
+    setBusy(false);
+    if (err) Alert.alert('That did not go through', err);
+    await read();
+  };
+
+  return { gameId, session, state, read, note, setNote, busy, signIn, ask, takeBack, onChange };
+}
+
+/**
+ * Ask to join, in the app: signed out, sign in first; signed in, a short
+ * note for the host, then where the request stands (waiting, accepted,
+ * declined) with Take back while it waits. The pinned bar (JoinBar) holds
+ * the main button; this panel holds the note and the details. The host
+ * gets their own tools.
+ */
+export function JoinPanel({ join, full, link }: { join: Join; full: boolean; link: string }) {
+  const theme = useTheme();
+  const { gameId, session, state, read, note, setNote, busy, takeBack, onChange } = join;
+
+  // Signed out: the bar's Sign in button is all there is to do.
+  if (!session) return null;
   if (!state) return null;
 
   if (state.kind === 'host') return <HostPanel gameId={gameId} onChange={onChange} />;
@@ -113,19 +138,7 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
         </ThemedText>
         {s === 'pending' ? (
           <View style={styles.row}>
-            <Button
-              label="Take back"
-              variant="secondary"
-              loading={busy}
-              onPress={async () => {
-                if (!(await confirm('Take back your request?', 'The host will no longer see it.', 'Take back'))) return;
-                setBusy(true);
-                const err = await withdrawRequest(state.id);
-                setBusy(false);
-                if (err) Alert.alert('That did not go through', err);
-                await read();
-              }}
-            />
+            <Button label="Take back" variant="secondary" loading={busy} onPress={() => void takeBack(state.id)} />
           </View>
         ) : null}
         {s === 'declined' ? (
@@ -154,33 +167,23 @@ export function JoinPanel({ gameId, full, link, onChange }: { gameId: string; fu
   return (
     <Card>
       <ThemedText type="smallBold">Want to play?</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Ask with the button below. The host says yes or no, and you see the answer here and in Me.
+      </ThemedText>
       <TextField label="Note for the host (optional)" value={note} onChangeText={setNote} placeholder="I can bring a ball" maxLength={280} />
-      <View style={styles.row}>
-        <Button
-          label="Ask to join"
-          loading={busy}
-          onPress={async () => {
-            setBusy(true);
-            const err = await askToJoin(gameId, note);
-            setBusy(false);
-            if (err) {
-              haptic.error();
-              Alert.alert('Could not send your request', err);
-            } else {
-              haptic.success();
-              setNote('');
-            }
-            await read();
-            onChange();
-          }}
-        />
-      </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginTop: Spacing.two },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
+  barText: { flex: 1, minWidth: 0 },
+  barPrice: { fontSize: 20, lineHeight: 26, fontWeight: 800 },
+  barButton: { borderRadius: Radius.pill, minHeight: 50, paddingHorizontal: Spacing.four, alignItems: 'center', justifyContent: 'center', flexShrink: 0, minWidth: 150 },
+  barLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  barButtonText: { fontSize: 16, fontWeight: 700 },
+  pressed: { opacity: 0.7 },
 });
 
 /** The host's own tools: requests, post an update to the players, call the game off. */
@@ -242,5 +245,85 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
         <Button label="Call off this game" variant="danger" onPress={() => void cancel()} loading={busy === 'cancel'} disabled={busy !== null} />
       </View>
     </Card>
+  );
+}
+
+/**
+ * The game page's pinned bottom bar: the price and spots on the left, the
+ * one thing to do next on the right (sign in, ask to join, open requests).
+ * What it shows comes from the server's answer (useJoin); a hidden or
+ * disabled button is never the only guard.
+ */
+export function JoinBar({ join, full, price, spots }: { join: Join; full: boolean; price: string; spots: string | null }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { session, state, busy, signIn, ask, read } = join;
+
+  let label = 'Ask to join';
+  let action: (() => void) | null = () => void ask();
+  let tone: 'go' | 'done' | 'quiet' = 'go';
+  if (session === undefined || (session && !state)) action = null;
+  else if (!session) {
+    label = 'Sign in to join';
+    action = () => void signIn();
+  } else if (state?.kind === 'host') {
+    label = 'Open requests';
+    tone = 'quiet';
+    action = () => router.push({ pathname: '/inbox', params: { tab: 'requests' } });
+  } else if (state?.kind === 'login' || state?.kind === 'error') {
+    label = 'Try again';
+    tone = 'quiet';
+    action = () => void read();
+  } else if (state?.kind === 'mine') {
+    if (state.status === 'accepted') {
+      label = "You're in";
+      tone = 'done';
+      action = null;
+    } else if (state.status === 'declined') {
+      label = 'Find another game';
+      tone = 'quiet';
+      action = () => router.navigate('/games');
+    } else {
+      label = 'Request sent';
+      tone = 'quiet';
+      action = null;
+    }
+  } else if (full) {
+    label = 'Game full';
+    tone = 'quiet';
+    action = null;
+  }
+  const waiting = session === undefined || (!!session && !state);
+  const bg = tone === 'go' ? theme.accent : tone === 'done' ? theme.primary : theme.backgroundSelected;
+  const fg = tone === 'go' ? Brand.onAccent : tone === 'done' ? Brand.onPrimary : theme.text;
+
+  return (
+    <View style={[styles.bar, { backgroundColor: theme.backgroundElement, borderColor: theme.border, paddingBottom: Math.max(insets.bottom, Spacing.two) + Spacing.one }]}>
+      <View style={styles.barText}>
+        <ThemedText style={styles.barPrice} numberOfLines={1}>
+          {price}
+        </ThemedText>
+        {spots ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            {spots}
+          </ThemedText>
+        ) : null}
+      </View>
+      <Pressable
+        onPress={action ?? undefined}
+        disabled={!action || busy}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !action || busy }}
+        style={({ pressed }) => [styles.barButton, { backgroundColor: bg }, pressed && styles.pressed]}>
+        {busy || waiting ? (
+          <TennisBall size={20} bounce={false} />
+        ) : (
+          <View style={styles.barLabel}>
+            {tone === 'done' ? <Icon name="check" size={18} color={fg} /> : null}
+            <Text style={[styles.barButtonText, { color: fg }]}>{label}</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
   );
 }

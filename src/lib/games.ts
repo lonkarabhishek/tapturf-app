@@ -1,5 +1,8 @@
 import { supabase } from '@/lib/supabase';
+import { rememberedTurf } from '@/lib/turfs';
 import { CITIES } from '@/shared/cities';
+import { callNumber, contactFieldsOf, contactLinks, whatsAppNumber } from '@/shared/utils/contact';
+import type { NormalizedIndianPhone } from '@/shared/utils/phone';
 
 /**
  * Open games, read straight from Supabase with the anon key, as the
@@ -27,8 +30,7 @@ export type GameRow = {
   turf?: { name: string; area: string | null; city: string | null; lat?: number | null; lng?: number | null } | null;
 };
 
-const COLUMNS =
-  'id, title, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, venue_name, venue_area, venue_city';
+const COLUMNS = 'id, title, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, venue_name, venue_area, venue_city';
 
 /** Today in India, as the website works it out ("en-CA" gives YYYY-MM-DD). */
 export function todayIST() {
@@ -76,8 +78,56 @@ export type GameDetail = GameRow & {
   confirmed_extra: number | null;
   updates: unknown;
   creator_id: string;
-  turfFull?: { id: string; name: string; address: string | null; area: string | null; city: string | null; lat: number | null; lng: number | null } | null;
+  turfFull?: GameTurf | null;
 };
+
+/** The game's turf, for its card on the game page: public columns of the turfs table only. */
+export type GameTurf = {
+  id: string;
+  name: string;
+  address: string | null;
+  area: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
+  rating: number | null;
+  total_reviews: number | null;
+  has_floodlights: boolean | null;
+  surface_type: string | null;
+  roof: string | null;
+  /** https photos only, cover first. */
+  photos: string[];
+  /** The turf's public call number, chosen by the website's rules (as on the turf page). */
+  call: NormalizedIndianPhone | null;
+};
+
+const TURF_COLUMNS = 'id, name, address, area, city, lat, lng, rating, total_reviews, has_floodlights, surface_type, roof, cover_image, images, owner_phone, contact_info, landline_phone, whatsapp_phone';
+
+function gameTurf(row: Record<string, unknown> | null): GameTurf | null {
+  if (!row || typeof row.id !== 'string' || typeof row.name !== 'string') return null;
+  const str = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+  const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  const list = (x: unknown): string[] => (Array.isArray(x) ? x.filter((u): u is string => typeof u === 'string') : []);
+  const seen = rememberedTurf(row.id)?.images ?? [];
+  const photos = [...new Set([...seen, ...[str(row.cover_image) ?? '', ...list(row.images)].filter((u) => u.startsWith('https://'))])];
+  const fields = contactFieldsOf(row);
+  return {
+    id: row.id,
+    name: row.name,
+    address: str(row.address),
+    area: str(row.area),
+    city: str(row.city),
+    lat: num(row.lat),
+    lng: num(row.lng),
+    rating: num(row.rating),
+    total_reviews: num(row.total_reviews),
+    has_floodlights: typeof row.has_floodlights === 'boolean' ? row.has_floodlights : null,
+    surface_type: str(row.surface_type),
+    roof: str(row.roof),
+    photos,
+    call: contactLinks(callNumber(fields), whatsAppNumber(fields)).call,
+  };
+}
 
 export type Player = { user_id: string; name: string | null; joined_at: string };
 
@@ -89,15 +139,21 @@ export async function fetchGame(id: string): Promise<{ game: GameDetail | null; 
   const game = data as unknown as GameDetail;
 
   const [turf, parts] = await Promise.all([
-    game.turf_id ? db.from('turfs').select('id, name, address, area, city, lat, lng').eq('id', game.turf_id).maybeSingle() : Promise.resolve({ data: null }),
+    game.turf_id ? db.from('turfs').select(TURF_COLUMNS).eq('id', game.turf_id).maybeSingle() : Promise.resolve({ data: null }),
     db.from('game_participants').select('user_id, joined_at').eq('game_id', id).order('joined_at', { ascending: true }),
   ]);
-  game.turfFull = (turf.data as GameDetail['turfFull']) ?? null;
+  game.turfFull = gameTurf(turf.data as Record<string, unknown> | null);
 
   const rows = ((parts as { data: { user_id: string; joined_at: string }[] | null }).data ?? []).slice(0, 60);
   let players: Player[] = rows.map((p) => ({ ...p, name: null }));
   if (rows.length) {
-    const { data: users } = await db.from('users').select('id, name').in('id', rows.map((r) => r.user_id));
+    const { data: users } = await db
+      .from('users')
+      .select('id, name')
+      .in(
+        'id',
+        rows.map((r) => r.user_id),
+      );
     const names = new Map((users ?? []).map((u: { id: string; name: string | null }) => [u.id, u.name]));
     players = rows.map((p) => ({ ...p, name: names.get(p.user_id) ?? null }));
   }
@@ -140,14 +196,7 @@ const PAST_COLUMNS = 'id, title, sport, skill_level, max_players, current_player
 export async function fetchPastGames(): Promise<{ data: GameRow[]; error: string | null }> {
   const db = supabase();
   const today = todayIST();
-  const { data, error } = await db
-    .from('games')
-    .select(PAST_COLUMNS)
-    .gte('date', addDaysIST(today, -PAST_DAYS))
-    .lt('date', today)
-    .neq('status', 'cancelled')
-    .order('date', { ascending: false })
-    .limit(200);
+  const { data, error } = await db.from('games').select(PAST_COLUMNS).gte('date', addDaysIST(today, -PAST_DAYS)).lt('date', today).neq('status', 'cancelled').order('date', { ascending: false }).limit(200);
   if (error || !data) return { data: [], error: error?.message ?? 'Could not load past games.' };
   const rows = data as unknown as GameRow[];
   const turfIds = [...new Set(rows.map((g) => g.turf_id).filter((x): x is string => !!x))];
@@ -161,8 +210,21 @@ export async function fetchPastGames(): Promise<{ data: GameRow[]; error: string
 
 // ── Where a game is ─────────────────────────────────────────────────────
 
-
-const CITY_ALIASES: Record<string, string> = { bengaluru: 'bangalore', gurugram: 'gurgaon', aurangabad: 'sambhajinagar', newdelhi: 'delhi', trivandrum: 'thiruvananthapuram', cochin: 'kochi', calicut: 'kozhikode', vizag: 'visakhapatnam', trichy: 'tiruchirappalli', bombay: 'mumbai', madras: 'chennai', calcutta: 'kolkata', baroda: 'vadodara' };
+const CITY_ALIASES: Record<string, string> = {
+  bengaluru: 'bangalore',
+  gurugram: 'gurgaon',
+  aurangabad: 'sambhajinagar',
+  newdelhi: 'delhi',
+  trivandrum: 'thiruvananthapuram',
+  cochin: 'kochi',
+  calicut: 'kozhikode',
+  vizag: 'visakhapatnam',
+  trichy: 'tiruchirappalli',
+  bombay: 'mumbai',
+  madras: 'chennai',
+  calcutta: 'kolkata',
+  baroda: 'vadodara',
+};
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 const CITY_BY_KEY = new Map(CITIES.flatMap((c) => [[c.id, c] as const, [squash(c.label), c] as const]));
 

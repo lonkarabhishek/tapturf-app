@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
 import { api } from '@/lib/api';
-import { addDaysIST, fetchOpenGames, fetchPastGames, ownTitle, PAST_DAYS, todayIST } from '@/lib/games';
+import { addDaysIST, fetchOpenGames, fetchPastGames, ownTitle, PAST_DAYS, todayIST, type GameRow } from '@/lib/games';
 import { fetchGamesByIds, fetchHome, fetchMyGames, fetchMyRequests, fetchProfile, gameOver, type MyGame } from '@/lib/me';
 import { fetchLiveBrowse } from '@/lib/live';
 import { fetchTournament } from '@/lib/tournament';
@@ -51,6 +51,28 @@ const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpp
 /** India's day an instant falls on. */
 const dayOfMs = (ms: number) => new Date(ms + 5.5 * HOUR).toISOString().slice(0, 10);
 
+/** One game as a calendar entry (the calendar page and the game page's Add to calendar). */
+export function gameEvent(g: GameRow): CalEvent {
+  const start = g.start_time ? ist(g.date, g.start_time) : null;
+  const end = g.end_time && start != null ? ist(g.date, g.end_time) : start != null ? start + 2 * HOUR : null;
+  const venue = g.turf?.name ?? g.venue_name ?? null;
+  const area = g.turf?.area ?? g.venue_area ?? g.turf?.city ?? g.venue_city ?? null;
+  const left = g.max_players != null ? Math.max(0, g.max_players - (g.current_players ?? 0)) : null;
+  return {
+    key: `g:${g.id}`,
+    kind: 'game',
+    sport: g.sport,
+    title: ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game'),
+    day: g.date,
+    start,
+    end: end != null && start != null && end <= start ? end + 24 * HOUR : end,
+    place: [venue, area].filter(Boolean).join(', ') || null,
+    note: [cap(g.sport), left != null ? (left ? `${left} spots left` : 'Full') : null, g.price_per_player ? `₹${g.price_per_player} each` : null].filter(Boolean).join(' · ') || null,
+    href: { pathname: '/game/[id]', params: { id: String(g.id) } },
+    url: `${SITE}/game/${g.id}`,
+  };
+}
+
 export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: string[] }> {
   const failed: string[] = [];
   const today = todayIST();
@@ -61,26 +83,7 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
   const events: CalEvent[] = [];
 
   if (games.error) failed.push('games');
-  for (const g of games.data) {
-    const start = g.start_time ? ist(g.date, g.start_time) : null;
-    const end = g.end_time && start != null ? ist(g.date, g.end_time) : start != null ? start + 2 * HOUR : null;
-    const venue = g.turf?.name ?? g.venue_name ?? null;
-    const area = g.turf?.area ?? g.venue_area ?? g.turf?.city ?? g.venue_city ?? null;
-    const left = g.max_players != null ? Math.max(0, g.max_players - (g.current_players ?? 0)) : null;
-    events.push({
-      key: `g:${g.id}`,
-      kind: 'game',
-      sport: g.sport,
-      title: ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game'),
-      day: g.date,
-      start,
-      end: end != null && start != null && end <= start ? end + 24 * HOUR : end,
-      place: [venue, area].filter(Boolean).join(', ') || null,
-      note: [cap(g.sport), left != null ? (left ? `${left} spots left` : 'Full') : null, g.price_per_player ? `₹${g.price_per_player} each` : null].filter(Boolean).join(' · ') || null,
-      href: { pathname: '/game/[id]', params: { id: String(g.id) } },
-      url: `${SITE}/game/${g.id}`,
-    });
-  }
+  for (const g of games.data) events.push(gameEvent(g));
 
   if (!live.ok) failed.push('live');
   else {
@@ -123,7 +126,9 @@ export async function loadCalendar(): Promise<{ events: CalEvent[]; failed: stri
       end: start != null ? start + 3 * HOUR : null,
       liveNow: running,
       place: null,
-      note: [a.status === 'live' && a.paused ? 'Paused' : a.status === 'done' ? 'Finished' : null, `${a.teams} teams · ${a.players} ${a.players === 1 ? "player" : "players"}`, a.host ? `by ${a.host.name}` : null].filter(Boolean).join(' · '),
+      note: [a.status === 'live' && a.paused ? 'Paused' : a.status === 'done' ? 'Finished' : null, `${a.teams} teams · ${a.players} ${a.players === 1 ? 'player' : 'players'}`, a.host ? `by ${a.host.name}` : null]
+        .filter(Boolean)
+        .join(' · '),
       href: { pathname: '/auction/[code]', params: { code: a.code } },
       url: `${SITE}/auction/${a.code}`,
     });
@@ -180,7 +185,7 @@ export async function tournamentEvents(list: readonly { code: string; name: stri
 function sortEvents(events: CalEvent[]) {
   const today = todayIST();
   for (const e of events) e.past = e.day < today;
-  const rank = (e: CalEvent) => (e.liveNow ? -2 : e.start ?? -1);
+  const rank = (e: CalEvent) => (e.liveNow ? -2 : (e.start ?? -1));
   events.sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : rank(x) - rank(y) || x.title.localeCompare(y.title)));
 }
 
@@ -291,7 +296,11 @@ export async function loadMyCalendar(): Promise<MyCalendar> {
 /* Adding to a calendar                                                 */
 /* ------------------------------------------------------------------ */
 
-const utcStamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const utcStamp = (ms: number) =>
+  new Date(ms)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
 const dayStamp = (day: string) => day.replace(/-/g, '');
 const nextDay = (day: string) => {
   const d = new Date(`${day}T00:00:00Z`);
