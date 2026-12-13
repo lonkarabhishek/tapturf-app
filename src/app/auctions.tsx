@@ -1,11 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AU, STAGE } from '@/components/auction-arena';
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icons';
+import { useNow } from '@/components/game-parts';
+import { Icon, type IconName } from '@/components/icons';
+import { Segmented } from '@/components/inputs';
 import { LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
 import { Line, Section } from '@/components/me-parts';
 import { Loading, Notice } from '@/components/notice';
@@ -16,7 +18,9 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/auth';
 import { myAuctions } from '@/lib/auctionApi';
+import { splitDemos } from '@/lib/auctionDemo';
 import { haptic } from '@/lib/haptics';
+import { stampText } from '@/lib/live';
 import { myDesks, readAuctionLink, saveOwner } from '@/lib/auctionStore';
 import { readAuctionBrowse, type BrowseAuction } from '@/shared/auction/browse';
 import type { MineItem } from '@/shared/auction/types';
@@ -31,6 +35,38 @@ import type { MineItem } from '@/shared/auction/types';
 
 const clock = () => Date.now();
 
+type Order = 'new' | 'old';
+type Group = 'paused' | 'done' | 'demo';
+
+/** A group's heading that opens and closes it. */
+function Fold({ title, count, sub, icon, open, onToggle, children }: { title: string; count: number; sub: string; icon: IconName; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View>
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          onToggle();
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [styles.drop, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+        <Icon name={icon} size={20} color={theme.textSecondary} />
+        <View style={styles.flex}>
+          <ThemedText type="smallBold">{`${title} · ${count}`}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {sub}
+          </ThemedText>
+        </View>
+        <ThemedText themeColor="textSecondary" style={styles.chev}>
+          {open ? '⌃' : '⌄'}
+        </ThemedText>
+      </Pressable>
+      {open ? <View style={styles.doneList}>{children}</View> : null}
+    </View>
+  );
+}
+
 export default function AuctionsScreen() {
   const theme = useTheme();
   const session = useSession();
@@ -42,8 +78,12 @@ export default function AuctionsScreen() {
   const [link, setLink] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [showDone, setShowDone] = useState(false);
+  const [opened, setOpened] = useState<Record<Group, boolean>>({ paused: true, done: false, demo: false });
+  const [order, setOrder] = useState<Order>('new');
   const [now, setNow] = useState(0);
+  /** Server clock minus this phone's, from the list's own time, so "updated 2 min ago" is right on a phone whose clock is off. */
+  const [skew, setSkew] = useState(0);
+  const tick = useNow();
   const [refreshing, setRefreshing] = useState(false);
   const signedIn = !!session;
 
@@ -54,6 +94,8 @@ export default function AuctionsScreen() {
     setMine(m ?? []);
     if (r.ok) {
       const b = readAuctionBrowse(r.body);
+      const at = (r.body as { at?: unknown } | null)?.at;
+      if (typeof at === 'number' && Number.isFinite(at)) setSkew(at - clock());
       const all = b?.list ?? [];
       setList(all);
       setError(null);
@@ -88,11 +130,21 @@ export default function AuctionsScreen() {
   const needle = query.trim().toLowerCase();
   const searching = needle.length > 0;
   const hit = (c: BrowseAuction) => !searching || [c.name, c.host?.name].some((x) => typeof x === 'string' && x.toLowerCase().includes(needle));
-  const all = (list ?? []).filter(hit);
-  const live = all.filter((c) => c.status === 'live');
-  const soon = all.filter((c) => c.status === 'setup');
-  const done = all.filter((c) => c.status === 'done');
-  const doneOpen = showDone || searching;
+  // Last updated, newest or oldest first, in every group.
+  const sorted = [...(list ?? [])].sort((x, y) => (order === 'new' ? y.updated - x.updated : x.updated - y.updated));
+  const split = splitDemos(sorted);
+  const keep = (xs: BrowseAuction[]) => sorted.filter((c) => xs.includes(c) && hit(c));
+  const real = keep(split.real);
+  const demos = keep(split.demos);
+  const all = [...real, ...demos];
+  const live = real.filter((c) => c.status === 'live' && !c.paused);
+  const paused = real.filter((c) => c.status === 'live' && c.paused);
+  const soon = real.filter((c) => c.status === 'setup');
+  const done = real.filter((c) => c.status === 'done');
+  const isOpen = (g: Group) => opened[g] || searching;
+  const toggle = (g: Group) => setOpened((o) => ({ ...o, [g]: !o[g] }));
+  const at = (tick || now) + skew;
+  const stamp = (c: BrowseAuction) => stampText(c.created, c.updated, at);
   const runHere = new Set(desks.map((d) => d.code));
   const kept = mine.filter((m) => !runHere.has(m.code));
 
@@ -164,6 +216,27 @@ export default function AuctionsScreen() {
         style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
       />
 
+      {list && list.length ? (
+        <View style={styles.sortRow}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Last updated
+          </ThemedText>
+          <View style={styles.flex}>
+            <Segmented<Order>
+              options={[
+                { value: 'new', label: 'Newest first' },
+                { value: 'old', label: 'Oldest first' },
+              ]}
+              value={order}
+              onChange={(v) => {
+                haptic.select();
+                setOrder(v);
+              }}
+            />
+          </View>
+        </View>
+      ) : null}
+
       {!list && !error ? <Loading /> : null}
       {error && !list ? <Notice title="Could not load auctions" body={error} onRetry={load} /> : null}
       {list && searching && !all.length ? <Notice title="No auctions match" body="Try another name." /> : null}
@@ -171,7 +244,7 @@ export default function AuctionsScreen() {
       {live.length ? (
         <Section title="Live now" right={String(live.length)}>
           {live.map((c) => (
-            <LiveCard key={c.code} c={c} block={blocks[c.code]} />
+            <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={stamp(c)} />
           ))}
         </Section>
       ) : list && !searching ? (
@@ -180,43 +253,34 @@ export default function AuctionsScreen() {
         </ThemedText>
       ) : null}
 
+      {paused.length ? (
+        <Fold title="Paused" count={paused.length} sub="Started, on a break right now" icon="hourglass" open={isOpen('paused')} onToggle={() => toggle('paused')}>
+          {paused.map((c) => (
+            <LiveCard key={c.code} c={c} block={undefined} stamp={stamp(c)} />
+          ))}
+        </Fold>
+      ) : null}
+
       {soon.length ? (
         <Section title="Coming up" right={String(soon.length)}>
           {soon.map((c) => (
-            <SoonCard key={c.code} c={c} now={now} />
+            <SoonCard key={c.code} c={c} now={now} stamp={stamp(c)} />
           ))}
         </Section>
       ) : null}
 
       {done.length ? (
-        <View>
-          <Pressable
-            onPress={() => {
-              haptic.select();
-              setShowDone(!showDone);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: doneOpen }}
-            style={({ pressed }) => [styles.drop, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-            <Icon name="archive" size={20} color={theme.textSecondary} />
-            <View style={styles.flex}>
-              <ThemedText type="smallBold">{`Finished · ${done.length}`}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {searching ? 'Matching your search' : 'Results and squads'}
-              </ThemedText>
-            </View>
-            <ThemedText themeColor="textSecondary" style={styles.chev}>
-              {doneOpen ? '⌃' : '⌄'}
-            </ThemedText>
-          </Pressable>
-          {doneOpen ? (
-            <View style={styles.doneList}>
-              {done.map((c) => (
-                <SoonCard key={c.code} c={c} now={now} />
-              ))}
-            </View>
-          ) : null}
-        </View>
+        <Fold title="Finished" count={done.length} sub={searching ? 'Matching your search' : 'Results and squads'} icon="archive" open={isOpen('done')} onToggle={() => toggle('done')}>
+          {done.map((c) => (
+            <SoonCard key={c.code} c={c} now={now} stamp={stamp(c)} />
+          ))}
+        </Fold>
+      ) : null}
+
+      {demos.length ? (
+        <Fold title="Demos and tests" count={demos.length} sub="Look like practice runs: a test name, very few players or a repeat" icon="tag" open={isOpen('demo')} onToggle={() => toggle('demo')}>
+          {demos.map((c) => (c.status === 'live' ? <LiveCard key={c.code} c={c} block={undefined} stamp={stamp(c)} /> : <SoonCard key={c.code} c={c} now={now} stamp={stamp(c)} />))}
+        </Fold>
       ) : null}
     </Screen>
   );
@@ -241,5 +305,6 @@ const styles = StyleSheet.create({
   search: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: 12, fontSize: 16 },
   chev: { fontSize: 22, lineHeight: 26 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: 18, padding: Spacing.three, minHeight: 56 },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   doneList: { gap: Spacing.two, marginTop: Spacing.two },
 });
