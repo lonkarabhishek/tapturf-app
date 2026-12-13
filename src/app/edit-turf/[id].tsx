@@ -146,7 +146,7 @@ export default function EditTurfScreen() {
     return (
       <View style={styles.pad}>
         <Stack.Screen options={{ title: 'Edit your page' }} />
-        <Loading />
+        <Loading kind="page" />
       </View>
     );
   return (

@@ -275,7 +275,7 @@ export default function FollowScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen options={{ title: data?.status === 'done' ? 'Result' : 'Live score' }} />
       {!ok ? <Notice title="This is not a live link" /> : null}
-      {ok && !data && !error ? <Loading /> : null}
+      {ok && !data && !error ? <Loading kind="stage" /> : null}
       {error && !data ? <Notice title="Could not load the score" body={error} onRetry={refresh} /> : null}
       {data?.status === 'waiting' ? <Notice title="Waiting for the first ball" body="The scorer has not sent a score yet. Pull down to check again." /> : null}
       {data && (data.status === 'stopped' || data.status === 'expired') ? <Notice title="This live score has ended" body="The scorer turned the link off." /> : null}

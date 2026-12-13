@@ -35,7 +35,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
     };
   }, [reload]);
 
-  if (!data) return <Loading />;
+  if (!data) return <Loading kind="page" />;
 
   const s = data.stats;
   const c = s?.career;

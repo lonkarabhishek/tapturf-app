@@ -64,7 +64,7 @@ export default function PassportScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen options={{ title: TITLE[tab] }} />
       <Tabs tab={tab} setTab={setTab} data={state.kind === 'ok' ? state.data : null} />
-      {state.kind === 'loading' ? <Loading /> : null}
+      {state.kind === 'loading' ? <Loading kind="page" /> : null}
       {state.kind === 'error' ? (
         state.login ? (
           <Notice title="Sign in to see this" body="Your games, Turfers and medals come from your TapTurf account. Continue with Google on the Me tab." actionLabel="Go to sign in" onRetry={() => router.push('/me')} />

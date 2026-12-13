@@ -99,7 +99,7 @@ export default function TrendingScreen() {
       {failed && !all ? <Notice title="Could not load trending turfs" body="Check your connection and open this page again." /> : null}
       {view === 'near' ? (
         finding || (where && !near && !failed) ? (
-          <Loading />
+          <Loading kind="turfs" />
         ) : !where ? (
           <>
             <ThemedText type="small" themeColor="textSecondary">
@@ -134,7 +134,7 @@ export default function TrendingScreen() {
           <Notice title="Not enough views yet" body="TapTurf shows India's trending turfs once enough players have looked this week." />
         )
       ) : !failed ? (
-        <Loading />
+        <Loading kind="turfs" />
       ) : null}
     </Screen>
   );

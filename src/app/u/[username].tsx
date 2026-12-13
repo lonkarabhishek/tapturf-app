@@ -83,7 +83,7 @@ export default function ProfileScreen() {
     return (
       <Screen refreshing={refreshing} onRefresh={refresh}>
         <Stack.Screen options={{ title: 'Profile' }} />
-        {state.kind === 'loading' ? <Loading /> : null}
+        {state.kind === 'loading' ? <Loading kind="page" /> : null}
         {state.kind === 'error' ? (
           state.missing ? (
             <Notice title="No profile to show" body="This player has no public profile, or turned it off." />

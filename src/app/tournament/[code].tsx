@@ -151,7 +151,7 @@ export default function TournamentScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Tournament' }} />
-        {data && !res ? <Notice title="Could not read this tournament" body="Open it on tapturf.in instead." /> : <Loading />}
+        {data && !res ? <Notice title="Could not read this tournament" body="Open it on tapturf.in instead." /> : <Loading kind="page" />}
       </Screen>
     );
   }

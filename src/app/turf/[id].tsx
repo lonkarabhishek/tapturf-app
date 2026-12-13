@@ -375,7 +375,7 @@ export default function TurfScreen() {
               </ScrollView>
             ) : null}
 
-            {!turf && !error ? <Loading /> : null}
+            {!turf && !error ? <Loading kind="turf" /> : null}
             {error && !turf ? <Notice title="Could not load this turf" body={error} onRetry={load} /> : null}
 
             {turf ? (

@@ -203,7 +203,7 @@ export default function AuctionDeskScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Run auction' }} />
-        <Loading />
+        <Loading kind="page" />
       </Screen>
     );
   }
@@ -225,7 +225,7 @@ export default function AuctionDeskScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Run auction' }} />
-        {problem ? <Notice title="Could not open the desk" body={problem} onRetry={loadManage} /> : <Loading />}
+        {problem ? <Notice title="Could not open the desk" body={problem} onRetry={loadManage} /> : <Loading kind="page" />}
       </Screen>
     );
   }

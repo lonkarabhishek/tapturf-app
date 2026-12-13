@@ -8,6 +8,7 @@ import { askSignIn } from '@/components/live-panel';
 import { ModeSwitch } from '@/components/mode-switch';
 import { MyStatsCard } from '@/components/my-stats';
 import { OwnerHome } from '@/components/owner-home';
+import { Skeleton } from '@/components/skeleton';
 import { haptic } from '@/lib/haptics';
 import { useMode } from '@/lib/owner';
 import { Screen } from '@/components/screen';
@@ -576,7 +577,7 @@ function PlayHome() {
         <View style={styles.section}>
           <SectionHead title="Next 2 days" right="Calendar ›" onRight={() => router.push('/calendar')} />
           {mine.kind === 'loading' ? (
-            <View style={[styles.skeleton, { backgroundColor: theme.backgroundElement }]} />
+            <Skeleton count={2} />
           ) : d && nextShown.length ? (
             nextShown.slice(0, 4).map((e) => <NextItem key={e.key} e={e} today={today} />)
           ) : d ? (
@@ -626,7 +627,14 @@ function PlayHome() {
       {/* Your stats: cricket from scored matches, then every sport played. */}
       {session ? <MyStatsCard head={<SectionHead title="Your stats" right="Me ›" onRight={() => router.push({ pathname: '/me', params: { tab: 'stats' } })} />} style={styles.section} /> : null}
 
-      {nearby ? <NearbyGames n={nearby} /> : null}
+      {nearby ? (
+        <NearbyGames n={nearby} />
+      ) : (
+        <View style={styles.section}>
+          <SectionHead title="Games you can join" />
+          <Skeleton kind="games" count={1} />
+        </View>
+      )}
 
       <YourTools />
 
@@ -908,7 +916,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   emptyIcon: { fontSize: 28, lineHeight: 36 },
-  skeleton: { height: 88, borderRadius: 20, opacity: 0.6 },
 
   toolsBox: {
     borderRadius: 22,

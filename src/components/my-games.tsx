@@ -95,7 +95,7 @@ export function MyGames() {
     return () => clearTimeout(t);
   }, [read]);
 
-  if (session === undefined) return <Loading />;
+  if (session === undefined) return <Loading kind="games" />;
   if (!session) {
     return (
       <View style={[styles.empty, { borderColor: theme.border }]}>
@@ -112,7 +112,7 @@ export function MyGames() {
       </View>
     );
   }
-  if (data === null) return <Loading />;
+  if (data === null) return <Loading kind="games" />;
   if (typeof data === 'string') return <Notice title="Could not load your games" body={data} onRetry={() => void read()} />;
   if (!data.hosting.length && !data.playing.length && !data.asked.length) {
     return (

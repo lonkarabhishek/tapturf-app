@@ -152,7 +152,7 @@ export default function GameScreen() {
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: 'Game' }} />
       <Screen refreshing={refreshing} onRefresh={refresh}>
-        {!game && !error ? <Loading /> : null}
+        {!game && !error ? <Loading kind="page" /> : null}
         {error && !game ? <Notice title="Could not load this game" body={error} onRetry={refresh} /> : null}
         {game ? (
           <>

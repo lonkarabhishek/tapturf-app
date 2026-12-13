@@ -91,7 +91,7 @@ export function OwnerHome() {
       ) : null}
 
       {!id ? <Notice title="No turf to manage yet" /> : null}
-      {id && !shownFor && !one?.error ? <Loading /> : null}
+      {id && !shownFor && !one?.error ? <Loading kind="page" /> : null}
       {one?.error ? (
         <Notice title="Could not load this turf" body={one.error === 'forbidden' ? 'TapTurf does not show this account as a manager of this turf.' : 'Pull down to try again.'} onRetry={() => void load()} />
       ) : null}

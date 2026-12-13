@@ -224,7 +224,7 @@ export default function GamesScreen() {
         {view === 'mine' ? <MyGames key={mineKey} /> : null}
         {view === 'discover' ? (
           <>
-            {!games && !error ? <Loading /> : null}
+            {!games && !error ? <Loading kind="games" /> : null}
             {error && !games ? <Notice title="Could not load games" body={error} onRetry={load} /> : null}
             {days.length > 1 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>

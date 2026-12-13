@@ -154,10 +154,10 @@ export default function TurfsScreen() {
         ))}
       </Sheet>
 
-      {starting ? <Loading /> : null}
+      {starting ? <Loading kind="turfs" /> : null}
       {!starting && !source ? <Chooser /> : null}
       {source && failed && !all ? <Notice title="Could not load turfs" body="Check your connection." onRetry={() => void fetchAll()} /> : null}
-      {source && !all && !failed ? <Loading /> : null}
+      {source && !all && !failed ? <Loading kind="turfs" /> : null}
 
       {source && pool ? (
         <>

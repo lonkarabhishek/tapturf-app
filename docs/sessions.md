@@ -865,3 +865,7 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 ### 13 Dec · Turfs nearby moved up on a turf's page
 - The "Turfs nearby" row (turfs near this turf, from GET /api/turfs/near) moved from the very bottom of the page to right under the green "The owner is on TapTurf" banner, or that same spot on a turf with no banner (your choice when asked). It scrolls edge to edge as before.
 - Checked on web with a real turf (read-only; the owner banner switched on in the test): banner, then Turfs nearby, then the rest. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · loading placeholders instead of a lone spinner
+- Every loading spot (33 of them) showed one bouncing tennis ball on an empty screen. Now they show grey shapes of what is coming, pulsing gently (components/skeleton.tsx), shaped per screen: turf rows on Turfs and Trending, game cards on Games and My games, a turf page, an auction stage on auctions and live scores, a page for Me, Passport, profiles, tournaments, game pages and the owner's screens, and list cards elsewhere. Home shows placeholders for "Next 2 days" and "Games you can join" while they load. After 4 seconds: "Still loading… a slow connection can take a few seconds." No pulse when the phone asks for reduced motion.
+- Checked on web with the network held back on purpose: Turfs, Games, a turf page and an auction page show their shapes; the slow line appears. iOS and Android bundles build. Not checked on phones.

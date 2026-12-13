@@ -2,14 +2,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { TennisBall } from '@/components/tennis-ball';
+import { Skeleton, type SkeletonKind } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
-export function Loading() {
+/** While something loads: grey shapes of what is coming (components/skeleton.tsx), shaped for the screen. */
+export function Loading({ kind = 'list', count }: { kind?: SkeletonKind; count?: number } = {}) {
   return (
     <View style={styles.center}>
-      <TennisBall size={30} />
+      <Skeleton kind={kind} count={count} />
     </View>
   );
 }
@@ -34,6 +35,6 @@ export function Notice({ title, body, onRetry, actionLabel = 'Try again' }: { ti
 }
 
 const styles = StyleSheet.create({
-  center: { paddingVertical: Spacing.five, alignItems: 'center' },
+  center: { paddingVertical: Spacing.two },
   retry: { flexDirection: 'row', marginTop: Spacing.two },
 });

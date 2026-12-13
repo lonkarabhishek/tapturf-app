@@ -97,7 +97,7 @@ export default function AuctionWatchScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Auction' }} />
-        {offline ? <Notice title="Could not reach TapTurf" body="Check your connection." onRetry={() => read()} /> : <Loading />}
+        {offline ? <Notice title="Could not reach TapTurf" body="Check your connection." onRetry={() => read()} /> : <Loading kind="stage" />}
       </Screen>
     );
   }

@@ -129,7 +129,7 @@ export default function MeScreen() {
   if (session === undefined || (signedIn && state.kind === 'loading')) {
     return (
       <Screen title="Me">
-        <Loading />
+        <Loading kind="page" />
       </Screen>
     );
   }

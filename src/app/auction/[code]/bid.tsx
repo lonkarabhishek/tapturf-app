@@ -125,7 +125,7 @@ export default function OwnerBidScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Bid' }} />
-        <Loading />
+        <Loading kind="stage" />
       </Screen>
     );
   }
