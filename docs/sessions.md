@@ -921,3 +921,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Moving the card while the app is closed needs a website change (APNs live activity pushes) and a new Apple key in Vercel; written up in docs/live-card.md for his yes.
 - Native check: expo prebuild adds the LiveActivity target (in.tapturf.app.LiveActivity). iOS, Android and web bundles build. Not checked on a phone: needs a new TestFlight build.
 - Build for the live card: this session's environment now allows api.appstoreconnect.apple.com (Abhishek approved). EAS registered the extension's bundle id in.tapturf.app.LiveActivity, but won't make its provisioning profile without an interactive Apple sign-in. Needs Abhishek once, on his computer, in a checkout of this repo: npm install, then npx eas-cli@latest build --platform ios --profile production --auto-submit (sign in to Apple when asked); that sets up the profile and sends the build to TestFlight.
+
+### 13 Dec · tapping a notification opens Requests and alerts
+- Push works now: production shows 2 notifications sent to Abhishek's iPhone (18:00 and 18:02 UTC, 1 target each, 0 failed), after the sign-in fix.
+- Tapping one opened the game's page (the notification carries only the game's link). Now a tap opens Requests and alerts (Requests when someone waits for an answer, else Alerts); auction alerts still open their auction. A tap that launches the app from closed works too (read once at start, remembered by the notification's id so it doesn't reopen on every launch).
+- iOS and Android bundles build. Not checked on a phone.

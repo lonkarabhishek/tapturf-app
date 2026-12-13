@@ -71,6 +71,7 @@ export async function turnPushOff(keepWish = false): Promise<void> {
 }
 
 const ASKED_KEY = 'tapturf_push_asked_v1';
+const LAST_TAP_KEY = 'tapturf_push_last_tap_v1';
 
 /**
  * Signed in: notifications back on when this phone wanted them (after a sign-out and sign-in, or a new sign-in on a
@@ -93,22 +94,38 @@ export async function pushNeverAsked(): Promise<boolean> {
 }
 export const markPushAsked = () => writeKey(ASKED_KEY, '1');
 
-/** The app screen a notification's website page maps to. */
+/**
+ * The app screen a tapped notification opens. Auction alerts open their auction; everything else (a join request, a
+ * request let in or declined, a game's change) opens Requests and alerts, which lands on Requests when someone waits
+ * for an answer, else on Alerts (src/app/inbox.tsx).
+ */
 export function screenFor(url: unknown): string {
-  if (typeof url !== 'string') return '/inbox';
-  const game = /^\/game\/([0-9a-f-]{36})/i.exec(url)?.[1];
-  if (game) return `/game/${game}`;
-  // An auction's alerts (outbid, won a player, a sale, paused, back on, finished) open the auction.
-  const auction = /^\/auction\/([a-z0-9]{12})(?:$|[/?#])/.exec(url)?.[1];
-  if (auction) return `/auction/${auction}`;
+  if (typeof url === 'string') {
+    const auction = /^\/auction\/([a-z0-9]{12})(?:$|[/?#])/.exec(url)?.[1];
+    if (auction) return `/auction/${auction}`;
+  }
   return '/inbox';
 }
 
-/** Tapping a notification opens its screen. Returns the unsubscribe. */
+/** Tapping a notification opens its screen, also when the tap launched the app from closed. Returns the unsubscribe. */
 export function listenForTaps(): () => void {
   if (Platform.OS === 'web') return () => {};
-  const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+  const open = (r: Notifications.NotificationResponse | null) => {
+    if (!r || r.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    void writeKey(LAST_TAP_KEY, r.notification.request.identifier);
     router.push(screenFor(r.notification.request.content.data?.url) as never);
-  });
+  };
+  // The tap that opened the app from closed comes before this listener exists: read it once.
+  // Kept by the phone after it is handled, so it is opened only once (remembered by the notification's id).
+  void Notifications.getLastNotificationResponseAsync()
+    .then(async (r) => {
+      if (!r) return;
+      const id = r.notification.request.identifier;
+      if ((await readKey(LAST_TAP_KEY)) === id) return;
+      await writeKey(LAST_TAP_KEY, id);
+      setTimeout(() => open(r), 400);
+    })
+    .catch(() => {});
+  const sub = Notifications.addNotificationResponseReceivedListener(open);
   return () => sub.remove();
 }
