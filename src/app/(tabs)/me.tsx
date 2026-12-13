@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -19,6 +19,7 @@ import { haptic } from '@/lib/haptics';
 import { signOut, useSession } from '@/lib/auth';
 import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type MyGame, type Played, type Profile } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
+import { fetchPassport, type PlaceStamp } from '@/lib/passport';
 import { MedalCoin } from '@/components/medal';
 import { MedalSheet, type MedalInfo } from '@/components/medal-sheet';
 import { Sheet } from '@/components/filter-bar';
@@ -45,6 +46,8 @@ const TABS: { key: Tab; label: string }[] = [
 type Data = InboxData & {
   profile: Profile;
   played: Played | null;
+  /** Games per sport, for the green card's sport row; null when it could not be read. */
+  sports: PlaceStamp[] | null;
   home: Home | null;
   homeError: string | null;
 };
@@ -65,8 +68,9 @@ function clock(t: string | null): string {
 async function loadAll(): Promise<State> {
   const profile = await fetchProfile();
   if (!profile.ok) return profile.login ? { kind: 'login' } : { kind: 'error', error: profile.error };
-  const [played, home, inbox] = await Promise.all([fetchPlayed(), fetchHome(), loadInbox(profile.data.id)]);
-  return { kind: 'ok', data: { ...inbox, profile: profile.data, played: played.ok ? played.data : null, home: home.ok ? home.data : null, homeError: home.ok ? null : home.error } };
+  const [played, home, inbox, passport] = await Promise.all([fetchPlayed(), fetchHome(), loadInbox(profile.data.id), fetchPassport()]);
+  const sports = passport.ok ? passport.data.sports.filter((x) => x.games > 0).sort((a, b) => b.games - a.games) : null;
+  return { kind: 'ok', data: { ...inbox, profile: profile.data, played: played.ok ? played.data : null, sports, home: home.ok ? home.data : null, homeError: home.ok ? null : home.error } };
 }
 
 export default function MeScreen() {
@@ -148,7 +152,7 @@ export default function MeScreen() {
 
   return (
     <Screen title="Me" titleRight={<Bell count={inboxCounts(d).requests + inboxCounts(d).alerts} />} refreshing={refreshing} onRefresh={() => void refresh()}>
-      <ProfileCard profile={d.profile} played={d.played} />
+      <ProfileCard profile={d.profile} played={d.played} sports={d.sports} onSports={() => setTab('stats')} />
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
       {tab === 'stats' ? <StatsBody reload={reloads} /> : null}
@@ -314,7 +318,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
   );
 }
 
-function ProfileCard({ profile, played }: { profile: Profile; played: Played | null }) {
+function ProfileCard({ profile, played, sports, onSports }: { profile: Profile; played: Played | null; sports: PlaceStamp[] | null; onSports: () => void }) {
   const name = profile.name || 'You';
   const streak = played?.streak?.current ?? 0;
   const earned = bestFirst((played?.medals ?? []).map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
@@ -378,12 +382,31 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
       </View>
       {played ? (
         <View style={styles.stats}>
-          <Stat n={played.games} label={played.games === 1 ? 'Game' : 'Games'} />
+          <Stat n={played.games} label={played.games === 1 ? 'Game' : 'Games'} hint="Open your games" onPress={() => router.push({ pathname: '/passport', params: { tab: 'games' } })} />
           <View style={styles.statLine} />
-          <Stat n={played.people} label="Turfers" />
+          <Stat n={played.people} label="Turfers" hint="Open the people you played with" onPress={() => router.push({ pathname: '/passport', params: { tab: 'turfers' } })} />
           <View style={styles.statLine} />
-          <Stat n={played.sports} label={played.sports === 1 ? 'Sport' : 'Sports'} />
+          <Stat n={played.sports} label={played.sports === 1 ? 'Sport' : 'Sports'} hint="Open your stats, sport by sport" onPress={onSports} />
         </View>
+      ) : null}
+      {sports && sports.length ? (
+        // Every sport played, most games first: a tap opens Stats, where each sport has its own line.
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow} style={styles.sportScroll}>
+          {sports.map((x) => (
+            <Pressable
+              key={x.key}
+              onPress={() => {
+                haptic.select();
+                onSports();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${x.label}: ${x.games} ${x.games === 1 ? 'game' : 'games'}. Open your stats`}
+              style={({ pressed }) => [styles.sportChip, pressed && styles.pressed]}>
+              <Icon name={sportIconName(x.label)} size={16} color="#fff" />
+              <ThemedText style={styles.sportChipText}>{`${x.label} ${x.games}`}</ThemedText>
+            </Pressable>
+          ))}
+        </ScrollView>
       ) : null}
       <Sheet title={`Your medals · ${earned.length}`} open={medalsOpen} onClose={() => setMedalsOpen(false)}>
         <View style={styles.medalGrid}>
@@ -411,12 +434,19 @@ function ProfileCard({ profile, played }: { profile: Profile; played: Played | n
   );
 }
 
-function Stat({ n, label }: { n: number; label: string }) {
+function Stat({ n, label, hint, onPress }: { n: number; label: string; hint: string; onPress: () => void }) {
   return (
-    <View style={styles.stat}>
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${n} ${label}. ${hint}`}
+      style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
       <ThemedText style={styles.statNum}>{String(n)}</ThemedText>
-      <ThemedText style={styles.statLabel}>{label}</ThemedText>
-    </View>
+      <ThemedText style={styles.statLabel}>{label} ›</ThemedText>
+    </Pressable>
   );
 }
 
@@ -650,7 +680,11 @@ const styles = StyleSheet.create({
   streak: { marginTop: Spacing.two, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: Radius.pill, paddingHorizontal: 11, paddingVertical: 6 },
   streakText: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: 700 },
   stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: Spacing.three, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 18, paddingVertical: Spacing.two + 4 },
-  stat: { flex: 1, alignItems: 'center' },
+  stat: { flex: 1, alignItems: 'center', minHeight: 48, justifyContent: 'center' },
+  sportScroll: { alignSelf: 'stretch', marginTop: Spacing.two },
+  sportRow: { gap: Spacing.two, paddingHorizontal: 2 },
+  sportChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 999, paddingHorizontal: 12, minHeight: 36 },
+  sportChipText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   statLine: { width: 1, height: 32, backgroundColor: 'rgba(255,255,255,0.25)' },
   statNum: { color: '#fff', ...Type.stat },
   statLabel: { color: 'rgba(255,255,255,0.8)', ...Type.label, textTransform: 'uppercase' },
