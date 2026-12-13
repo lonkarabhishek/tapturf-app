@@ -4,11 +4,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
 import { use, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Dimensions, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Dimensions, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Loading, Notice } from '@/components/notice';
 import { SlotAskSheet } from '@/components/slot-ask-sheet';
+import { RequestSheet } from '@/components/request-sheet';
+import { ReviewSheet } from '@/components/review-sheet';
+import { FLAG_REASONS, flagReview, myReview, voteReview } from '@/lib/reviews';
+import { useSession } from '@/lib/auth';
+import { takesRequests } from '@/lib/bookings';
 import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -81,7 +86,10 @@ export default function TurfScreen() {
   const [askPick, setAskPick] = useState<{ date: string; start: number } | null>(null);
   const [extras, setExtras] = useState<TurfExtras | null>(null);
   const [rank, setRank] = useState<number | null>(null);
-  const [free, setFree] = useState<{ day: SlotDay; free: Slot[] } | null>(null);
+  const [free, setFree] = useState<{ day: SlotDay; free: Slot[]; booked: string[] } | null>(null);
+  // The turf takes booking requests on TapTurf: a free hour opens the request sheet instead of WhatsApp.
+  const [takes, setTakes] = useState(false);
+  const [reqAt, setReqAt] = useState<string | null>(null);
   const [nearby, setNearby] = useState<Turf[]>([]);
   const [games, setGames] = useState<GameRow[]>([]);
   const [solid, setSolid] = useState(false);
@@ -112,6 +120,7 @@ export default function TurfScreen() {
   const slug = turf?.slug ?? card?.slug ?? null;
   const lat = turf?.lat ?? null;
   const lng = turf?.lng ?? null;
+  const turfUuid = turf?.id ?? null;
   const hoursKey = turf ? JSON.stringify([turf.opening_hours, turf.start_time, turf.end_time, turf.is_24x7, turf.closed_days]) : '';
   useEffect(() => {
     let live = true;
@@ -124,11 +133,15 @@ export default function TurfScreen() {
     if (!hoursKey || !extras?.claimed) return;
     let live = true;
     const [opening_hours, start_time, end_time, is_24x7, closed_days] = JSON.parse(hoursKey);
-    void fetchFreeHours(id, { opening_hours, start_time, end_time, is_24x7, closed_days }).then((f) => live && setFree(f));
+    void fetchFreeHours(id, { opening_hours, start_time, end_time, is_24x7, closed_days }).then((f) => {
+      if (!live) return;
+      setFree(f);
+      if (f && turfUuid) void takesRequests(turfUuid).then((t) => live && setTakes(t));
+    });
     return () => {
       live = false;
     };
-  }, [id, hoursKey, extras?.claimed]);
+  }, [id, hoursKey, extras?.claimed, turfUuid]);
   useEffect(() => {
     if (lat == null || lng == null) return;
     let live = true;
@@ -369,14 +382,24 @@ export default function TurfScreen() {
                 {free ? (
                   <Section
                     title={`Free ${free.day.chip === 'Today' ? 'today' : free.day.chip.toLowerCase()}`}
-                    hint={turf.whatsapp ? 'The owner marked these hours free in the last 24 hours. Tap one to ask for it.' : 'The owner marked these hours free in the last 24 hours. Call to book them.'}>
+                    hint={
+                      takes
+                        ? 'The owner marked these hours free in the last 24 hours. Tap one to send a request; the turf confirms it.'
+                        : turf.whatsapp
+                          ? 'The owner marked these hours free in the last 24 hours. Tap one to ask for it.'
+                          : 'The owner marked these hours free in the last 24 hours. Call to book them.'
+                    }>
                     <View style={styles.slots}>
                       {free.free.slice(0, 12).map((sl) => (
                         <Pressable
                           key={sl.key}
-                          disabled={!turf.whatsapp}
+                          disabled={!turf.whatsapp && !takes}
                           onPress={() => {
                             haptic.select();
+                            if (takes) {
+                              setReqAt(sl.key);
+                              return;
+                            }
                             // The sheet's day is the calendar date; an after-midnight hour is the night of the business day.
                             const [, hm] = sl.key.split('T');
                             const [h, m] = hm.split(':').map(Number);
@@ -384,8 +407,8 @@ export default function TurfScreen() {
                             setAsking(true);
                           }}
                           accessibilityRole="button"
-                          accessibilityLabel={`${sl.range} is free${turf.whatsapp ? '. Ask for it' : ''}`}
-                          style={({ pressed }) => [styles.slot, { borderColor: '#2E7D32' }, !turf.whatsapp && styles.slotOff, pressed && { opacity: 0.7 }]}>
+                          accessibilityLabel={`${sl.range} is free${takes ? '. Send a request' : turf.whatsapp ? '. Ask for it' : ''}`}
+                          style={({ pressed }) => [styles.slot, { borderColor: '#2E7D32' }, !turf.whatsapp && !takes && styles.slotOff, pressed && { opacity: 0.7 }]}>
                           <Text style={styles.slotText}>{sl.label}</Text>
                         </Pressable>
                       ))}
@@ -395,7 +418,7 @@ export default function TurfScreen() {
 
                 <Prices t={turf} />
 
-                <PlayersSay extras={extras} sports={sports} pageUrl={pageUrl} />
+                <PlayersSay extras={extras} sports={sports} pageUrl={pageUrl} turfId={turfUuid} turfName={name} onSaved={() => void fetchExtras(id).then(setExtras)} />
 
                 {games.length ? (
                   <Section title="Games here">
@@ -516,6 +539,7 @@ export default function TurfScreen() {
             : null}
         </View>
       </SafeAreaView>
+      {reqAt && free && turf?.id ? <RequestSheet turfId={turf.id} turfName={name} whatsapp={turf.whatsapp?.digits ?? null} day={free.day} booked={new Set(free.booked)} at={reqAt} onClose={() => setReqAt(null)} /> : null}
       {turf?.whatsapp ? <SlotAskSheet open={asking} onClose={() => setAsking(false)} turfName={name} slug={turf.slug ?? null} sports={turf.sports ?? []} whatsapp={turf.whatsapp} pick={askPick} /> : null}
 
       <Modal visible={viewer != null} animationType="fade" onRequestClose={() => setViewer(null)} supportedOrientations={['portrait', 'landscape']}>
@@ -604,21 +628,35 @@ function Stars({ n, size = 14 }: { n: number; size?: number }) {
   );
 }
 
-function PlayersSay({ extras, sports, pageUrl }: { extras: TurfExtras | null; sports: string[]; pageUrl: string }) {
+function PlayersSay({ extras, sports, pageUrl, turfId, turfName, onSaved }: { extras: TurfExtras | null; sports: string[]; pageUrl: string; turfId: string | null; turfName: string; onSaved: () => void }) {
   const theme = useTheme();
+  const session = useSession();
   const [all, setAll] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [voted, setVoted] = useState<string[]>([]);
+  useEffect(() => {
+    if (!session || !turfId) return;
+    let live = true;
+    void myReview(turfId).then((m) => live && m && setVoted(m.voted));
+    return () => {
+      live = false;
+    };
+  }, [session, turfId]);
   if (!extras) return null;
   const r = extras.reviews;
-  const write = () => void Linking.openURL(pageUrl).catch(() => {});
+  // Written in the app when the turf's id is known; else on tapturf.in as before.
+  const write = () => (turfId ? setWriting(true) : void Linking.openURL(pageUrl).catch(() => {}));
+  const sheet = writing && turfId ? <ReviewSheet turfId={turfId} turfName={turfName} sports={sports} onClose={() => setWriting(false)} onSaved={onSaved} /> : null;
   if (!r.count && !r.reviews.length)
     return (
       <Section title="Players say">
         <Pressable onPress={write} accessibilityRole="link" style={[styles.emptyReviews, { borderColor: theme.border }]}>
           <ThemedText type="smallBold">No player reviews yet</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Played here? Be the first to review it on tapturf.in ›
+            Played here? Be the first to review it ›
           </ThemedText>
         </Pressable>
+        {sheet}
       </Section>
     );
   const [yes, maybe, no] = r.playAgain;
@@ -676,7 +714,7 @@ function PlayersSay({ extras, sports, pageUrl }: { extras: TurfExtras | null; sp
         </View>
       ) : null}
       {list.map((rv) => (
-        <ReviewCard key={rv.id} r={rv} />
+        <ReviewCard key={rv.id} r={rv} votedOn={voted.includes(rv.id)} />
       ))}
       {r.reviews.length > 3 ? (
         <Pressable onPress={() => setAll(!all)} accessibilityRole="button" hitSlop={6}>
@@ -685,17 +723,32 @@ function PlayersSay({ extras, sports, pageUrl }: { extras: TurfExtras | null; sp
           </ThemedText>
         </Pressable>
       ) : null}
-      <Pressable onPress={write} accessibilityRole="link" hitSlop={6}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Played here? Write a review on tapturf.in ›
+      <Pressable onPress={write} accessibilityRole="button" hitSlop={6}>
+        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          Played here? Write a review ›
         </ThemedText>
       </Pressable>
+      {sheet}
     </Section>
   );
 }
 
-function ReviewCard({ r }: { r: Review }) {
+function ReviewCard({ r, votedOn }: { r: Review; votedOn: boolean }) {
   const theme = useTheme();
+  const [vote, setVote] = useState<{ on: boolean; n: number } | null>(null);
+  const on = vote?.on ?? votedOn;
+  const n = vote?.n ?? r.upvotes;
+  const helpful = async () => {
+    haptic.select();
+    const res = await voteReview(r.id, !on);
+    if (typeof res === 'string') Alert.alert('Helpful', res);
+    else setVote({ on: res.on, n: res.upvotes });
+  };
+  const report = () =>
+    Alert.alert('Report this review', 'Why should TapTurf look at it?', [
+      ...FLAG_REASONS.map((f) => ({ text: f.label, onPress: async () => Alert.alert('Report', await flagReview(r.id, f.id)) })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
   return (
     <View style={[styles.review, { borderColor: theme.border }]}>
       <View style={styles.reviewHead}>
@@ -725,12 +778,27 @@ function ReviewCard({ r }: { r: Review }) {
           {r.comment}
         </ThemedText>
       ) : null}
+      {!r.google ? (
+        <View style={styles.reviewActions}>
+          <Pressable onPress={() => void helpful()} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={8}>
+            <ThemedText type="small" style={{ color: on ? theme.primary : theme.textSecondary, fontWeight: '700' }}>
+              {`Helpful${n ? ` · ${n}` : ''}`}
+            </ThemedText>
+          </Pressable>
+          <Pressable onPress={report} accessibilityRole="button" hitSlop={8}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Report
+            </ThemedText>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   askRow: { flexDirection: 'row', marginTop: 6 },
+  reviewActions: { flexDirection: 'row', gap: Spacing.four, marginTop: 4 },
   slotOff: { opacity: 0.55 },
   ownerBanner: {
     flexDirection: 'row',

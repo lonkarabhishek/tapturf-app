@@ -1,3 +1,4 @@
+import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { pitchFirst, rememberedTurf } from '@/lib/turfs';
 import { CITIES } from '@/shared/cities';
@@ -67,7 +68,7 @@ export async function fetchOpenGames(): Promise<{ data: GameRow[]; error: string
  * number only to signed-in players in the game, and the app has no sign-in yet.
  */
 const DETAIL_COLUMNS =
-  'id, creator_id, title, description, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, turf_booked, venue_name, venue_address, venue_area, venue_city, venue_maps_url, confirmed_names, confirmed_extra, confirmed_tagged, updates, created_at';
+  'id, creator_id, title, description, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, turf_booked, venue_name, venue_address, venue_area, venue_city, venue_maps_url, confirmed_names, confirmed_extra, confirmed_tagged, updates, activity, created_at';
 
 export type GameDetail = GameRow & {
   description: string | null;
@@ -260,4 +261,23 @@ export async function fetchTurfGames(turfId: string): Promise<GameRow[]> {
     .order('start_time', { ascending: true })
     .limit(10);
   return error || !data ? [] : (data as unknown as GameRow[]);
+}
+
+// ── The player's side of a tag, and removing a host update (website lib/games/client.ts) ──
+
+/** For a signed-in player who is not the host: a tag waiting for their answer ('pending'), or null. */
+export async function myTag(gameId: string): Promise<'pending' | null> {
+  const r = await api<{ host?: boolean; mine?: unknown }>(`/api/games/${encodeURIComponent(gameId)}/tags`, { auth: true });
+  return r.ok && r.body.host === false && r.body.mine === 'pending' ? 'pending' : null;
+}
+
+/** answer: yes (I'm in), no (Remove me), played or not_played (Did you play?, after the game). */
+export async function answerTag(gameId: string, answer: 'yes' | 'no' | 'played' | 'not_played'): Promise<boolean> {
+  const r = await api<{ r?: string }>(`/api/games/${encodeURIComponent(gameId)}/tags`, { method: 'POST', auth: true, body: JSON.stringify({ answer }) });
+  return r.ok && r.body.r === 'ok';
+}
+
+export async function removeUpdate(gameId: string, updateId: string): Promise<boolean> {
+  const r = await api<{ r?: string }>(`/api/games/${encodeURIComponent(gameId)}/updates/${encodeURIComponent(updateId)}`, { method: 'DELETE', auth: true });
+  return r.ok;
 }

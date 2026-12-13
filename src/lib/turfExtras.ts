@@ -99,7 +99,7 @@ export async function fetchExtras(id: string): Promise<TurfExtras | null> {
 }
 
 /** The free hours of the first day that has one, while the owner's marks are fresh; null otherwise. */
-export async function fetchFreeHours(id: string, hours: SlotHours): Promise<{ day: SlotDay; free: Slot[]; updatedAt: string } | null> {
+export async function fetchFreeHours(id: string, hours: SlotHours): Promise<{ day: SlotDay; free: Slot[]; updatedAt: string; booked: string[] } | null> {
   try {
     const { data, error } = await supabase().rpc('turf_availability', { p_turf_id: id });
     if (error) return null;
@@ -108,7 +108,7 @@ export async function fetchFreeHours(id: string, hours: SlotHours): Promise<{ da
     if (!a) return null;
     const days = freeDays(slotDays(hours, Math.max(now, Date.parse(a.now) || now)), new Set(a.booked));
     const day = days.find((d) => d.free.length > 0);
-    return day ? { day, free: day.free, updatedAt: a.updatedAt } : null;
+    return day ? { day, free: day.free, updatedAt: a.updatedAt, booked: a.booked } : null;
   } catch {
     return null;
   }

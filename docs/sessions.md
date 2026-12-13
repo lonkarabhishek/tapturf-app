@@ -760,3 +760,11 @@ Checked on web with a stand-in answer server (no real questions sent, since each
 - Signing out already turned this phone's notifications off (since the push switch was added).
 
 Checked on web with stand-ins (nothing real deleted): the effects lines, the button off until the tick, the POST body, signed out after, the Keep screen and Keep. Live routes: POST /api/push/expo and GET /api/account/deletion answer "sign in" without a token, so both are deployed. Note: quick bursts of requests from this cloud machine sometimes get Vercel's "Security Checkpoint" page instead of an answer (on any route, including old ones); that is Vercel's bot check on this server's address. Not checked on phones.
+
+### 13 Dec · website gaps, batch 1: bookings, reviews, game page
+- docs/website-gaps.md: the full list of what tapturf.in has that the app does not (21 items, most missed first), from a comparison of every page and route. Worked through in batches.
+- Booking requests (player side): on a turf that takes requests, a free hour opens "Request this time": how long (1 to 3 hours while free), a note, Send; "Request sent", Tell the turf on WhatsApp, See your requests. The Me tab's Games has "Turf requests" with each request's state and Cancel. The website's words and rules (copied to src/shared/booking). Catch: the website only lets accounts with a verified phone send requests, and the app has Google sign-in only, so most app users will see "Add your phone number first" (adding it opens tapturf.in) until phone sign-in comes to the app.
+- Reviews: Write a review in the app (stars, sport, when you played, would you play again, a tip), edit or remove your own, "Helpful" on others' reviews, Report with the website's five reasons. Photos on reviews are not in the app yet.
+- Game page: "<host> added you to this game" with Yes, I'm in / Remove me (after the game: Did you play? / Yes, I played), Remove on the host's own updates, and the Activity log at the bottom (worked out on the phone with the website's code, src/shared/games/activity.ts).
+
+Checked on web with a real turf and a real game (read-only), fake answers for every write: the request sheet and its POST body, the Me list, the review POST body, the tag answer, the activity log. No real writes. iOS and Android bundles build. Not checked on phones.

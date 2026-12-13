@@ -21,6 +21,7 @@ import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type My
 import { ownTitle } from '@/lib/games';
 import { fetchPassport, type PlaceStamp } from '@/lib/passport';
 import { deletionKeep } from '@/lib/deletion';
+import { MyBookings } from '@/components/my-bookings';
 import { turnPushOff } from '@/lib/push';
 import { CLOSE_COPY, errorLine, gateLine } from '@/shared/account/close';
 import { MedalCoin } from '@/components/medal';
@@ -159,6 +160,7 @@ export default function MeScreen() {
       <ProfileCard profile={d.profile} played={d.played} sports={d.sports} onSports={() => setTab('stats')} />
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
+      {tab === 'games' ? <MyBookings reload={reloads} /> : null}
       {tab === 'stats' ? <StatsBody reload={reloads} /> : null}
       {tab === 'matches' ? <MatchesTab d={d} /> : null}
       <OwnerAccess />

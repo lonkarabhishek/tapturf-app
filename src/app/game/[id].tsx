@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -15,7 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { addToGoogle, addToPhone, gameEvent } from '@/lib/calendar';
 import { useSession } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
-import { fetchGame, ownTitle, skillWords, type GameDetail, type Player } from '@/lib/games';
+import { answerTag, fetchGame, myTag, ownTitle, removeUpdate, skillWords, type GameDetail, type Player } from '@/lib/games';
+import { activityLog, activityView, activityWhen } from '@/shared/games/activity';
 import { cityLabel } from '@/lib/turfs';
 import { updatesList, updateWhen } from '@/shared/games/updates';
 import { clockWords, dayWords } from '@/shared/games/when';
@@ -88,6 +89,32 @@ export default function GameScreen() {
     void Share.share({ message: lines.join('\n') }).catch(() => {});
   };
   const isHost = !!game && !!session && session.user.id === game.creator_id;
+  // A tag waiting for this player's answer (the host added them as confirmed).
+  const [tag, setTag] = useState<'pending' | null>(null);
+  const [tagBusy, setTagBusy] = useState(false);
+  const gameId = game?.id ?? null;
+  useEffect(() => {
+    if (!session || !gameId || isHost) return;
+    let live = true;
+    void myTag(gameId).then((t) => live && setTag(t));
+    return () => {
+      live = false;
+    };
+  }, [session, gameId, isHost]);
+  const answer = async (a: 'yes' | 'no' | 'played' | 'not_played') => {
+    if (!gameId) return;
+    setTagBusy(true);
+    const ok = await answerTag(gameId, a);
+    setTagBusy(false);
+    if (ok) {
+      haptic.success();
+      setTag(null);
+      void refresh();
+    } else Alert.alert('Not saved', 'That did not go through. Try again.');
+  };
+  const [allActivity, setAllActivity] = useState(false);
+  const log = game ? activityLog({ game: game as never, hostFirst: (game.host_name ?? '').split(' ')[0] || 'the host', participants: players as never }) : [];
+  const shownLog = activityView(log, allActivity);
   // Straight after posting, the share sheet opens once, as soon as the game has loaded.
   const askedShare = useRef(false);
   useEffect(() => {
@@ -131,6 +158,19 @@ export default function GameScreen() {
           <>
             <GameHero sport={game.sport} title={title} host={game.host_name} level="" photo={turf?.photos[0] ?? null} clock={clock} status={game.status === 'cancelled' ? 'cancelled' : closed ? 'closed' : 'open'} />
 
+            {tag === 'pending' ? (
+              <Card>
+                <ThemedText type="smallBold">{clock?.over ? 'Did you play?' : `${(game.host_name ?? 'The host').split(' ')[0]} added you to this game`}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {clock?.over ? 'Say yes and it counts on your Passport: games, medals and Turfers.' : "You're on the list. Say yes to confirm, or remove yourself if you can't make it."}
+                </ThemedText>
+                <View style={styles.row}>
+                  <Button label={clock?.over ? 'Yes, I played' : "Yes, I'm in"} onPress={() => void answer(clock?.over ? 'played' : 'yes')} loading={tagBusy} />
+                  <Button label={clock?.over ? "No, I didn't" : 'Remove me'} variant="secondary" onPress={() => void answer(clock?.over ? 'not_played' : 'no')} />
+                </View>
+              </Card>
+            ) : null}
+
             {isHost && !closed ? (
               <Card>
                 <ThemedText type="smallBold">Your game is up</ThemedText>
@@ -165,11 +205,28 @@ export default function GameScreen() {
                   return (
                     <View key={u.id ?? `note-${i}`} style={[styles.update, { borderColor: theme.accent }]}>
                       <ThemedText type="small">{u.text}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {u.original ? 'Posted with the game' : ''}
-                        {u.original && when.ago ? ' · ' : ''}
-                        {when.ago}
-                      </ThemedText>
+                      <View style={styles.updateFoot}>
+                        <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+                          {u.original ? 'Posted with the game' : ''}
+                          {u.original && when.ago ? ' · ' : ''}
+                          {when.ago}
+                        </ThemedText>
+                        {isHost && !u.original && u.id ? (
+                          <Pressable
+                            onPress={() =>
+                              Alert.alert('Remove this update?', 'Players who were told keep the message they got.', [
+                                { text: 'Keep it', style: 'cancel' },
+                                { text: 'Remove', style: 'destructive', onPress: async () => ((await removeUpdate(game.id, u.id!)) ? void refresh() : Alert.alert('Not removed', 'Try again.')) },
+                              ])
+                            }
+                            accessibilityRole="button"
+                            hitSlop={8}>
+                            <ThemedText type="small" style={{ color: theme.danger }}>
+                              Remove
+                            </ThemedText>
+                          </Pressable>
+                        ) : null}
+                      </View>
                     </View>
                   );
                 })}
@@ -189,12 +246,32 @@ export default function GameScreen() {
               {!closed && !clock?.over ? <Button label="Add to calendar" variant="secondary" onPress={addToCalendar} /> : null}
               <Button label="Share game" variant="secondary" onPress={shareGame} />
             </View>
+
+            {log.length ? (
+              <Card>
+                <ThemedText type="smallBold">Activity</ThemedText>
+                {shownLog.shown.map((e) => {
+                  const w = activityWhen(e, now);
+                  return (
+                    <View key={e.key} style={styles.logRow}>
+                      <ThemedText type="small">{e.text}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">{`${w.ago} · ${w.stamp}`}</ThemedText>
+                    </View>
+                  );
+                })}
+                {shownLog.more > 0 || allActivity ? (
+                  <Pressable onPress={() => setAllActivity((v) => !v)} accessibilityRole="button" hitSlop={6}>
+                    <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                      {allActivity ? 'Show fewer' : `Show all (${shownLog.more} more)`}
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
+              </Card>
+            ) : null}
           </>
         ) : null}
       </Screen>
-      {game && !closed ? (
-        <JoinBar join={join} full={spotsLeft === 0} price={price ? `${price} a player` : 'Free game'} spots={spotsWords} />
-      ) : null}
+      {game && !closed ? <JoinBar join={join} full={spotsLeft === 0} price={price ? `${price} a player` : 'Free game'} spots={spotsWords} /> : null}
     </View>
   );
 }
@@ -202,6 +279,8 @@ export default function GameScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: Spacing.two },
+  updateFoot: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  logRow: { gap: 1, paddingVertical: 4 },
   updatesHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: 2 },
   update: { gap: 2, marginTop: Spacing.one, borderLeftWidth: 3, paddingLeft: Spacing.two },
 });
