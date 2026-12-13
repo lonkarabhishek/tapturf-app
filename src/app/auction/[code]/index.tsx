@@ -1,10 +1,13 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { PlayerCard, useAuctionTags } from '@/components/player-card';
-import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
-import { ArenaTabs, AU, Label, LivePill, Panel, STAGE } from '@/components/auction-arena';
+import { PlayerCard, useAuctionTagsAll } from '@/components/player-card';
+import { MedalCoin } from '@/components/medal';
+import { Icon } from '@/components/icons';
+import { Image } from 'expo-image';
+import { BidTicker, Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
+import { ArenaTabs, AU, Label, LivePill, Panel, STAGE, TeamMark } from '@/components/auction-arena';
 import { AuctionLogo } from '@/components/auction-cards';
 import { ThemedText } from '@/components/themed-text';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,7 +29,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'players', label: 'Players' },
   { value: 'squads', label: 'Squads' },
 ];
-type List = 'upcoming' | 'sold' | 'unsold';
+type List = 'all' | 'upcoming' | 'sold' | 'unsold';
 
 export const auctionUrl = (code: string, page = '') => `https://www.tapturf.in/auction/${code}${page}`;
 
@@ -41,7 +44,9 @@ export default function AuctionWatchScreen() {
   const [list, setList] = useState<List>('upcoming');
   const [mine, setMine] = useState<{ desk: boolean; owner: boolean }>({ desk: false, owner: false });
   const [refreshing, setRefreshing] = useState(false);
-  const tags = useAuctionTags(ok ? code : '', a?.players.length ?? 0);
+  const tagsAll = useAuctionTagsAll(ok ? code : '', a?.players.length ?? 0);
+  const tags = tagsAll.players;
+  const [find, setFind] = useState('');
   const [card, setCard] = useState<number | null>(null);
 
   useEffect(() => {
@@ -74,7 +79,10 @@ export default function AuctionWatchScreen() {
 
   const t = totals(a);
   const when = atLine(a.settings.at, a.status, now);
-  const shown = a.players.filter((p) => p.status === list);
+  const needle = find.trim().toLowerCase();
+  const shown = a.players.filter((p) => (list === 'all' || p.status === list) && (!needle || p.name.toLowerCase().includes(needle) || (p.set ?? '').toLowerCase().includes(needle)));
+  const host = tagsAll.host ?? null;
+  const hostMedal = host?.medal ?? null;
 
   return (
     <Screen
@@ -110,7 +118,8 @@ export default function AuctionWatchScreen() {
       {tab === 'now' && a.status !== 'done' ? (
         <>
           <Block a={a} now={now} />
-          <Teams a={a} highlight={a.lot?.team} />
+          <BidTicker a={a} />
+          <Teams a={a} highlight={a.lot?.team} owners={tagsAll.owners} plays={tagsAll.plays} onOpen={() => setTab('squads')} />
           <Feed a={a} />
         </>
       ) : null}
@@ -119,6 +128,7 @@ export default function AuctionWatchScreen() {
         <>
           <ArenaTabs
             options={[
+              { value: 'all', label: `All ${a.players.length}` },
               { value: 'upcoming', label: `Upcoming ${t.upcoming}` },
               { value: 'sold', label: `Sold ${t.sold + t.pre}` },
               { value: 'unsold', label: `Unsold ${t.unsold}` },
@@ -126,8 +136,24 @@ export default function AuctionWatchScreen() {
             value={list}
             onChange={setList}
           />
+          <TextInput
+            value={find}
+            onChangeText={setFind}
+            placeholder="Find a player"
+            placeholderTextColor={AU.dim}
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            accessibilityLabel="Find a player by name or set"
+            style={styles.find}
+          />
           <Panel>
-            <View style={styles.listPad}>{shown.length ? shown.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players here yet.</Text>}</View>
+            <View style={styles.listPad}>
+              {shown.length ? (
+                shown.map((p) => <PlayerLine key={p.id} a={a} p={p} tag={tags[p.id]} onOpen={(x) => setCard(x.id)} />)
+              ) : (
+                <Text style={styles.meta}>{needle ? 'No player by that name.' : 'No players here yet.'}</Text>
+              )}
+            </View>
           </Panel>
         </>
       ) : null}
@@ -136,20 +162,30 @@ export default function AuctionWatchScreen() {
         ? a.teams.map((team) => {
             const squad = squadOf(a, team.id);
             const spent = squad.reduce((s, p) => s + (p.price ?? 0), 0);
+            const ownerTag = tagsAll.owners[team.id];
+            const plays = tagsAll.plays.includes(team.id);
             return (
               <Panel key={team.id} glow={team.color}>
                 <View style={[styles.squadHead, { backgroundColor: `${team.color}22` }]}>
                   <View style={[styles.squadStripe, { backgroundColor: team.color }]} />
+                  <TeamMark code={a.code} team={team} size={40} />
                   <View style={styles.flex}>
                     <Text style={styles.squadName} numberOfLines={1}>
                       {team.name}
                     </Text>
                     <Label>
-                      {squad.length} players · spent {money(spent, a.settings.unit)}
+                      {squad.length}/{a.settings.maxSquad} players · spent {money(spent, a.settings.unit)} · {money(Math.max(0, team.purse - spent), a.settings.unit)} left
                     </Label>
+                    {team.owner || ownerTag ? (
+                      <Text style={styles.meta} numberOfLines={1}>
+                        {`Owner: ${[team.owner, ownerTag ? `@${ownerTag.u}` : null].filter(Boolean).join(' ')}${plays ? ', also plays' : ''}`}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
-                <View style={styles.listPad}>{squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}</View>
+                <View style={styles.listPad}>
+                  {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} tag={tags[p.id]} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}
+                </View>
               </Panel>
             );
           })
@@ -157,7 +193,7 @@ export default function AuctionWatchScreen() {
 
       <View style={styles.head}>
         <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Text style={styles.kicker}>PLAYER AUCTION{a.tournament ? ` · ${a.tournament.name.toUpperCase()}` : ''}</Text>
+        <Text style={styles.kicker}>PLAYER AUCTION</Text>
         <View style={styles.titleRow}>
           <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={56} />
           <Text style={[styles.title, styles.flex]}>{a.name}</Text>
@@ -168,6 +204,49 @@ export default function AuctionWatchScreen() {
           <Stat n={t.sold + t.pre} label="In squads" gold />
         </View>
         {when ? <Text style={styles.meta}>{when}</Text> : null}
+        {a.tournament ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
+            accessibilityRole="link"
+            accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
+            style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
+            <Icon name="trophy" size={18} color={AU.lilacLight} />
+            <Text style={[styles.linkText, styles.flex]} numberOfLines={1}>
+              {a.tournament.name}
+            </Text>
+            <Text style={styles.linkText}>›</Text>
+          </Pressable>
+        ) : null}
+        {host ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
+            accessibilityRole="link"
+            accessibilityLabel={`Organised by ${host.name}. Open their profile`}
+            style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
+            <View>
+              {host.photo ? (
+                <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
+              ) : (
+                <View style={[styles.hostPhoto, styles.hostInitial]}>
+                  <Text style={styles.linkText}>{host.name.slice(0, 1).toUpperCase()}</Text>
+                </View>
+              )}
+              {hostMedal ? (
+                <View style={styles.hostMedal}>
+                  <MedalCoin id={hostMedal} size={16} />
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.meta}>Organised by</Text>
+              <Text style={styles.linkText} numberOfLines={1}>
+                {host.name}
+                {host.verified ? ' ✓' : ''}
+              </Text>
+            </View>
+            <Text style={styles.linkText}>›</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.actions}>
@@ -198,6 +277,13 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  find: { borderWidth: 1, borderColor: AU.line, backgroundColor: AU.bg, color: AU.ink, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 11, fontSize: 15 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingHorizontal: 12, minHeight: 48, paddingVertical: 6 },
+  pressedRow: { opacity: 0.8 },
+  linkText: { color: AU.ink, fontSize: 15, fontWeight: '700' },
+  hostPhoto: { width: 36, height: 36, borderRadius: 18 },
+  hostInitial: { backgroundColor: '#3D5546', alignItems: 'center', justifyContent: 'center' },
+  hostMedal: { position: 'absolute', right: -4, bottom: -4, backgroundColor: '#fff', borderRadius: 10, padding: 1 },
   topBar: { backgroundColor: AU.bg, borderRadius: 22, paddingVertical: 8, paddingLeft: 14, paddingRight: 8 },
   title: { color: AU.ink, fontSize: 30, lineHeight: 34, fontWeight: '900', letterSpacing: -0.8 },
   meta: { color: AU.dim, fontSize: 13, lineHeight: 19 },

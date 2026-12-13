@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { money, squadOf, teamMoney, topBuys, totals } from '@/shared/auction/rules';
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
 import { Icon } from '@/components/icons';
+import { AuctionLogo } from '@/components/auction-cards';
 
 /**
  * What a finished auction leaves behind (website Results): the headline numbers and the dearest buy,
@@ -17,7 +18,7 @@ import { Icon } from '@/components/icons';
 export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => void }) {
   const unit = a.settings.unit;
   const all = totals(a);
-  const buys = topBuys(a, 5);
+  const buys = topBuys(a, 10);
   const top = buys[0] ?? null;
   const topTeam = top ? teamOf(a, top.team) : null;
   const unsold = a.players.filter((p) => p.status === 'unsold');
@@ -28,11 +29,18 @@ export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => voi
         <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <LinearGradient colors={['rgba(245,196,81,0.22)', 'rgba(245,196,81,0.03)', 'rgba(22,33,26,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={styles.heroTop}>
-          <LinearGradient colors={[AU.goldLight, AU.gold, AU.goldDeep]} style={styles.trophy}>
-            <Icon name="trophy" size={26} color="#3A2600" />
-          </LinearGradient>
+          {(a.logo ?? 0) > 0 ? (
+            <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={52} />
+          ) : (
+            <LinearGradient colors={[AU.goldLight, AU.gold, AU.goldDeep]} style={styles.trophy}>
+              <Icon name="trophy" size={26} color="#3A2600" />
+            </LinearGradient>
+          )}
           <View style={styles.flex}>
             <Text style={styles.kicker}>AUCTION COMPLETE</Text>
+            <Ink style={styles.heroName} lines={2}>
+              {a.name}
+            </Ink>
             <Text style={styles.heroSub}>
               {a.teams.length} teams · {all.sold + all.pre} players in squads
             </Text>
@@ -101,9 +109,11 @@ export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => voi
                     </Ink>
                     {t ? (
                       <View style={styles.teamLine}>
-                        <View style={[styles.dot, { backgroundColor: t.color }]} />
+                        <TeamMark code={a.code} team={t} size={18} />
                         <Text style={styles.small} numberOfLines={1}>
                           {t.name}
+                          {p.role ? ` · ${ROLE_LABEL[p.role]}` : ''}
+                          {p.price != null && p.price === p.base ? ' · at base price' : ''}
                         </Text>
                       </View>
                     ) : null}
@@ -278,8 +288,9 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 24, borderWidth: 1, borderColor: 'rgba(245,196,81,0.35)', backgroundColor: AU.bg, padding: 16, gap: 12, overflow: 'hidden' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   trophy: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  trophyIcon: { fontSize: 26 },
   kicker: { color: AU.gold, fontSize: 13, fontWeight: '900', letterSpacing: 2.6 },
+  heroName: { fontSize: 20, lineHeight: 24, fontWeight: '900', marginTop: 2 },
+  trophyIcon: { fontSize: 26 },
   heroSub: { color: AU.soft, fontSize: 14, marginTop: 2 },
   tiles: { flexDirection: 'row', gap: 8 },
   tile: { flex: 1, borderRadius: 16, borderWidth: 1, borderColor: AU.line, backgroundColor: 'rgba(255,255,255,0.045)', padding: 12, gap: 4 },

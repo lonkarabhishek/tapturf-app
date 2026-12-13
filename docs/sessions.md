@@ -713,3 +713,19 @@ Checked on web with the real auction list (a read-only GET): 9 paused, 7 finishe
 - An auction's page now opens on the action: a slim dark bar with the status (Live, Paused, Starting soon, Finished) and Sound, then the Now / Players / Squads tabs and what is happening (the player on the block or starting soon, teams, the feed). The details card (name, teams, players, in squads, auction day) is under it, above Share.
 
 Checked on web with a real auction (a read-only GET): the order and the look. No writes. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · Me figures tappable, auction page brought up to the website
+- Me card: Games, Turfers and Sports are buttons (Games and Turfers open those lists, Sports opens the Stats tab). Under them a row of every sport played with its games ("Football 8, Cricket 4"), most first, scrolling sideways; a tap opens Stats.
+- Auction page, gaps found by comparing with the website's follower page, now filled:
+  - The auction's logo (top bar, details card, Results header with the auction's name).
+  - Team logos were already drawn when a team has one; Selenda's four teams have none uploaded, so those show initials, as on the website.
+  - Organised by: photo, best medal, name, tick, opens their profile. The tournament it is for is a link.
+  - Bids on the player on the block, newest first, with team logos.
+  - Team rows: owner with @handle and "also plays", pre-selected names (★), tap to open Squads.
+  - Squads: team logo, "N/max players · spent X · Y left", owner line.
+  - Players: an All filter and "Find a player"; rows show set and stats, the medal on the photo, and ON THE BLOCK.
+  - Results: Top buys is 10 (was 5) with team logos, role and "at base price".
+  - Player card: the team's logo on the "sold to" line.
+- Not done yet (website only for now): team and squad posters, Copy squad, Excel/CSV downloads, the whole history list, the recent sales list, "N not put up" in Unsold, the big screen link.
+
+Checked on web with real auctions (read-only GETs: Gulipathar, live with logos; Magnetic Premier League, finished): logos and photos asked for (99 image requests), organiser, owners, All 85, search, squads, results. No writes. iOS and Android bundles build. Not checked on phones.

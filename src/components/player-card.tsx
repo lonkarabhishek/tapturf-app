@@ -4,13 +4,15 @@ import { useEffect, useState } from 'react';
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Photo, teamOf } from '@/components/auction';
+import { TeamMark } from '@/components/auction-arena';
 import { MEDAL_BY_ID, MedalCoin } from '@/components/medal';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { readAuctionTags } from '@/lib/auctionApi';
 import { money } from '@/shared/auction/rules';
-import type { PlayerTag, PlayerTags } from '@/shared/auction/tags';
+import type { AuctionHost } from '@/shared/auction/host';
+import type { OwnerTags, PlayerTag, PlayerTags } from '@/shared/auction/tags';
 import { ROLE_LABEL, type Auction, type Player } from '@/shared/auction/types';
 
 /**
@@ -23,15 +25,23 @@ import { ROLE_LABEL, type Auction, type Player } from '@/shared/auction/types';
 const TAGS_EVERY_MS = 5 * 60_000;
 
 /** The auction's player tags (GET /api/auction/<code>/tags), read once and every 5 minutes while the app is in front. */
+/** Everything the tags read answers: players' profiles, owners' profiles, teams whose owner plays, and the organiser (undefined: not asked yet or could not be). */
+export type AuctionTagsAll = { players: PlayerTags; owners: OwnerTags; plays: number[]; host: AuctionHost | null | undefined };
+const NO_TAGS: AuctionTagsAll = { players: {}, owners: {}, plays: [], host: undefined };
+
 export function useAuctionTags(code: string, players: number): PlayerTags {
-  const [tags, setTags] = useState<PlayerTags>({});
+  return useAuctionTagsAll(code, players).players;
+}
+
+export function useAuctionTagsAll(code: string, players: number): AuctionTagsAll {
+  const [tags, setTags] = useState<AuctionTagsAll>(NO_TAGS);
   useEffect(() => {
     if (!code) return;
     let off = false;
     const load = () => {
       if (AppState.currentState !== 'active') return;
       void readAuctionTags(code).then((t) => {
-        if (!off && t) setTags(t.players);
+        if (!off && t) setTags((was) => ({ ...t, host: t.host === undefined ? was.host : t.host }));
       });
     };
     const first = setTimeout(load, 300);
@@ -108,8 +118,9 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
             </View>
           </View>
 
-          <LinearGradient colors={standColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stand}>
-            <ThemedText style={[styles.standText, { color: standText }]}>{where.line}</ThemedText>
+          <LinearGradient colors={standColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stand, styles.standRow]}>
+            {team && where.tone === 'team' ? <TeamMark code={a.code} team={team} size={28} /> : null}
+            <ThemedText style={[styles.standText, styles.flex, { color: standText }]}>{where.line}</ThemedText>
           </LinearGradient>
 
           {s.note ? <ThemedText style={styles.note}>{`“${s.note}”`}</ThemedText> : null}
@@ -183,6 +194,7 @@ const styles = StyleSheet.create({
   chip: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   chipText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
   stand: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
+  standRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   standText: { fontSize: 15, lineHeight: 21, fontWeight: 700 },
   note: { fontSize: 16, lineHeight: 23, fontStyle: 'italic' },
   numbers: { flexDirection: 'row', gap: Spacing.two },

@@ -6,10 +6,12 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Amount, AU, BigAmount, ClockRing, inkOn, Ink, Label, Panel, STAGE, TeamMark } from '@/components/auction-arena';
 import { Hammer } from '@/components/auction-hammer';
 import { Icon } from '@/components/icons';
+import { MedalCoin } from '@/components/medal';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { imageUrl } from '@/lib/auctionApi';
-import { clockLeft, lotNext, money, soldWords, teamMoney, totals } from '@/shared/auction/rules';
+import { clockLeft, lotNext, money, preselectedOf, soldWords, teamMoney, totals } from '@/shared/auction/rules';
+import { ownerWords, PLAYS_WORD, type OwnerTags, type PlayerTag } from '@/shared/auction/tags';
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
 
 /** Shared pieces of the auction screens: the player on the block, the teams' purses, a player line. */
@@ -262,7 +264,7 @@ function Moment({ a, now }: { a: Auction; now: number }) {
 }
 
 /** Each team (website TeamsRail list): its mark, purse used, squad, what it can still bid; the leader marked. */
-export function Teams({ a, highlight }: { a: Auction; highlight?: number | null }) {
+export function Teams({ a, highlight, owners, plays, onOpen }: { a: Auction; highlight?: number | null; owners?: OwnerTags; plays?: readonly number[]; onOpen?: (teamId: number) => void }) {
   const unit = a.settings.unit;
   return (
     <Panel>
@@ -272,8 +274,15 @@ export function Teams({ a, highlight }: { a: Auction; highlight?: number | null 
           const m = teamMoney(t, a.players, a.settings);
           const leads = a.lot?.team === t.id;
           const used = t.purse > 0 ? Math.min(100, Math.round((m.spent / t.purse) * 100)) : 0;
+          const pre = preselectedOf(a, t.id);
+          const own = ownerWords(t.owner, owners?.[t.id], plays?.includes(t.id) ?? false);
+          const ownLine = own ? [own.name, own.handle].filter(Boolean).join(' ') + (own.plays ? `, ${PLAYS_WORD}` : '') : null;
+          const Row = onOpen ? Pressable : View;
           return (
-            <View key={t.id} style={[styles.teamRow, (leads || highlight === t.id) && { backgroundColor: `${t.color}22`, borderColor: `${t.color}77` }]}>
+            <Row
+              key={t.id}
+              {...(onOpen ? { onPress: () => onOpen(t.id), accessibilityRole: 'button' as const, accessibilityLabel: `${t.name}, open its squad` } : {})}
+              style={[styles.teamRow, (leads || highlight === t.id) && { backgroundColor: `${t.color}22`, borderColor: `${t.color}77` }]}>
               <TeamMark code={a.code} team={t} size={38} />
               <View style={styles.flex}>
                 <View style={styles.teamTop}>
@@ -291,8 +300,17 @@ export function Teams({ a, highlight }: { a: Auction; highlight?: number | null 
                 </View>
                 <Text style={styles.small} numberOfLines={1}>
                   {m.squad}/{a.settings.maxSquad} players{m.needed > 0 ? ` · needs ${m.needed}` : ''}
-                  {t.owner ? ` · ${t.owner}` : ''}
                 </Text>
+                {ownLine ? (
+                  <Text style={styles.small} numberOfLines={1}>
+                    {`Owner: ${ownLine}`}
+                  </Text>
+                ) : null}
+                {pre.length ? (
+                  <Text style={[styles.small, styles.lilacText]} numberOfLines={1}>
+                    {`★ ${pre.map((x) => x.name).join(', ')}`}
+                  </Text>
+                ) : null}
               </View>
               <View style={styles.right}>
                 <Amount value={m.left} unit={unit} style={styles.purse} />
@@ -300,7 +318,8 @@ export function Teams({ a, highlight }: { a: Auction; highlight?: number | null 
                   max <Amount value={m.maxBid} unit={unit} />
                 </Text>
               </View>
-            </View>
+              {onOpen ? <Text style={styles.chev}>›</Text> : null}
+            </Row>
           );
         })}
       </View>
@@ -308,16 +327,32 @@ export function Teams({ a, highlight }: { a: Auction; highlight?: number | null 
   );
 }
 
-export function PlayerLine({ a, p, onOpen }: { a: Auction; p: Player; onOpen?: (p: Player) => void }) {
+export function PlayerLine({ a, p, onOpen, tag }: { a: Auction; p: Player; onOpen?: (p: Player) => void; tag?: PlayerTag | null }) {
   const t = teamOf(a, p.team);
+  const onBlock = a.lot?.player === p.id && a.status === 'live';
+  const more = [p.set, statLine({ ...p, role: null })].filter(Boolean).join(' · ');
   const Row = onOpen ? Pressable : View;
   return (
     <Row {...(onOpen ? { onPress: () => onOpen(p), accessibilityRole: 'button' as const, accessibilityLabel: `${p.name}, open their card` } : {})} style={styles.playerRow}>
-      <Photo a={a} p={p} size={38} radius={12} />
+      <View>
+        <Photo a={a} p={p} size={38} radius={12} />
+        {tag?.medal ? (
+          <View style={styles.medalPin}>
+            <MedalCoin id={tag.medal} size={18} />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.flex}>
-        <Ink style={styles.playerName} lines={1}>
-          {p.name}
-        </Ink>
+        <View style={styles.nameRow}>
+          <Ink style={[styles.playerName, styles.shrink]} lines={1}>
+            {p.name}
+          </Ink>
+          {onBlock ? (
+            <View style={styles.blockChip}>
+              <Text style={styles.blockChipText}>ON THE BLOCK</Text>
+            </View>
+          ) : null}
+        </View>
         <Text style={styles.small} numberOfLines={1}>
           {p.status === 'sold' ? (
             <Text style={{ color: t?.color ?? AU.dim, fontWeight: '700' }}>{`${t?.name ?? ''}${p.retained ? ' · Pre-selected' : ''}`}</Text>
@@ -328,10 +363,42 @@ export function PlayerLine({ a, p, onOpen }: { a: Auction; p: Player; onOpen?: (
           )}
           {p.role ? ` · ${ROLE_LABEL[p.role]}` : ''}
         </Text>
+        {more ? (
+          <Text style={styles.small} numberOfLines={1}>
+            {more}
+          </Text>
+        ) : null}
       </View>
       {p.status === 'sold' ? <Amount value={p.price} unit={a.settings.unit} style={styles.goldStrong} /> : null}
       {onOpen ? <Text style={styles.chev}>›</Text> : null}
     </Row>
+  );
+}
+
+/** The bids on the player on the block, newest first (website BidTicker): each team's mark, name and bid. */
+export function BidTicker({ a }: { a: Auction }) {
+  const lot = a.lot;
+  if (!lot || a.status !== 'live') return null;
+  const bids = a.feed.filter((f) => f.k === 'bid' && f.lot === lot.no).slice(0, 8);
+  if (!bids.length) return null;
+  return (
+    <Panel>
+      <View style={styles.listPad}>
+        <Label>{`Bids on this player · ${bids.length}`}</Label>
+        {bids.map((f, i) => {
+          const t = teamOf(a, f.team);
+          return (
+            <View key={f.id} style={[styles.tickRow, i === 0 ? { backgroundColor: `${t?.color ?? '#ffffff'}22` } : null]}>
+              {t ? <TeamMark code={a.code} team={t} size={26} /> : null}
+              <Text style={[styles.soft, styles.flex]} numberOfLines={1}>
+                {t?.name ?? 'A team'}
+              </Text>
+              <Amount value={f.amount} unit={a.settings.unit} style={i === 0 ? styles.goldStrong : styles.strong} />
+            </View>
+          );
+        })}
+      </View>
+    </Panel>
   );
 }
 
@@ -437,6 +504,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   initials: { alignItems: 'center', justifyContent: 'center' },
   sound: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, minHeight: 36 },
+  medalPin: { position: 'absolute', right: -5, bottom: -5, backgroundColor: '#fff', borderRadius: 12, padding: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
+  blockChip: { backgroundColor: AU.urgent, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  blockChipText: { color: '#fff', fontSize: 9, fontWeight: '900', letterSpacing: 0.8 },
+  tickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10 },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: 7 },
 });
 
