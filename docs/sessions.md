@@ -869,3 +869,9 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 ### 13 Dec · loading placeholders instead of a lone spinner
 - Every loading spot (33 of them) showed one bouncing tennis ball on an empty screen. Now they show grey shapes of what is coming, pulsing gently (components/skeleton.tsx), shaped per screen: turf rows on Turfs and Trending, game cards on Games and My games, a turf page, an auction stage on auctions and live scores, a page for Me, Passport, profiles, tournaments, game pages and the owner's screens, and list cards elsewhere. Home shows placeholders for "Next 2 days" and "Games you can join" while they load. After 4 seconds: "Still loading… a slow connection can take a few seconds." No pulse when the phone asks for reduced motion.
 - Checked on web with the network held back on purpose: Turfs, Games, a turf page and an auction page show their shapes; the slow line appears. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · first iOS build: waiting on Apple credentials
+- Bundle ID was already in.tapturf.app (iOS and Android); unchanged.
+- Added ios.infoPlist.ITSAppUsesNonExemptEncryption = false (the app uses only standard HTTPS), so TestFlight builds don't stop on the export-compliance question.
+- EAS created the "production" channel for store builds; it now points at branch main, where the daily updates go, so TestFlight builds get them too. iOS buildNumber starts at 1 (kept on EAS, auto-increments).
+- First build attempt stopped: no iOS distribution certificate or provisioning profile yet, and EAS can't create them without signing in to Apple (two-step code), which a cloud session can't do. Needs Abhishek: set up the credentials once from a computer, plus an App Store Connect API key on expo.dev for sending builds to TestFlight. Nothing reached TestFlight yet.
