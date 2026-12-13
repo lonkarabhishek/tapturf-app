@@ -6,6 +6,8 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chips, InningsCard, Row } from '@/components/cricket';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
+import { OwnerTagField } from '@/components/owner-tag-field';
+import type { PlayerHit } from '@/lib/gameEdit';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -179,7 +181,15 @@ const NEED_TITLE: Record<Need, string> = { striker: 'Who is on strike?', nonStri
 function Picker({ match, view, need, onEvent }: { match: Match; view: MatchView; need: Need; onEvent: (e: MatchEvent) => void }) {
   const theme = useTheme();
   const [name, setName] = useState('');
+  const signedIn = !!useSession();
   const side = need === 'bowler' ? view.current.bowling : view.current.batting;
+  // A TapTurf player picked from search comes in under their profile name, tagged (website scorer/PlayerSearch.tsx).
+  const tagged = new Set([...view.teams.a.players, ...view.teams.b.players].map((x) => x.tag?.u).filter((u): u is string => !!u));
+  const addTagged = (h: PlayerHit) => {
+    const player = newPlayerId(match, side);
+    const n = h.name.trim().slice(0, 40) || h.u;
+    onEvent(need === 'bowler' ? { type: 'setBowler', player, name: n, tag: { u: h.u } } : { type: 'setBatter', player, name: n, tag: { u: h.u }, end: need === 'striker' ? 'striker' : 'nonStriker' });
+  };
   const add = () => {
     const n = name.trim();
     if (!n) return;
@@ -190,7 +200,7 @@ function Picker({ match, view, need, onEvent }: { match: Match; view: MatchView;
   const options =
     need === 'bowler'
       ? view.bowlerOptions.map((o) => ({ id: o.id, label: o.name, sub: o.balls ? `${o.overs} ov, ${o.wickets}/${o.runs}` : '', blocked: o.blocked }))
-      : view.batterOptions.map((o) => ({ id: o.id, label: o.name, sub: o.retiredHurt ? `retired hurt, ${o.runs} (${o.balls})` : '', blocked: null as null | string }));
+      : view.batterOptions.map((o) => ({ id: o.id, label: o.name, sub: o.retiredHurt ? `retired hurt, ${o.runs} (${o.balls})` : o.tag ? `@${o.tag.u}` : '', blocked: null as null | string }));
   return (
     <Card>
       <ThemedText type="smallBold">{NEED_TITLE[need]}</ThemedText>
@@ -221,6 +231,16 @@ function Picker({ match, view, need, onEvent }: { match: Match; view: MatchView;
           <Button label="Add" onPress={add} disabled={!name.trim()} />
         </View>
       </View>
+      <OwnerTagField
+        tag={null}
+        signedIn={signedIn}
+        taken={[...tagged]}
+        label="Or tag a TapTurf player (optional)"
+        hint="They come in under their profile name, and the match shows on their profile. Only people who let others find them show up."
+        tagged="tagged"
+        onPick={addTagged}
+        onClear={() => {}}
+      />
     </Card>
   );
 }

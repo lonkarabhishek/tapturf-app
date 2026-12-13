@@ -842,3 +842,8 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 - Desk, Players: "Tag their TapTurf profile" when adding a player (player_add username).
 - Register: "Show my TapTurf profile and medals on my player card" for someone whose profile can be tagged (profile: true), as on the website.
 - Checked on web with stand-ins only: team_edit, team_tag and team_owner_plays sent for an edit; the purse-too-low message; Public to Private; player_add with the username; register with profile: true. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · tag TapTurf players in the cricket scorer and sport scoreboards
+- Cricket scorer: when picking who is on strike, the non-striker or the bowler, "Or tag a TapTurf player" searches profiles; picking one brings them in under their profile name with the tag (setBatter / setBowler with tag, the engine's own events, sent on the live link as before). Tagged players show @username in the batter list. Someone already tagged in the match can't be picked twice.
+- Sport scoreboards: for singles in badminton, pickleball, tennis, table tennis and padel (where the website offers it), each side can be a tagged TapTurf player (setup.tags). Swap swaps the tags too.
+- Checked on web with stand-ins: the stored event carries tag {u: rahul_k}; the board's setup carries both tags with doubles off. iOS and Android bundles build. Not checked on phones.

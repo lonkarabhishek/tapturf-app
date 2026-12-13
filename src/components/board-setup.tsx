@@ -5,6 +5,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Icon, sportIconName, type IconName } from '@/components/icons';
 import { TextField } from '@/components/inputs';
+import { OwnerTagField } from '@/components/owner-tag-field';
+import { useSession } from '@/lib/auth';
+import type { PlayerHit } from '@/lib/gameEdit';
+import { PLAYER_SPORTS } from '@/shared/board/common';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -41,6 +45,11 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
   const [teamB, setTeamB] = useState('');
   const [rules, setRules] = useState<AnyRules>(() => ({ ...SPORT_ENGINES[first ?? 'football'].defaults }));
   const [last, setLast] = useState<Last>({});
+  // Singles in a racquet sport: each side can be a tagged TapTurf player (website board/Sheets.tsx, setup.tags).
+  const [tagA, setTagA] = useState<PlayerHit | null>(null);
+  const [tagB, setTagB] = useState<PlayerHit | null>(null);
+  const signedIn = !!useSession();
+  const singles = PLAYER_SPORTS.includes(sport) && (rules as { doubles?: unknown }).doubles === false;
   const engine = SPORT_ENGINES[sport];
   const presets = engine.presets as RulePreset<AnyRules>[];
   const label = SPORT_LIST.find((s) => s.sport === sport)?.label ?? 'Match';
@@ -98,6 +107,8 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
     haptic.tap();
     setTeamA(teamB);
     setTeamB(teamA);
+    setTagA(tagB);
+    setTagB(tagA);
   };
 
   const start = () => {
@@ -106,7 +117,13 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
     const next: Last = { ...last, [sport]: { teamA: a, teamB: b, rules } };
     void writeKey(LAST_KEY, JSON.stringify(next));
     haptic.success();
-    onStart(newBoard(sport, { teamA: a || undefined, teamB: b || undefined, rules }, { now: wallNow() }));
+    onStart(
+      newBoard(
+        sport,
+        { teamA: a || undefined, teamB: b || undefined, rules, ...(singles && (tagA || tagB) ? { tags: { ...(tagA ? { a: { u: tagA.u } } : {}), ...(tagB ? { b: { u: tagB.u } } : {}) } } : {}) },
+        { now: wallNow() },
+      ),
+    );
   };
 
   const nameA = teamA.trim() || 'Red';
@@ -169,6 +186,36 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
           </ThemedText>
         </Pressable>
       </View>
+      {singles ? (
+        <>
+          <OwnerTagField
+            tag={tagA}
+            signedIn={signedIn}
+            taken={tagB ? [tagB.u] : []}
+            label="Tag player 1's TapTurf profile (optional)"
+            hint="The match shows on their profile. Only people who let others find them show up."
+            tagged="player 1"
+            onPick={(h) => {
+              setTagA(h);
+              setTeamA(h.name.slice(0, 40));
+            }}
+            onClear={() => setTagA(null)}
+          />
+          <OwnerTagField
+            tag={tagB}
+            signedIn={signedIn}
+            taken={tagA ? [tagA.u] : []}
+            label="Tag player 2's TapTurf profile (optional)"
+            hint="Only people who let others find them show up."
+            tagged="player 2"
+            onPick={(h) => {
+              setTagB(h);
+              setTeamB(h.name.slice(0, 40));
+            }}
+            onClear={() => setTagB(null)}
+          />
+        </>
+      ) : null}
 
       {presets.length ? <ThemedText style={styles.h}>Rules</ThemedText> : null}
       {presets.map((p) => (

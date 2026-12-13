@@ -4,7 +4,8 @@ Full comparison redone 13 Dec 2026 (tapturf.in code at 1169cd6 against this app)
 
 ## Where you can tag a TapTurf player in the app
 - Can (13 Dec): auction create (owner tag, owner also plays), auction desk teams (owner tag, owner also plays, edit/add/remove teams), auction desk add player (player tag), auction registration ("show my profile"), game edit (confirmed players), your own game tags.
-- Cannot yet: cricket scorer, sport scoreboards, tournaments (owners, helpers, squads), game create, editing a player's tag after adding.
+- Can (13 Dec, later): cricket scorer (a batter or bowler coming in), sport scoreboards (singles in racquet sports, as on the website).
+- Cannot yet: tournaments (owners, helpers, squads), game create, editing a player's tag after adding (auction desk), tagging someone already in a cricket match (tagPlayer).
 
 ## Auctions
 | Feature | App | Size | Core |
@@ -46,13 +47,15 @@ Full comparison redone 13 Dec 2026 (tapturf.in code at 1169cd6 against this app)
 | Feature | App | Size | Core |
 |---|---|---|---|
 | Cricket scorer basics and live link | Done | - | yes |
-| Cricket scorer: tag TapTurf players | Missing (engine supports it; no search screen) | M | yes |
+| Cricket scorer: tag TapTurf players coming in | DONE 13 Dec | - | yes |
+| Cricket scorer: tag someone already in (tagPlayer) | Missing | S | yes |
 | Cricket scorer: retire, rename, change overs/players, abandon, change bowler mid-over | Missing | M | yes |
 | Saved matches, my live links | Missing | M | yes |
 | Live link Public / Private | Missing | S | yes |
 | POTM card, charts, image share | Missing | M | no |
 | Sport scoreboards basics and live link | Done | - | yes |
-| Sport scoreboards: tag players, rules mid-match, set the clock | Missing | M | yes |
+| Sport scoreboards: tag players (singles racquet sports) | DONE 13 Dec | - | yes |
+| Sport scoreboards: rules mid-match, set the clock | Missing | M | yes |
 | View counts | Read possible; counting needs a website change | S | no |
 
 ## Games and hosting
@@ -97,8 +100,8 @@ Full comparison redone 13 Dec 2026 (tapturf.in code at 1169cd6 against this app)
 
 ## Build order (core first)
 1. DONE 13 Dec: auction desk teams, owner tags, owner plays, player tags, Public/Private, take down, register profile.
-2. Cricket scorer: tag players, retire, rename, change overs, abandon; live Public/Private; saved matches.
-3. Sport scoreboards: tag players, rules, clock.
+2. Cricket scorer: DONE tag players coming in; still retire, rename, change overs, abandon, tag someone already in; live Public/Private; saved matches.
+3. Sport scoreboards: DONE tag players; still rules, clock.
 4. Tournament organiser desk: results, fixtures, teams with owners and "also plays", settings, awards, helpers, claim, take down; then score live from a fixture and squads.
 5. Profile editing: name, username, tag switch, photo.
 6. Hosting: confirmed players at create, repeat games; then Ready to Play and invites.
