@@ -815,3 +815,8 @@ Checked on web with the real auction list (read-only; in a local copy every paus
 - Each team on "New auction" now has "Tag the owner's TapTurf profile": search by name or @username (only people who let others find them show up, GET /api/players/search), pick one, and it shows as a chip with Remove. Picking fills the owner's name if it is empty. One profile can't be tagged on two teams. Each team also has "The owner also plays" (needs an owner's name or tag first).
 - After the auction is created, the app saves each tag and "also plays" as its own change with the organiser's secret (ops team_tag and team_owner_plays, the same calls the website's desk makes); the server checks the secret and that the profile is public. Anything it refuses shows in a message after the desk opens.
 - Checked on web with stand-ins only (no real auction created): the search, the chip, the duplicate block, the "needs a name" message, and the create sending team_tag for team 1 and team_owner_plays for team 2. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · clear warning for team names on New auction
+- The faint grey line above "Create auction" is now a red box, "Can't create yet", that names the problem: "Team 1 and Team 3 have the same name, “Strikers”. Give each team its own name." or "Team 3 needs a name." Names are compared ignoring capitals and extra spaces, as the website does.
+- The clashing teams' name boxes get a red border and a line under them ("Same name as Team 1..." / "Team 3 has this name too."). A fresh form shows no errors; empty names are flagged only once some team has a name.
+- Checked on web (no writes). iOS and Android bundles build. Not checked on phones.

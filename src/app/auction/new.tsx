@@ -60,6 +60,28 @@ export default function NewAuctionScreen() {
   }, [signedIn]);
 
   const why = formWhy(f);
+  // Which team names clash or are missing, said plainly next to the teams and above the button.
+  const names = f.teams.map((t) => t.name.replace(/\s+/g, ' ').trim());
+  const teamErr = (i: number): string | null => {
+    const n = names[i].toLowerCase();
+    if (!n) return why === 'team_names' && names.some((x) => x) ? 'Give this team a name.' : null;
+    const first = names.findIndex((x) => x.toLowerCase() === n);
+    if (first !== i) return `Same name as Team ${first + 1}. Give each team its own name.`;
+    return names.some((x, j) => j !== i && x.toLowerCase() === n) ? `Team ${names.findIndex((x, j) => j !== i && x.toLowerCase() === n) + 1} has this name too.` : null;
+  };
+  const clash = (() => {
+    const seen = new Map<string, number[]>();
+    names.forEach((x, i) => x && seen.set(x.toLowerCase(), [...(seen.get(x.toLowerCase()) ?? []), i + 1]));
+    const dup = [...seen.values()].find((v) => v.length > 1);
+    if (dup)
+      return `${dup
+        .map((n) => `Team ${n}`)
+        .join(' and ')
+        .replace(/ and (?=.* and )/g, ', ')} have the same name, “${names[dup[0] - 1]}”. Give each team its own name.`;
+    const empty = names.map((x, i) => (x ? 0 : i + 1)).filter(Boolean);
+    if (empty.length) return `${empty.map((n) => `Team ${n}`).join(', ')} ${empty.length > 1 ? 'need' : 'needs'} a name.`;
+    return null;
+  })();
   const s = formSettings(f);
 
   const create = async () => {
@@ -149,7 +171,7 @@ export default function NewAuctionScreen() {
         <Card key={i}>
           <View style={styles.row}>
             <View style={styles.flex}>
-              <TextField label={`Team ${i + 1}`} value={t.name} onChangeText={(v) => team(i, { name: v })} maxLength={TEAM_MAX} />
+              <TextField label={`Team ${i + 1}`} value={t.name} onChangeText={(v) => team(i, { name: v })} maxLength={TEAM_MAX} style={teamErr(i) ? { borderColor: theme.danger, borderWidth: 1.5 } : undefined} />
             </View>
             {f.teams.length > MIN_TEAMS ? (
               <Pressable
@@ -167,6 +189,11 @@ export default function NewAuctionScreen() {
               </Pressable>
             ) : null}
           </View>
+          {teamErr(i) ? (
+            <ThemedText type="small" style={{ color: theme.danger }}>
+              {teamErr(i)}
+            </ThemedText>
+          ) : null}
           <TextField label="Owner (optional)" value={t.owner} onChangeText={(v) => team(i, { owner: v })} maxLength={40} />
           <OwnerTagField
             tag={ownAt(i).tag}
@@ -244,9 +271,12 @@ export default function NewAuctionScreen() {
       <SwitchRow label="Players can register on a link" value={f.registration} onChange={(v) => set('registration', v)} />
 
       {why ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {errorText('bad', why)}
-        </ThemedText>
+        <View accessibilityRole="alert" style={[styles.warn, { borderColor: theme.danger }]}>
+          <ThemedText type="smallBold" style={{ color: theme.danger }}>
+            Can&apos;t create yet
+          </ThemedText>
+          <ThemedText type="small">{why === 'team_names' && clash ? clash : errorText('bad', why)}</ThemedText>
+        </View>
       ) : null}
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
       <View style={styles.row}>
@@ -260,6 +290,7 @@ export default function NewAuctionScreen() {
 }
 
 const styles = StyleSheet.create({
+  warn: { borderWidth: 1.5, borderRadius: 12, padding: Spacing.three, gap: Spacing.one, backgroundColor: 'rgba(220, 38, 38, 0.08)' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   flex: { flex: 1 },
   remove: { paddingVertical: 14 },
