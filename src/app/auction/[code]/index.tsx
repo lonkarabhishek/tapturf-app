@@ -57,12 +57,17 @@ export default function AuctionWatchScreen() {
   // The team this account is tagged as the owner of (GET /api/me/home, the website's own read), by name.
   const session = useSession();
   const [ownedName, setOwnedName] = useState<string | null>(null);
+  // This account started it (GET /api/me/home organiser): the desk is offered even when this phone has no key yet (it can take it over by signing in).
+  const [organiser, setOrganiser] = useState(false);
   const uid = session?.user?.id ?? null;
   useEffect(() => {
     if (!ok || !uid) return;
     let live = true;
     fetchHome().then((h) => {
-      if (live && h.ok) setOwnedName(h.data.auctions.find((x) => x.code === code)?.owner?.team ?? null);
+      if (!live || !h.ok) return;
+      const mineHere = h.data.auctions.find((x) => x.code === code);
+      setOwnedName(mineHere?.owner?.team ?? null);
+      setOrganiser(mineHere?.organiser === true);
     });
     return () => {
       live = false;
@@ -346,7 +351,7 @@ export default function AuctionWatchScreen() {
 
       {big ? <BigScreenSheet a={a} onClose={() => setBig(false)} /> : null}
       <View style={styles.actions}>
-        {mine.desk ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
+        {mine.desk || (uid && organiser) ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
         {mine.owner ? <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} /> : null}
         <Button label="Share" variant="secondary" onPress={() => Share.share({ message: `${a.name} on TapTurf: ${auctionUrl(code)}` }).catch(() => {})} />
       </View>

@@ -37,11 +37,12 @@ import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage,
  * pre-selected players are managed on tapturf.in for now.
  */
 
-type Tab = 'live' | 'players' | 'teams';
+type Tab = 'live' | 'players' | 'teams' | 'settings';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'live', label: 'Live' },
   { value: 'players', label: 'Players' },
-  { value: 'teams', label: 'Teams & links' },
+  { value: 'teams', label: 'Teams' },
+  { value: 'settings', label: 'Settings' },
 ];
 const KEEP_AWAKE = 'auction-desk';
 type RoleChoice = Role | 'none';
@@ -463,7 +464,7 @@ export default function AuctionDeskScreen() {
         </>
       ) : null}
 
-      {tab === 'teams' ? (
+      {tab === 'settings' ? (
         <>
           {manage?.listed ? (
             <Card>
@@ -484,6 +485,41 @@ export default function AuctionDeskScreen() {
               </ThemedText>
             </Card>
           ) : null}
+          <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
+            <ThemedText type="smallBold">Take this auction down</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Removes it for everyone. The watch page, the big screen, owners&apos; links and registration all stop showing it.
+            </ThemedText>
+            <Pressable
+              onPress={() =>
+                confirm(
+                  'Take this auction down?',
+                  `${a.name} will be gone for everyone: the watch page, the big screen, every owner's link and the registration link stop showing it. This can't be undone from here.`,
+                  'Take it down',
+                  { op: 'remove' },
+                  () => {
+                    void forgetDesk(code);
+                    router.replace('/auctions');
+                  },
+                )
+              }
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="Take this auction down"
+              style={[styles.takeDown, { borderColor: theme.danger, opacity: busy ? 0.5 : 1 }]}>
+              <ThemedText type="smallBold" style={{ color: theme.danger }}>
+                Take it down
+              </ThemedText>
+            </Pressable>
+          </Card>
+          <ThemedText type="small" themeColor="textSecondary">
+            {"The auction's own settings (purse for new teams, squad sizes, bid steps, logo) are changed on tapturf.in for now."}
+          </ThemedText>
+        </>
+      ) : null}
+
+      {tab === 'teams' ? (
+        <>
           <Card>
             <ThemedText type="smallBold">Links</ThemedText>
             <View style={styles.row}>
@@ -536,9 +572,6 @@ export default function AuctionDeskScreen() {
               <Button label="Add a team" variant="secondary" onPress={() => setEditing('new')} disabled={!manage} />
             </View>
           ) : null}
-          <ThemedText type="small" themeColor="textSecondary">
-            {"The auction's own settings (purse for new teams, squad sizes, bid steps, logo) are changed on tapturf.in for now."}
-          </ThemedText>
           {editing !== null && manage ? (
             <TeamSheet
               a={a}
@@ -562,33 +595,6 @@ export default function AuctionDeskScreen() {
               onClose={() => setEditing(null)}
             />
           ) : null}
-          <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
-            <ThemedText type="smallBold">Take this auction down</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              Removes it for everyone. The watch page, the big screen, owners&apos; links and registration all stop showing it.
-            </ThemedText>
-            <Pressable
-              onPress={() =>
-                confirm(
-                  'Take this auction down?',
-                  `${a.name} will be gone for everyone: the watch page, the big screen, every owner's link and the registration link stop showing it. This can't be undone from here.`,
-                  'Take it down',
-                  { op: 'remove' },
-                  () => {
-                    void forgetDesk(code);
-                    router.replace('/auctions');
-                  },
-                )
-              }
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel="Take this auction down"
-              style={[styles.takeDown, { borderColor: theme.danger, opacity: busy ? 0.5 : 1 }]}>
-              <ThemedText type="smallBold" style={{ color: theme.danger }}>
-                Take it down
-              </ThemedText>
-            </Pressable>
-          </Card>
         </>
       ) : null}
     </Screen>
