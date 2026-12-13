@@ -8,7 +8,7 @@ import { Block, Dot, Feed, PlayerLine, SoundButton, Teams, playerOf } from '@/co
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
-import { Segmented, TextField } from '@/components/inputs';
+import { Segmented, SwitchRow, TextField } from '@/components/inputs';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -16,12 +16,16 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
-import { act, claim, errorText, readManage } from '@/lib/auctionApi';
+import { act, claim, errorText, readManage, setListed } from '@/lib/auctionApi';
+import { LISTED_COPY, listedLine } from '@/shared/auction/browse';
 import { deskSecret, forgetDesk, saveDesk } from '@/lib/auctionStore';
+import { TeamSheet, type TeamSave } from '@/components/auction-team-sheet';
+import { OwnerTagField } from '@/components/owner-tag-field';
+import type { PlayerHit } from '@/lib/gameEdit';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { bidChoices, bidCheck, money, totals } from '@/shared/auction/rules';
-import { AUCTION_CODE_RE, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
+import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
 
 /**
  * The organiser's desk (website /auction/<code>/manage): what only the phone
@@ -62,9 +66,12 @@ export default function AuctionDeskScreen() {
   const [busy, setBusy] = useState(false);
   const [team, setTeam] = useState<number | null>(null);
   const [pName, setPName] = useState('');
+  const [pTag, setPTag] = useState<PlayerHit | null>(null);
   const [pRole, setPRole] = useState<RoleChoice>('none');
   const [pBase, setPBase] = useState('');
   const [search, setSearch] = useState('');
+  // The team being edited in the sheet: its id, 'new' for Add a team, or null when closed.
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
 
   useEffect(() => {
     if (!ok) return;
@@ -132,6 +139,41 @@ export default function AuctionDeskScreen() {
       { text: 'Cancel', style: 'cancel' },
       { text: yes, style: 'destructive', onPress: () => void run(op, after) },
     ]);
+  };
+
+  /** Saves the team sheet: the team itself, then its owner's tag and "also plays", each its own change (as the website's desk does). */
+  const saveTeam = async (id: number | null, s: TeamSave): Promise<string | null> => {
+    if (!secret) return 'This phone is not running this auction.';
+    const r = await act(code, secret, id === null ? { op: 'team_add', ...s.input } : { op: 'team_edit', id, ...s.input, purse: s.input.purse ?? 0 });
+    if (r.view) take(r.view);
+    if (!r.ok)
+      return r.error === 'purse'
+        ? "This team has already spent more than that (a leading bid on the player on the block counts), so its purse can't be that low."
+        : r.error === 'taken'
+          ? 'Another team already has that name or colour.'
+          : errorText(r.error, r.field);
+    const tid = id ?? r.view?.teams.find((t) => t.name.toLowerCase() === s.input.name.toLowerCase())?.id ?? null;
+    const was = id !== null ? (manage?.owners[String(id)] ?? null) : null;
+    const playsWas = id !== null ? (manage?.ownerPlays.includes(id) ?? false) : false;
+    const problems: string[] = [];
+    if (tid !== null && s.tag !== was) {
+      const t = await act(code, secret, { op: 'team_tag', id: tid, username: s.tag });
+      if (!t.ok)
+        problems.push(
+          t.error === 'taken'
+            ? `@${s.tag} is already another team's owner in this auction, so the tag wasn't saved.`
+            : t.error === 'bad' && s.tag
+              ? `@${s.tag} can't be tagged right now: their profile isn't public.`
+              : "The owner's tag couldn't be saved right now.",
+        );
+    }
+    if (tid !== null && s.plays !== playsWas) {
+      const o = await act(code, secret, { op: 'team_owner_plays', id: tid, plays: s.plays });
+      if (!o.ok) problems.push("Whether the owner plays couldn't be saved right now.");
+    }
+    haptic.tap();
+    await loadManage();
+    return problems.length ? `The team was saved. ${problems.join(' ')}` : null;
   };
 
   const takeOver = async () => {
@@ -375,14 +417,28 @@ export default function AuctionDeskScreen() {
           <Card>
             <ThemedText type="smallBold">Add a player</ThemedText>
             <TextField label="Name" value={pName} onChangeText={setPName} maxLength={PLAYER_MAX} />
+            <OwnerTagField
+              tag={pTag}
+              signedIn={!!session}
+              taken={Object.values(manage?.usernames ?? {})}
+              label="Tag their TapTurf profile (optional)"
+              hint="Their profile is linked from the player on the auction's pages, with their medal. Only people who let others find them show up."
+              tagged="tagged"
+              onPick={(h) => {
+                setPTag(h);
+                if (!pName.trim()) setPName(h.name.slice(0, PLAYER_MAX));
+              }}
+              onClear={() => setPTag(null)}
+            />
             <Segmented options={ROLE_OPTIONS} value={pRole} onChange={setPRole} />
             <TextField label={`Base price (blank: ${money(a.settings.basePrice, a.settings.unit)})`} value={pBase} onChangeText={(v) => setPBase(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" />
             <View style={styles.row}>
               <Button
                 label="Add player"
                 onPress={() =>
-                  void run({ op: 'player_add', name: pName.trim(), role: pRole === 'none' ? null : pRole, set: null, base: pBase ? Number(pBase) : null, stats: {}, username: null }, () => {
+                  void run({ op: 'player_add', name: pName.trim(), role: pRole === 'none' ? null : pRole, set: null, base: pBase ? Number(pBase) : null, stats: {}, username: pTag?.u ?? null }, () => {
                     setPName('');
+                    setPTag(null);
                     setPBase('');
                   })
                 }
@@ -409,6 +465,25 @@ export default function AuctionDeskScreen() {
 
       {tab === 'teams' ? (
         <>
+          {manage?.listed ? (
+            <Card>
+              <ThemedText type="smallBold">{LISTED_COPY.label}</ThemedText>
+              <SwitchRow
+                label={manage.listed.listed ? 'Public: on the Auctions page' : 'Private: link only'}
+                value={manage.listed.listed}
+                onChange={async (v) => {
+                  if (!secret) return;
+                  const saved = await setListed(code, secret, v);
+                  if (!saved) return Alert.alert('Not saved', LISTED_COPY.failed);
+                  setManage({ ...manage, listed: saved });
+                  haptic.tap();
+                }}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {listedLine(manage.listed)}
+              </ThemedText>
+            </Card>
+          ) : null}
           <Card>
             <ThemedText type="smallBold">Links</ThemedText>
             <View style={styles.row}>
@@ -432,11 +507,14 @@ export default function AuctionDeskScreen() {
                   </ThemedText>
                   <ThemedText type="small">{money(x.purse, a.settings.unit)}</ThemedText>
                 </View>
-                {x.owner ? (
+                {x.owner || manage?.owners[String(x.id)] ? (
                   <ThemedText type="small" themeColor="textSecondary">
-                    Owner: {x.owner}
+                    {`Owner: ${[x.owner, manage?.owners[String(x.id)] ? `@${manage.owners[String(x.id)]}` : null].filter(Boolean).join(' ')}${manage?.ownerPlays.includes(x.id) ? ', also plays' : ''}`}
                   </ThemedText>
                 ) : null}
+                <View style={styles.row}>
+                  <Button label="Edit team, owner and tag" variant="secondary" onPress={() => setEditing(x.id)} disabled={!manage} />
+                </View>
                 <View style={styles.row}>
                   <Button
                     label="Share owner's bid link"
@@ -453,9 +531,37 @@ export default function AuctionDeskScreen() {
               </Card>
             );
           })}
+          {a.teams.length < MAX_TEAMS ? (
+            <View style={styles.row}>
+              <Button label="Add a team" variant="secondary" onPress={() => setEditing('new')} disabled={!manage} />
+            </View>
+          ) : null}
           <ThemedText type="small" themeColor="textSecondary">
-            {"Team names, purses, colours and the auction's settings are changed on tapturf.in for now."}
+            {"The auction's own settings (purse for new teams, squad sizes, bid steps, logo) are changed on tapturf.in for now."}
           </ThemedText>
+          {editing !== null && manage ? (
+            <TeamSheet
+              a={a}
+              team={editing === 'new' ? null : (a.teams.find((t) => t.id === editing) ?? null)}
+              tagWas={editing === 'new' ? null : (manage.owners[String(editing)] ?? null)}
+              playsWas={editing === 'new' ? false : manage.ownerPlays.includes(editing)}
+              signedIn={!!session}
+              takenTags={Object.entries(manage.owners)
+                .filter(([k]) => k !== String(editing))
+                .map(([, u]) => u)}
+              onSave={(s) => saveTeam(editing === 'new' ? null : editing, s)}
+              onRemove={
+                editing === 'new'
+                  ? undefined
+                  : () => {
+                      const t = a.teams.find((x) => x.id === editing);
+                      if (!t) return;
+                      confirm(`Remove ${t.name}?`, 'The team and its owner link go. A team that has bought players cannot be removed.', 'Remove', { op: 'team_remove', id: t.id }, () => setEditing(null));
+                    }
+              }
+              onClose={() => setEditing(null)}
+            />
+          ) : null}
           <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
             <ThemedText type="smallBold">Take this auction down</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">

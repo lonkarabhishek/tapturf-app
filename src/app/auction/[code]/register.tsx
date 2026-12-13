@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Segmented, TextField } from '@/components/inputs';
+import { Segmented, SwitchRow, TextField } from '@/components/inputs';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -12,6 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { askSignIn } from '@/components/live-panel';
 import { useSession } from '@/lib/auth';
+import { fetchProfile } from '@/lib/me';
 import { errorText, register } from '@/lib/auctionApi';
 import { useAuction } from '@/lib/useAuction';
 import { AUCTION_CODE_RE, NOTE_MAX, PLAYER_MAX, ROLE_LABEL, ROLES, type Role, type Stats } from '@/shared/auction/types';
@@ -44,6 +45,20 @@ export default function AuctionRegisterScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // "Show my TapTurf profile and medals on my player card": offered only when the profile can be tagged (website RegisterForm).
+  const [me, setMe] = useState<{ username: string } | null>(null);
+  const [tagMe, setTagMe] = useState(true);
+  const uid = session?.user?.id ?? null;
+  useEffect(() => {
+    if (!uid) return;
+    let on = true;
+    void fetchProfile().then((p) => {
+      if (on && p.ok && p.data.username && p.data.taggable !== false) setMe({ username: p.data.username });
+    });
+    return () => {
+      on = false;
+    };
+  }, [uid]);
 
   if (!ok || gone) {
     return (
@@ -100,7 +115,7 @@ export default function AuctionRegisterScreen() {
     if (r !== undefined) stats.runs = r;
     if (w !== undefined) stats.wickets = w;
     if (note.trim()) stats.note = note.trim().slice(0, NOTE_MAX);
-    const res = await register(code, { name: name.trim().slice(0, PLAYER_MAX), role: role === 'none' ? null : role, stats });
+    const res = await register(code, { name: name.trim().slice(0, PLAYER_MAX), role: role === 'none' ? null : role, stats, ...(me && uid && tagMe ? { profile: true as const } : {}) });
     setBusy(false);
     if ('ok' in res) setDone(true);
     else if (res.error === 'mine') setError('This account has already put in 5 names for this auction.');
@@ -130,6 +145,12 @@ export default function AuctionRegisterScreen() {
         </View>
       </View>
       <TextField label="A line about you (optional)" value={note} onChangeText={setNote} maxLength={NOTE_MAX} placeholder="Opening bat, left arm spin" />
+      {me && uid ? (
+        <>
+          <SwitchRow label="Show my TapTurf profile and medals on my player card" value={tagMe} onChange={setTagMe} />
+          <ThemedText type="small" themeColor="textSecondary">{`Anyone watching the auction can open @${me.username} from your card. Turn it off for a friend's name.`}</ThemedText>
+        </>
+      ) : null}
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
       <View style={styles.row}>
         <Button label={busy ? 'Sending...' : session ? 'Put my name in' : 'Sign in and put my name in'} onPress={submit} disabled={busy} />

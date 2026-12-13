@@ -834,3 +834,11 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 - The website's line under an answer was missing: "7 matches, after widening price.", "Nothing matched that. Try fewer conditions.", "I couldn't find "X" in our listings." Now shown.
 - Ask is now also on the Games tab ("find a game to join"), as the website's chat is on every page.
 - Checked on web with a stand-in answer (no real question sent to the AI): the question went out with lat/lng from the phone's place; the line shows. iOS and Android bundles build. Not checked on phones; whether answers now feel as good as the website's needs your eye on real questions.
+
+### 13 Dec · auction desk: teams, owner tags, player tags, Public/Private; register profile; full gap list
+- Full website vs app comparison redone; the list is in docs/website-gaps.md (what is done, what is missing, sizes, build order, and what needs a website change).
+- Desk, "Teams & links": each team has "Edit team, owner and tag" (name, short name, colour, owner's name, tag the owner's TapTurf profile, "The owner also plays", purse, remove the team) and there is "Add a team". Saved as the website's desk does: team_add / team_edit, then team_tag and team_owner_plays, each checked by the server with the organiser's secret. The owner line now shows the tag and "also plays".
+- Desk, "Who can find it": Public (on the Auctions page) or Private (link only), POST /api/auction/[code]/listed.
+- Desk, Players: "Tag their TapTurf profile" when adding a player (player_add username).
+- Register: "Show my TapTurf profile and medals on my player card" for someone whose profile can be tagged (profile: true), as on the website.
+- Checked on web with stand-ins only: team_edit, team_tag and team_owner_plays sent for an edit; the purse-too-low message; Public to Private; player_add with the username; register with profile: true. iOS and Android bundles build. Not checked on phones.

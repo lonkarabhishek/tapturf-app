@@ -14,7 +14,25 @@ import { searchPlayers, type PlayerHit } from '@/lib/gameEdit';
  * others find them. The tag itself is saved by the server with the organiser's
  * secret (op team_tag); this field only picks the username.
  */
-export function OwnerTagField({ tag, signedIn, taken, onPick, onClear }: { tag: PlayerHit | null; signedIn: boolean; taken: string[]; onPick: (h: PlayerHit) => void; onClear: () => void }) {
+export function OwnerTagField({
+  tag,
+  signedIn,
+  taken,
+  onPick,
+  onClear,
+  label = "Tag the owner's TapTurf profile (optional)",
+  hint = "Their profile is linked from this team on the auction's page. Bidding still needs the team's link. Only people who let others find them show up.",
+  tagged = 'tagged as owner',
+}: {
+  tag: PlayerHit | null;
+  signedIn: boolean;
+  taken: string[];
+  onPick: (h: PlayerHit) => void;
+  onClear: () => void;
+  label?: string;
+  hint?: string;
+  tagged?: string;
+}) {
   const theme = useTheme();
   const [q, setQ] = useState('');
   const [res, setRes] = useState<{ q: string; hits: PlayerHit[] } | null>(null);
@@ -41,7 +59,7 @@ export function OwnerTagField({ tag, signedIn, taken, onPick, onClear }: { tag: 
         <View style={styles.flex}>
           <ThemedText type="smallBold">@{tag.u}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {tag.name} · tagged as owner
+            {tag.name} · {tagged}
           </ThemedText>
         </View>
         <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={`Remove the tag @${tag.u}`} hitSlop={8} style={styles.clear}>
@@ -56,7 +74,7 @@ export function OwnerTagField({ tag, signedIn, taken, onPick, onClear }: { tag: 
   return (
     <View>
       <TextField
-        label="Tag the owner's TapTurf profile (optional)"
+        label={label}
         value={q}
         onChangeText={setQ}
         maxLength={30}
@@ -64,7 +82,7 @@ export function OwnerTagField({ tag, signedIn, taken, onPick, onClear }: { tag: 
         autoCorrect={false}
         editable={signedIn}
         placeholder={signedIn ? 'Search by name or @username' : 'Sign in to tag a profile'}
-        hint="Their profile is linked from this team on the auction's page. Bidding still needs the team's link. Only people who let others find them show up."
+        hint={hint}
       />
       {ready && !current ? <ActivityIndicator style={styles.wait} /> : null}
       {current && current.length === 0 ? (
@@ -83,14 +101,14 @@ export function OwnerTagField({ tag, signedIn, taken, onPick, onClear }: { tag: 
               setQ('');
             }}
             accessibilityRole="button"
-            accessibilityLabel={used ? `@${h.u}, already another team's owner` : `Tag @${h.u}, ${h.name}`}
+            accessibilityLabel={used ? `@${h.u}, already taken here` : `Tag @${h.u}, ${h.name}`}
             style={[styles.hit, { borderColor: theme.border, opacity: used ? 0.5 : 1 }]}>
             {h.photo ? <Image source={{ uri: h.photo }} style={styles.photo} /> : <View style={[styles.photo, { backgroundColor: theme.border }]} />}
             <View style={styles.flex}>
               <ThemedText type="smallBold">{h.name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 @{h.u}
-                {used ? ' · already another team' : ''}
+                {used ? ' · already taken here' : ''}
               </ThemedText>
             </View>
           </Pressable>

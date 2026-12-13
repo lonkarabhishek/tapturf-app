@@ -28,6 +28,8 @@ export type Profile = {
   created_at: string;
   /** Set while the account waits to be deleted: the day it will be erased (GET /api/account/me closing.due). */
   closing?: string | null;
+  /** Others may find and tag this profile (the website's "Let others find and tag me"; true unless switched off). */
+  taggable?: boolean;
 };
 
 export type Played = {
@@ -102,6 +104,7 @@ export function toProfile(raw: unknown): Profile | null {
     id: p.id,
     name: str(p.name, 60),
     username: str(p.username, 40) || null,
+    taggable: p.taggable !== false,
     profile_image_url: typeof p.profile_image_url === 'string' && p.profile_image_url.startsWith('https://') ? p.profile_image_url : null,
     verified: typeof p.verified === 'boolean' ? p.verified : null,
     created_at: str(p.created_at, 40),
