@@ -5,6 +5,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import { PlayerCard, useAuctionTags } from '@/components/player-card';
 import { Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { ArenaTabs, AU, Label, LivePill, Panel, STAGE } from '@/components/auction-arena';
+import { AuctionLogo } from '@/components/auction-cards';
 import { ThemedText } from '@/components/themed-text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Results } from '@/components/auction-results';
@@ -87,10 +88,13 @@ export default function AuctionWatchScreen() {
       <Stack.Screen options={{ title: 'Auction' }} />
       {/* The action first: status and sound, then what is happening now. The details card is under it. */}
       <View style={[styles.headRow, styles.topBar]}>
-        <LivePill
-          word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
-          color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
-        />
+        <View style={styles.topLeft}>
+          <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={36} />
+          <LivePill
+            word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
+            color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
+          />
+        </View>
         <SoundButton on={sound.on} toggle={sound.toggle} />
       </View>
       {offline ? (
@@ -154,7 +158,10 @@ export default function AuctionWatchScreen() {
       <View style={styles.head}>
         <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <Text style={styles.kicker}>PLAYER AUCTION{a.tournament ? ` · ${a.tournament.name.toUpperCase()}` : ''}</Text>
-        <Text style={styles.title}>{a.name}</Text>
+        <View style={styles.titleRow}>
+          <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={56} />
+          <Text style={[styles.title, styles.flex]}>{a.name}</Text>
+        </View>
         <View style={styles.statsRow}>
           <Stat n={a.teams.length} label="Teams" />
           <Stat n={t.players} label="Players" />
@@ -189,6 +196,8 @@ const styles = StyleSheet.create({
   head: { gap: Spacing.two, borderRadius: 24, overflow: 'hidden', padding: 18, backgroundColor: AU.bg },
   kicker: { color: AU.dim, fontSize: 12, fontWeight: '800', letterSpacing: 1.6, marginTop: 4 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   topBar: { backgroundColor: AU.bg, borderRadius: 22, paddingVertical: 8, paddingLeft: 14, paddingRight: 8 },
   title: { color: AU.ink, fontSize: 30, lineHeight: 34, fontWeight: '900', letterSpacing: -0.8 },
   meta: { color: AU.dim, fontSize: 13, lineHeight: 19 },
