@@ -1,6 +1,6 @@
 # Proposal: push notifications on phones
 
-Status: proposal only, nothing changed. 12 Dec 2026.
+Status: approved 13 Dec 2026 and built (see docs/sessions.md, 13 Dec).
 
 ## What exists today (read from the website's code, not run)
 - Every alert lands in `public.notifications` (game requests, accepted or declined, game changed, time or venue changed, cancelled, reminders, tags, bookings, turf claims, tournament helpers and more).

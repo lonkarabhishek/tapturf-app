@@ -1,6 +1,6 @@
 # Proposal: new people signing up in the app
 
-Status: proposal only, nothing changed. 12 Dec 2026.
+Status: approved 13 Dec 2026 and built (see docs/sessions.md, 13 Dec).
 
 ## What the website does today (read from its code, not run)
 - A Bearer token is accepted when it is a Supabase Google sign-in (issuer matches, `amr` has `oauth`, provider google): lib/account/identity.ts:96-114. A profile row is not needed for that check.

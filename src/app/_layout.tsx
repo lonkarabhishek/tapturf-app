@@ -5,6 +5,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { LoginGate, needsGate } from '@/components/login-gate';
 import { Colors } from '@/constants/theme';
+import { listenForTaps } from '@/lib/push';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,6 +13,9 @@ export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const c = Colors[scheme];
+
+  // A tapped notification opens its game or the inbox.
+  useEffect(() => listenForTaps(), []);
 
   // First start: the sign-in screen over the app until signed in or skipped. The splash stays up while this is read.
   const [gate, setGate] = useState<boolean | null>(null);

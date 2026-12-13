@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { BallSwitch } from '@/components/ball-switch';
 import { Segmented } from '@/components/inputs';
@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { BUILD } from '@/build';
 import { signOut, useSession } from '@/lib/auth';
 import { setHapticsOn, useHapticsOn } from '@/lib/haptics';
+import { pushWanted, turnPushOff, turnPushOn, type PushResult } from '@/lib/push';
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
@@ -32,6 +33,8 @@ export default function SettingsScreen() {
   const session = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
   const haptics = useHapticsOn();
+  const [pushOn, setPushOn] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const themePref = useThemePref();
 
   useEffect(() => {
@@ -42,6 +45,37 @@ export default function SettingsScreen() {
       on = false;
     };
   }, [session]);
+
+  useEffect(() => {
+    let on = true;
+    void pushWanted().then((w) => on && setPushOn(w));
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  const togglePush = async (want: boolean) => {
+    setPushBusy(true);
+    try {
+      if (!want) {
+        await turnPushOff();
+        setPushOn(false);
+        return;
+      }
+      const r = await turnPushOn();
+      setPushOn(r === 'on');
+      const why: Record<Exclude<PushResult, 'on'>, [string, string]> = {
+        denied: ['Notifications are off for TapTurf', "Turn them on in your phone's Settings, then try again."],
+        unsupported: ['Not in Expo Go', 'Notifications need the TapTurf app from the App Store or Play Store. They will work there.'],
+        not_ready: ['Coming soon', 'TapTurf is getting ready to send notifications to the app. Try again in a few days.'],
+        signin: ['Sign in first', 'Notifications go to your TapTurf account. Sign in on the Me tab.'],
+        failed: ['Could not turn them on', 'Please try again in a minute.'],
+      };
+      if (r !== 'on') Alert.alert(...why[r]);
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const username = profile?.username ?? null;
   const name = profile?.name || 'You';
@@ -88,6 +122,14 @@ export default function SettingsScreen() {
           body="Sixes, wickets, players sold, games joined. Your phone's own setting also applies."
           right={<BallSwitch value={haptics} onChange={setHapticsOn} accessibilityLabel="Vibration" />}
         />
+        {session ? (
+          <Item
+            icon="bell"
+            title="Notifications"
+            body="Join requests, replies and changes to your games, on this phone."
+            right={<BallSwitch value={pushOn} onChange={(v) => void (pushBusy ? null : togglePush(v))} accessibilityLabel="Notifications on this phone" />}
+          />
+        ) : null}
       </Group>
 
       <Group title="Help">
