@@ -40,6 +40,14 @@ export async function myDesks(): Promise<{ code: string; name: string; at: numbe
     .sort((a, b) => b.at - a.at);
 }
 
+/** Forget an auction this phone ran (after it was taken down). */
+export async function forgetDesk(code: string) {
+  const s = await load();
+  delete s.desk[code];
+  delete s.owner[code];
+  await writeKey(KEY, JSON.stringify(s));
+}
+
 export async function saveOwner(code: string, token: string) {
   if (!AUCTION_CODE_RE.test(code) || !OWNER_TOKEN_RE.test(token)) return;
   const s = await load();

@@ -20,9 +20,11 @@ import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Spacing } from '@/constants/theme';
 import { deskSecret, ownerToken } from '@/lib/auctionStore';
+import { useSession } from '@/lib/auth';
+import { fetchHome } from '@/lib/me';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction, useAuctionFeel } from '@/lib/useAuction';
-import { money, squadOf, totals } from '@/shared/auction/rules';
+import { money, squadOf, teamMoney, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE } from '@/shared/auction/types';
 import { atLine } from '@/shared/auction/when';
 
@@ -52,6 +54,20 @@ export default function AuctionWatchScreen() {
   const [find, setFind] = useState('');
   const [big, setBig] = useState(false);
   const [card, setCard] = useState<number | null>(null);
+  // The team this account is tagged as the owner of (GET /api/me/home, the website's own read), by name.
+  const session = useSession();
+  const [ownedName, setOwnedName] = useState<string | null>(null);
+  const uid = session?.user?.id ?? null;
+  useEffect(() => {
+    if (!ok || !uid) return;
+    let live = true;
+    fetchHome().then((h) => {
+      if (live && h.ok) setOwnedName(h.data.auctions.find((x) => x.code === code)?.owner?.team ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [code, ok, uid]);
 
   useEffect(() => {
     if (!ok) return;
@@ -213,6 +229,35 @@ export default function AuctionWatchScreen() {
         </ThemedText>
       ) : null}
 
+      {(() => {
+        const t = uid && ownedName ? a.teams.find((x) => x.name.toLowerCase() === ownedName.toLowerCase()) : null;
+        if (!t) return null;
+        const m = teamMoney(t, a.players, a.settings);
+        return (
+          <Panel glow={t.color} style={styles.minePanel}>
+            <Label>YOUR TEAM · YOU ARE TAGGED AS ITS OWNER</Label>
+            <View style={styles.mineRow}>
+              <TeamMark code={code} team={t} size={44} />
+              <View style={styles.flex1}>
+                <Text style={styles.mineName}>{t.name}</Text>
+                <Text style={styles.mineSub}>
+                  {m.squad} in the squad · {money(m.left, a.settings.unit)} left{a.status === 'live' && a.lot?.team === t.id ? ' · leading the bid now' : ''}
+                </Text>
+              </View>
+            </View>
+            {mine.owner ? (
+              <Button label={a.status === 'done' ? 'Open my team' : 'Bid for my team'} onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} />
+            ) : (
+              <>
+                <Button label="See my squad" variant="secondary" onPress={() => setTab('squads')} />
+                {a.status !== 'done' ? (
+                  <Text style={styles.mineSub}>To bid from this phone, open your team&apos;s bid link once (the organiser sends it, or paste it on the Auctions page). The app keeps it after that.</Text>
+                ) : null}
+              </>
+            )}
+          </Panel>
+        );
+      })()}
       <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
 
       {tab === 'now' && a.status === 'done' ? <HighlightsButton a={a} /> : null}
@@ -314,6 +359,11 @@ export default function AuctionWatchScreen() {
 }
 
 const styles = StyleSheet.create({
+  minePanel: { padding: Spacing.three, gap: Spacing.two },
+  mineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  flex1: { flex: 1, minWidth: 0 },
+  mineName: { color: AU.ink, fontSize: 20, fontWeight: '800' },
+  mineSub: { color: AU.dim, fontSize: 13, lineHeight: 18, marginTop: 2 },
   topBtns: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bigBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, borderRadius: 999, paddingHorizontal: 12, borderWidth: 1, borderColor: AU.line },
   bigBtnText: { color: AU.ink, fontSize: 13, fontWeight: '700' },

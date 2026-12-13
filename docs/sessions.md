@@ -820,3 +820,9 @@ Checked on web with the real auction list (read-only; in a local copy every paus
 - The faint grey line above "Create auction" is now a red box, "Can't create yet", that names the problem: "Team 1 and Team 3 have the same name, “Strikers”. Give each team its own name." or "Team 3 needs a name." Names are compared ignoring capitals and extra spaces, as the website does.
 - The clashing teams' name boxes get a red border and a line under them ("Same name as Team 1..." / "Team 3 has this name too."). A fresh form shows no errors; empty names are flagged only once some team has a name.
 - Checked on web (no writes). iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · take an auction down, and "Your team" for tagged owners
+- The desk (Run auction, "Teams & links" tab) now ends with a red "Take this auction down" card, as on the website's Settings. "Take it down" asks first, then sends op remove with the organiser's secret (the server checks it), forgets the desk on this phone and goes back to Auctions.
+- A signed-in person tagged as a team's owner sees a "Your team · you are tagged as its owner" card right under the auction's name card: the team's mark, squad size and money left, "leading the bid now" when it is. With the team's bid link saved on this phone the button is "Bid for my team"; without it, "See my squad" and how to get the link. Which team is read from GET /api/me/home (the website's own read for the signed-in account).
+- Not done, needs the website: giving a tagged owner their bid link automatically (the owner's link is a secret only the organiser holds today), and live notifications after the app is minimised. Both asked about.
+- Checked on web with stand-ins (no real auction changed): the card shows for a tagged team; take down sends op=remove with the right secret, forgets the desk and lands on Auctions. iOS and Android bundles build. Not checked on phones.

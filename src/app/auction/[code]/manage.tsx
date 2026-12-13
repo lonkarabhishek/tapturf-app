@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
@@ -17,7 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { act, claim, errorText, readManage } from '@/lib/auctionApi';
-import { deskSecret, saveDesk } from '@/lib/auctionStore';
+import { deskSecret, forgetDesk, saveDesk } from '@/lib/auctionStore';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { bidChoices, bidCheck, money, totals } from '@/shared/auction/rules';
@@ -456,6 +456,33 @@ export default function AuctionDeskScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             {"Team names, purses, colours and the auction's settings are changed on tapturf.in for now."}
           </ThemedText>
+          <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
+            <ThemedText type="smallBold">Take this auction down</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Removes it for everyone. The watch page, the big screen, owners&apos; links and registration all stop showing it.
+            </ThemedText>
+            <Pressable
+              onPress={() =>
+                confirm(
+                  'Take this auction down?',
+                  `${a.name} will be gone for everyone: the watch page, the big screen, every owner's link and the registration link stop showing it. This can't be undone from here.`,
+                  'Take it down',
+                  { op: 'remove' },
+                  () => {
+                    void forgetDesk(code);
+                    router.replace('/auctions');
+                  },
+                )
+              }
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="Take this auction down"
+              style={[styles.takeDown, { borderColor: theme.danger, opacity: busy ? 0.5 : 1 }]}>
+              <ThemedText type="smallBold" style={{ color: theme.danger }}>
+                Take it down
+              </ThemedText>
+            </Pressable>
+          </Card>
         </>
       ) : null}
     </Screen>
@@ -463,6 +490,7 @@ export default function AuctionDeskScreen() {
 }
 
 const styles = StyleSheet.create({
+  takeDown: { minHeight: 48, borderWidth: 1.5, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.four, alignSelf: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   flex: { flex: 1 },
