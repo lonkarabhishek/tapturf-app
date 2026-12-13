@@ -892,3 +892,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Google: the code works; Supabase's allowed return addresses don't include the app's (exp:// in Expo Go, tapturf:// in a build), so it never comes back. Steps for Abhishek in docs/sign-in.md (two entries in Supabase, Authentication, URL Configuration).
 - Sign in with Apple built in the app (expo-apple-authentication, Supabase signInWithIdToken with a nonce, the name Apple gives kept on the first sign-in): iPhone sign-in prompts offer Apple or Google, the first screen shows Apple's button; app.json has usesAppleSignIn and the plugin for the TestFlight build. Switched off (APPLE_SIGN_IN_READY) until Supabase's Apple provider is on (Abhishek, docs/sign-in.md) and the website and database accept Apple sign-ins (they accept Google only today; proposal in docs/sign-in.md, needs his yes by name).
 - A cancelled sign-in no longer shows "did not come back". iOS and Android bundles build. Not checked on phones (Apple's sheet can't run on web).
+
+### 13 Dec · first iOS build sent to TestFlight
+- EAS build e5f475bd (version 1.0.0, build number 2, production profile, channel production which follows branch main) FINISHED at 16:55 UTC; the submission to App Store Connect (app id 6846764214, with the EAS-held App Store Connect API key) FINISHED at 16:54 UTC with no error. Apple then processes it before it shows in TestFlight.
+- Skipped: making a TestFlight tester group (this session can't reach Apple's API). Abhishek adds himself under Internal Testing.
+- Includes Sign in with Apple (switched off) and push; Google sign-in needs the Supabase redirect URLs first (docs/sign-in.md).
