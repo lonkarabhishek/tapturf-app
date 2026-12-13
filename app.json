@@ -11,9 +11,17 @@
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "in.tapturf.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSupportsLiveActivities": true,
+        "NSSupportsLiveActivitiesFrequentUpdates": false,
+        "ExpoLiveActivity_EnablePushNotifications": true
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.in.tapturf.app"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -49,12 +57,7 @@
       "expo-audio",
       "expo-notifications",
       "expo-apple-authentication",
-      [
-        "expo-live-activity",
-        {
-          "enablePushNotifications": true
-        }
-      ]
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,

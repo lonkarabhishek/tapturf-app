@@ -20,6 +20,7 @@ import { dayTitle, GameCard } from '@/components/game-card';
 import { ToolTiles } from '@/components/tool-tiles';
 import { pickFocus, scoringFocus, type Focus } from '@/lib/focus';
 import { loadNearbyGames, type Nearby } from '@/lib/nearby';
+import { refreshWidgets } from '@/lib/widgets';
 import { POPULAR, useToolLists } from '@/lib/tools';
 import { loadMyCalendar, type CalEvent, type Kind } from '@/lib/calendar';
 import { addDaysIST, todayIST } from '@/lib/games';
@@ -478,7 +479,10 @@ function PlayHome() {
     setMine((m) => (m.kind === 'ok' ? m : { kind: 'loading' }));
     const m = await loadMine(liveRef.current);
     setMine(m);
-    return m.kind === 'ok' ? m.data.profile.id : null;
+    const id = m.kind === 'ok' ? m.data.profile.id : null;
+    // The iPhone widgets' next game (src/lib/widgets.ts).
+    void refreshWidgets(id);
+    return id;
   }, [session]);
   // "Games you can join" leaves out games this account hosts or is already in, so it waits for the account's id.
   const readNearby = useCallback(async (myId: string | null) => {

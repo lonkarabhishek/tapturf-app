@@ -926,3 +926,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Push works now: production shows 2 notifications sent to Abhishek's iPhone (18:00 and 18:02 UTC, 1 target each, 0 failed), after the sign-in fix.
 - Tapping one opened the game's page (the notification carries only the game's link). Now a tap opens Requests and alerts (Requests when someone waits for an answer, else Alerts); auction alerts still open their auction. A tap that launches the app from closed works too (read once at start, remembered by the notification's id so it doesn't reopen on every launch).
 - iOS and Android bundles build. Not checked on a phone.
+
+### 13 Dec · iPhone widgets: My next game and Quick tools
+- Built for tomorrow's build (docs/widgets.md): My next game (home small and medium, lock screen rectangular, inline, circular) fed by the app on every Home load through the App Group group.in.tapturf.app, and Quick tools (home medium: Toss, Score, Find turf, Games). One widget target (in.tapturf.app.widget) by @bacons/apple-targets, which also holds the live card's layout: expo-live-activity's own setup step was dropped because it clashed (the widget plugin took its target for its own and prebuild failed); its Info.plist keys are in app.json.
+- Checked: expo prebuild succeeds with one extension target, the App Group on app and widget, colours and the card's image. iOS and Android bundles build. The Swift is unbuilt until tomorrow's EAS build (no Mac here).
+- Tomorrow, once, by Abhishek on his computer: clone, npm install, npx eas-cli@latest build --platform ios --profile production --auto-submit (Apple sign-in), which registers the widget id and the App Group and sends build 5 to TestFlight.

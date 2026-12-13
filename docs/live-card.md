@@ -3,7 +3,7 @@
 Asked for by Abhishek (13 Dec): a live card on the lock screen and Dynamic Island for an auction, a live score or a tournament he was just viewing or put the app away from; iPhone first.
 
 ## Built in the app (needs our own build: not in Expo Go)
-- expo-live-activity (Software Mansion), plugin with push enabled; a 72 px TapTurf logo in assets/liveActivity.
+- expo-live-activity (Software Mansion): its start/update code; its lock-screen layout lives in the one widget target (targets/widget/LA_*.swift) because its own setup step clashed with the widgets'; Info.plist keys (NSSupportsLiveActivities, its push switch) set in app.json; a 72 px TapTurf logo in assets/liveActivity.
 - src/lib/liveCard.ts: one card at a time; appears when you leave the screen or put the app away while the event is live; follows every change the screen sees while TapTurf runs; ends with the event or after 4 hours; tapping it opens the screen.
 - Auction: "<Player> on the block", "<Team> lead · 9,000 pts · <auction>", and the lot's countdown (it keeps counting by itself). Paused, sold and finished lines too.
 - Live score: the score line ("Titans 87/3 (11.2) · need 40 off 22"), the two sides and the tournament.

@@ -9,7 +9,8 @@ import { writeKey } from '@/lib/store';
  * live, keeps changing while TapTurf is running, opens the screen when tapped, and ends when the event does (or after
  * 4 hours: Apple's own limit is 8). One card at a time: following something else replaces it.
  *
- * Built on expo-live-activity (Software Mansion), which needs our own app build: Expo Go has no Live Activity, so
+ * Built on expo-live-activity (Software Mansion; its start/update code, with its lock-screen layout kept in TapTurf's one
+ * widget target, targets/widget/LA_*.swift, since its own setup step clashes with the widgets'), which needs our own app build: Expo Go has no Live Activity, so
  * everything here quietly does nothing there and on Android. While the app is closed iPhone pauses it, so only a push
  * from our server can move the card then; that is a website change of its own (docs/live-card.md). Until it exists
  * the card shows the last state it had, and an auction's countdown keeps running by itself.

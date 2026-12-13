@@ -114,6 +114,8 @@ export async function ensureAccount(): Promise<{ created: boolean; name: string 
 export async function signOut() {
   // This phone stops getting the account's notifications first, while the sign-in still works.
   await turnPushOff(true).catch(() => {});
+  // The widgets forget the account's next game.
+  void import('@/lib/widgets').then((w) => w.refreshWidgets(null)).catch(() => {});
   await supabase().auth.signOut();
 }
 
