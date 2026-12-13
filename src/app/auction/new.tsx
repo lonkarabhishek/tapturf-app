@@ -1,23 +1,26 @@
 import * as Crypto from 'expo-crypto';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Dot } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
+import { OwnerTagField } from '@/components/owner-tag-field';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
-import { createAuction, errorText, myQuota, weekText } from '@/lib/auctionApi';
+import { act, createAuction, errorText, myQuota, readAuction, weekText } from '@/lib/auctionApi';
 import { saveDesk } from '@/lib/auctionStore';
+import type { PlayerHit } from '@/lib/gameEdit';
 import { digits, emptyForm, formSettings, formTeams, formWhy, nextColor, PURSE_CHIPS, SIGN_IN_COPY, type Form } from '@/shared/auction/draft';
 import { monthText, quotaLine, type Quota } from '@/shared/auction/quota';
 import { money } from '@/shared/auction/rules';
+import { PLAYS_COPY } from '@/shared/auction/tags';
 import { MAX_SQUAD, MAX_TEAMS, MIN_TEAMS, TEAM_COLORS, TEAM_MAX } from '@/shared/auction/types';
 
 /**
@@ -37,6 +40,11 @@ export default function NewAuctionScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  // Each team's owner tag and "also plays", by the team's place in the form. Saved after the auction exists (ops team_tag, team_owner_plays).
+  const [own, setOwn] = useState<{ tag: PlayerHit | null; plays: boolean }[]>([]);
+  const ownAt = (i: number) => own[i] ?? { tag: null, plays: false };
+  const setOwnAt = (i: number, patch: Partial<{ tag: PlayerHit | null; plays: boolean }>) =>
+    setOwn((o) => f.teams.map((_, j) => (j === i ? { ...(o[j] ?? { tag: null, plays: false }), ...patch } : (o[j] ?? { tag: null, plays: false }))));
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
   const signedIn = !!session;
@@ -60,21 +68,61 @@ export default function NewAuctionScreen() {
       setError(errorText('bad', why));
       return;
     }
+    const lonely = f.teams.findIndex((t, i) => ownAt(i).plays && !t.owner.trim() && !ownAt(i).tag);
+    if (lonely >= 0) {
+      setError(`Team ${lonely + 1}: ${PLAYS_COPY.needsName}`);
+      return;
+    }
     if (!session && !(await askSignIn())) return;
     setBusy(true);
     const secret = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
     const r = await createAuction({ secret, name: f.name.trim(), settings: s, teams: formTeams(f) });
-    setBusy(false);
     const b = r.body as { code?: string; error?: string; field?: string; next?: number; limit?: number };
     if (typeof b.code === 'string') {
       await saveDesk(b.code, secret, f.name.trim());
+      const missed = await saveOwners(b.code, secret);
+      setBusy(false);
       router.replace({ pathname: '/auction/[code]/manage', params: { code: b.code } });
+      if (missed.length) Alert.alert('Auction created', `${missed.join(' ')} You can tag owners from the desk on tapturf.in.`);
       return;
     }
+    setBusy(false);
     if (b.error === 'week') setError(weekText(b.next));
     else if (b.error === 'month') setError(monthText(b.next, b.limit));
     else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.');
     else setError(errorText(b.error as never, b.field));
+  };
+
+  /** The owners' tags and "also plays", each its own change once the teams have their numbers. Returns what could not be saved. */
+  const saveOwners = async (code: string, secret: string): Promise<string[]> => {
+    const want = f.teams.map((t, i) => ({ name: t.name.replace(/\s+/g, ' ').trim(), ...ownAt(i) })).filter((x) => x.tag || x.plays);
+    if (!want.length) return [];
+    const view = await readAuction(code);
+    const teams = view && view !== 'gone' ? view.teams : [];
+    const missed: string[] = [];
+    for (const x of want) {
+      const id = teams.find((t) => t.name.toLowerCase() === x.name.toLowerCase())?.id;
+      if (id === undefined) {
+        missed.push(`${x.name}'s owner couldn't be tagged right now.`);
+        continue;
+      }
+      if (x.tag) {
+        const t = await act(code, secret, { op: 'team_tag', id, username: x.tag.u });
+        if (!t.ok)
+          missed.push(
+            t.error === 'taken'
+              ? `@${x.tag.u} is already another team's owner, so the tag on ${x.name} wasn't saved.`
+              : t.error === 'bad'
+                ? `@${x.tag.u} can't be tagged right now: their profile isn't public.`
+                : `${x.name}'s owner tag couldn't be saved right now.`,
+          );
+      }
+      if (x.plays) {
+        const o = await act(code, secret, { op: 'team_owner_plays', id, plays: true });
+        if (!o.ok) missed.push(`Whether ${x.name}'s owner plays couldn't be saved right now.`);
+      }
+    }
+    return missed;
   };
 
   const team = (i: number, patch: Partial<Form['teams'][number]>) =>
@@ -105,12 +153,13 @@ export default function NewAuctionScreen() {
             </View>
             {f.teams.length > MIN_TEAMS ? (
               <Pressable
-                onPress={() =>
+                onPress={() => {
                   set(
                     'teams',
                     f.teams.filter((_, j) => j !== i),
-                  )
-                }
+                  );
+                  setOwn((o) => o.filter((_, j) => j !== i));
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove team ${i + 1}`}
                 style={styles.remove}>
@@ -119,6 +168,17 @@ export default function NewAuctionScreen() {
             ) : null}
           </View>
           <TextField label="Owner (optional)" value={t.owner} onChangeText={(v) => team(i, { owner: v })} maxLength={40} />
+          <OwnerTagField
+            tag={ownAt(i).tag}
+            signedIn={signedIn}
+            taken={own.flatMap((o, j) => (j !== i && o.tag ? [o.tag.u] : []))}
+            onPick={(h) => {
+              setOwnAt(i, { tag: h });
+              if (!t.owner.trim()) team(i, { owner: h.name.slice(0, 40) });
+            }}
+            onClear={() => setOwnAt(i, { tag: null })}
+          />
+          <SwitchRow label={PLAYS_COPY.toggle} value={ownAt(i).plays} onChange={(v) => setOwnAt(i, { plays: v })} />
           <View style={styles.colors}>
             {TEAM_COLORS.slice(0, 8).map((c) => (
               <Pressable key={c} onPress={() => team(i, { color: c })} accessibilityRole="button" accessibilityLabel={`Colour ${c}`} style={[styles.swatch, t.color === c && { borderColor: theme.text }]}>
