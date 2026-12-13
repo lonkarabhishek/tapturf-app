@@ -375,30 +375,84 @@ export function PlayerLine({ a, p, onOpen, tag }: { a: Auction; p: Player; onOpe
   );
 }
 
-/** The bids on the player on the block, newest first (website BidTicker): each team's mark, name and bid. */
+/**
+ * Paddles up: every team as a tile, while a player is on the block. The
+ * team with the latest bid is lit in its colour with a bat raised over its
+ * mark (it springs up each time the lead changes) and its bid on it; teams
+ * that bid on this player show their last bid, the rest wait dimmed. The
+ * price is on top.
+ */
 export function BidTicker({ a }: { a: Auction }) {
   const lot = a.lot;
   if (!lot || a.status !== 'live') return null;
-  const bids = a.feed.filter((f) => f.k === 'bid' && f.lot === lot.no).slice(0, 8);
-  if (!bids.length) return null;
+  const bids = a.feed.filter((f) => f.k === 'bid' && f.lot === lot.no);
+  const last = new Map<number, number>();
+  // feed is newest first: the first bid seen for a team is its latest.
+  for (const b of bids) if (b.team != null && b.amount != null && !last.has(b.team)) last.set(b.team, b.amount);
+  const leader = lot.team ?? bids[0]?.team ?? null;
+  const price = lot.bid;
+  const unit = a.settings.unit;
   return (
-    <Panel>
+    <Panel glow={teamOf(a, leader)?.color}>
       <View style={styles.listPad}>
-        <Label>{`Bids on this player · ${bids.length}`}</Label>
-        {bids.map((f, i) => {
-          const t = teamOf(a, f.team);
-          return (
-            <View key={f.id} style={[styles.tickRow, i === 0 ? { backgroundColor: `${t?.color ?? '#ffffff'}22` } : null]}>
-              {t ? <TeamMark code={a.code} team={t} size={26} /> : null}
-              <Text style={[styles.soft, styles.flex]} numberOfLines={1}>
-                {t?.name ?? 'A team'}
-              </Text>
-              <Amount value={f.amount} unit={a.settings.unit} style={i === 0 ? styles.goldStrong : styles.strong} />
-            </View>
-          );
-        })}
+        <View style={styles.paddleHead}>
+          <View style={styles.flex}>
+            <Label>{price != null ? 'Paddle up at' : 'Waiting for the first paddle'}</Label>
+            {price != null ? <BigAmount value={price} unit={unit} size={36} /> : <Text style={styles.dim}>Opens at {money(lot.bid ?? a.players.find((p) => p.id === lot.player)?.base ?? 0, unit)}</Text>}
+          </View>
+          {bids.length ? <Text style={styles.small}>{`${bids.length} ${bids.length === 1 ? 'bid' : 'bids'}`}</Text> : null}
+        </View>
+        <View style={styles.paddleGrid}>
+          {a.teams.map((t) => (
+            <Paddle key={t.id} a={a} t={t} up={t.id === leader} bid={last.get(t.id) ?? null} lotKey={`${lot.no}:${price ?? 0}`} />
+          ))}
+        </View>
       </View>
     </Panel>
+  );
+}
+
+function Paddle({ a, t, up, bid, lotKey }: { a: Auction; t: Team; up: boolean; bid: number | null; lotKey: string }) {
+  // The bat springs up when this team takes the lead (and on each new bid of theirs).
+  const [lift] = useState(() => new Animated.Value(up ? 1 : 0));
+  useEffect(() => {
+    if (up) {
+      lift.setValue(0);
+      Animated.spring(lift, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }).start();
+    } else {
+      Animated.timing(lift, { toValue: 0, duration: 200, useNativeDriver: true }).start();
+    }
+  }, [up, lotKey, lift]);
+  const unit = a.settings.unit;
+  return (
+    <View style={[styles.paddle, up ? { backgroundColor: `${t.color}40`, borderColor: t.color } : null, !up && bid == null ? styles.paddleIdle : null]}>
+      <View style={styles.paddleMarkWrap}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.bat,
+            {
+              opacity: lift,
+              transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }, { rotate: lift.interpolate({ inputRange: [0, 1], outputRange: ['50deg', '-12deg'] }) }],
+            },
+          ]}>
+          <Icon name="bat" size={40} color={up ? AU.goldLight : AU.dim} />
+        </Animated.View>
+        <TeamMark code={a.code} team={t} size={44} />
+      </View>
+      <Text style={[styles.paddleName, up && styles.strong]} numberOfLines={2}>
+        {t.name}
+      </Text>
+      {up && bid != null ? (
+        <View style={[styles.paddleBid, { backgroundColor: t.color }]}>
+          <Text style={[styles.paddleBidText, { color: inkOn(t.color) }]}>{money(bid, unit)}</Text>
+        </View>
+      ) : bid != null ? (
+        <Text style={styles.paddleLast}>{money(bid, unit)}</Text>
+      ) : (
+        <Text style={styles.paddleLast}> </Text>
+      )}
+    </View>
   );
 }
 
@@ -509,6 +563,16 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   blockChip: { backgroundColor: AU.urgent, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
   blockChipText: { color: '#fff', fontSize: 9, fontWeight: '900', letterSpacing: 0.8 },
+  paddleHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginBottom: 6 },
+  paddleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  paddle: { width: '31.5%', alignItems: 'center', gap: 4, paddingTop: 18, paddingBottom: 8, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.04)' },
+  paddleIdle: { opacity: 0.55 },
+  paddleMarkWrap: { alignItems: 'center', justifyContent: 'flex-end', height: 52 },
+  bat: { position: 'absolute', top: -30, right: -24 },
+  paddleName: { color: AU.soft, fontSize: 11, fontWeight: '700', textAlign: 'center', minHeight: 28 },
+  paddleBid: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  paddleBidText: { fontSize: 12, fontWeight: '900' },
+  paddleLast: { color: AU.dim, fontSize: 11, fontWeight: '600' },
   tickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10 },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: 7 },
 });

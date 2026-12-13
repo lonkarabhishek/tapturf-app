@@ -786,3 +786,9 @@ Checked on web with a fake answer carrying every picture (no real questions sent
 - It is a story played in the app, not a video file: making an MP4 to post needs a video encoder that Expo Go does not have (a development build, or a renderer on the website).
 
 Checked on web with a real finished auction (Magnetic Premier League, read-only): every slide in order, the bidding war's reversed sale told as it happened (checked against the history: 29 bids between two teams, the 9 L sale reversed, sold later for 10,000), no errors. Not checked on phones (sound, sharing a slide). iOS and Android bundles build.
+
+### 13 Dec · paddles up
+- "Bids on this player" is replaced by a grid of every team while a player is on the block: the price on top ("Paddle up at 2 L pts", and the number of bids), each team as a tile with its logo and name; the team with the latest bid is lit in its colour with a bat raised over its logo (it springs up each time the lead changes) and its bid on a pill; teams that bid on this player show their last bid; teams that haven't are dimmed.
+- Highlights banner: on a live auction it now sits under the teams and sales (the action stays first); on a finished one it stays at the top of Results.
+
+Checked on web with a real auction's data turned into a live lot on this machine only (nothing sent): the grid, the leader's bat and pill, last bids, the old list gone. Not checked on phones. iOS and Android bundles build.

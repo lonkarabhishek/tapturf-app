@@ -115,7 +115,7 @@ export default function AuctionWatchScreen() {
 
       <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
 
-      {tab === 'now' ? <HighlightsButton a={a} /> : null}
+      {tab === 'now' && a.status === 'done' ? <HighlightsButton a={a} /> : null}
       {tab === 'now' && a.status === 'done' ? <Results a={a} plays={tagsAll.plays} onOpen={(x) => setCard(x.id)} /> : null}
       {tab === 'now' && a.status === 'done' ? <RecentSales a={a} onOpen={(x) => setCard(x.id)} /> : null}
 
@@ -126,6 +126,7 @@ export default function AuctionWatchScreen() {
           <Teams a={a} highlight={a.lot?.team} owners={tagsAll.owners} plays={tagsAll.plays} onOpen={() => setTab('squads')} />
           <Feed a={a} />
           <RecentSales a={a} onOpen={(x) => setCard(x.id)} />
+          <HighlightsButton a={a} />
         </>
       ) : null}
 
