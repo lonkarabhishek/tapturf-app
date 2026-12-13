@@ -16,6 +16,8 @@ import { useSession } from '@/lib/auth';
 import { takesRequests } from '@/lib/bookings';
 import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
+import { Bone } from '@/components/skeleton';
+import { CITIES } from '@/shared/cities';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addDaysIST, fetchTurfGames, ownTitle, todayIST, type GameRow } from '@/lib/games';
@@ -91,6 +93,8 @@ export default function TurfScreen() {
   const [takes, setTakes] = useState(false);
   const [reqAt, setReqAt] = useState<string | null>(null);
   const [nearby, setNearby] = useState<Turf[]>([]);
+  // 'loading' until the nearby read answers; 'none' when it can't (no place to measure from, or the read failed).
+  const [nearState, setNearState] = useState<'loading' | 'done' | 'none'>('loading');
   const [games, setGames] = useState<GameRow[]>([]);
   const [solid, setSolid] = useState(false);
   const headerHeight = use(HeaderHeightContext) ?? 0;
@@ -118,8 +122,10 @@ export default function TurfScreen() {
 
   // Once the row is in: trending, free hours (claimed turfs only have any), and turfs nearby.
   const slug = turf?.slug ?? card?.slug ?? null;
-  const lat = turf?.lat ?? null;
-  const lng = turf?.lng ?? null;
+  // Where to measure "nearby" from: the turf's own point, else the card it was opened from, else its city's centre.
+  const cityPoint = CITIES.find((c) => c.id === (turf?.city ?? card?.city ?? '').toLowerCase().replace(/\s+/g, '-'));
+  const lat = turf?.lat ?? card?.lat ?? cityPoint?.lat ?? null;
+  const lng = turf?.lng ?? card?.lng ?? cityPoint?.lng ?? null;
   const turfUuid = turf?.id ?? null;
   const hoursKey = turf ? JSON.stringify([turf.opening_hours, turf.start_time, turf.end_time, turf.is_24x7, turf.closed_days]) : '';
   useEffect(() => {
@@ -146,15 +152,17 @@ export default function TurfScreen() {
     if (lat == null || lng == null) return;
     let live = true;
     void fetchNearTurfs(lat, lng, 9).then((r) => {
-      if (!live || !r.ok) return;
-      const list = r.body.turfs.filter((t) => t.id !== id).slice(0, 8);
+      if (!live) return;
+      if (!r.ok) return setNearState('none');
+      const list = r.body.turfs.filter((t) => t.id !== id && t.id !== turfUuid && (!slug || t.slug !== slug)).slice(0, 8);
       remember(list);
       setNearby(list);
+      setNearState(list.length ? 'done' : 'none');
     });
     return () => {
       live = false;
     };
-  }, [id, lat, lng]);
+  }, [id, lat, lng, turfUuid, slug]);
 
   const name = turf?.name ?? card?.name ?? 'Turf';
   const width = Math.min(Dimensions.get('window').width, MaxContentWidth);
@@ -351,6 +359,15 @@ export default function TurfScreen() {
               </LinearGradient>
             ) : null}
 
+            {!nearby.length && nearState === 'loading' && lat != null && lng != null ? (
+              <View style={styles.nearTop}>
+                <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
+                <View style={[styles.nearRow, styles.nearSkel]}>
+                  <Bone w={260} h={200} r={18} />
+                  <Bone w={260} h={200} r={18} />
+                </View>
+              </View>
+            ) : null}
             {nearby.length ? (
               <View style={styles.nearTop}>
                 <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
@@ -868,6 +885,7 @@ const styles = StyleSheet.create({
   bigLinkIcon: { fontSize: 28 },
   bigLinkTitle: { color: '#fff', fontSize: 17, fontWeight: 800 },
   bigLinkSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
+  nearSkel: { flexDirection: 'row', overflow: 'hidden' },
   nearTop: { marginHorizontal: -Spacing.three, gap: Spacing.two },
   nearRow: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   sayBox: { flexDirection: 'row', borderRadius: 18, padding: Spacing.three, gap: Spacing.three, alignItems: 'center' },
