@@ -752,3 +752,11 @@ Checked: the Excel file built from a real finished auction (Magnetic Premier Lea
 - Turf rows in answers are read for name, address, sports, rating and distance only: never owner names or numbers.
 
 Checked on web with a stand-in answer server (no real questions sent, since each one is logged on the website and uses the AI): the turf chat, its card, no owner name or number shown even when the answer carries them, follow-ups with history, and the sign-in prompt on a live score. Not checked: real answers from the website's AI, and on phones. iOS and Android bundles build.
+
+### 13 Dec · account deletion in the app; push is live on the website
+- The website session says: account deletion and app push are live on tapturf.in (main 087aae0 / 1169cd6), both database files applied. The push routes on main are the ones the app already calls (POST and DELETE /api/push/expo); only the database file changed a little. The Notifications switch in Settings should now save the phone's token instead of saying "Coming soon" (needs a development or store build: Expo Go cannot get a push token on Android).
+- Settings › Delete my account (signed in) opens the app's own screen, using the website's three calls and words (copied to src/shared/account/close.ts): it first shows what deleting this account would do (games called off and players told, games joined, tournaments), then a tick and Delete my account. Asking turns this phone's notifications off first (DELETE /api/push/expo, while the sign-in still works), sends { via: "app" }, signs the phone out and says the day it will be erased.
+- Signing in during the 7 days: the Me tab shows only "Your account is set to be deleted", Keep my account or Log out, and turns this phone's notifications off.
+- Signing out already turned this phone's notifications off (since the push switch was added).
+
+Checked on web with stand-ins (nothing real deleted): the effects lines, the button off until the tick, the POST body, signed out after, the Keep screen and Keep. Live routes: POST /api/push/expo and GET /api/account/deletion answer "sign in" without a token, so both are deployed. Note: quick bursts of requests from this cloud machine sometimes get Vercel's "Security Checkpoint" page instead of an answer (on any route, including old ones); that is Vercel's bot check on this server's address. Not checked on phones.

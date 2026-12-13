@@ -20,6 +20,9 @@ import { signOut, useSession } from '@/lib/auth';
 import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type MyGame, type Played, type Profile } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
 import { fetchPassport, type PlaceStamp } from '@/lib/passport';
+import { deletionKeep } from '@/lib/deletion';
+import { turnPushOff } from '@/lib/push';
+import { CLOSE_COPY, errorLine, gateLine } from '@/shared/account/close';
 import { MedalCoin } from '@/components/medal';
 import { MedalSheet, type MedalInfo } from '@/components/medal-sheet';
 import { Sheet } from '@/components/filter-bar';
@@ -149,6 +152,7 @@ export default function MeScreen() {
   }
   if (state.kind !== 'ok') return null;
   const d = state.data;
+  if (d.profile.closing) return <ClosingGate due={d.profile.closing} onKept={() => void read()} />;
 
   return (
     <Screen title="Me" titleRight={<Bell count={inboxCounts(d).requests + inboxCounts(d).alerts} />} refreshing={refreshing} onRefresh={() => void refresh()}>
@@ -315,6 +319,41 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
         Phone sign-in comes later.
       </ThemedText>
     </Card>
+  );
+}
+
+/** Signed in to an account that waits to be deleted (the website's ClosingGate): Keep my account, or Log out. This phone gets no notifications meanwhile. */
+function ClosingGate({ due, onKept }: { due: string; onKept: () => void }) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void turnPushOff().catch(() => {});
+  }, []);
+  return (
+    <Screen title="Me">
+      <Card>
+        <ThemedText type="subtitle">{CLOSE_COPY.gateTitle}</ThemedText>
+        <ThemedText>{gateLine(due)}</ThemedText>
+        <Button
+          label={busy ? CLOSE_COPY.keeping : CLOSE_COPY.back}
+          loading={busy}
+          onPress={async () => {
+            setBusy(true);
+            const r = await deletionKeep();
+            setBusy(false);
+            if ('state' in r && r.state === 'none') onKept();
+            else setError(errorLine('error' in r ? r.error : null));
+          }}
+        />
+        <Button label={CLOSE_COPY.gateOut} variant="secondary" onPress={() => void signOut()} />
+        {error ? (
+          <ThemedText type="small" style={{ color: theme.danger }}>
+            {error}
+          </ThemedText>
+        ) : null}
+      </Card>
+    </Screen>
   );
 }
 

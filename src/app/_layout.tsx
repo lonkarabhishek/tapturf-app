@@ -62,6 +62,7 @@ export default function RootLayout() {
         <Stack.Screen name="trending" options={{ title: 'Trending' }} />
         <Stack.Screen name="inbox" options={{ title: 'Requests and alerts' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings and profile' }} />
+        <Stack.Screen name="delete-account" options={{ title: 'Delete your account' }} />
         <Stack.Screen name="turf-search" options={{ headerShown: false, title: 'Find a turf' }} />
         <Stack.Screen name="edit-turf/[id]" options={{ title: 'Edit your page' }} />
         <Stack.Screen name="turf-photos/[id]" options={{ title: 'Photos' }} />

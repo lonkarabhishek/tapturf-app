@@ -1,5 +1,6 @@
 import { api } from '@/lib/api';
 import { ensureAccount } from '@/lib/auth';
+import { toClosing } from '@/shared/account/close';
 import { todayIST } from '@/lib/games';
 import { supabase } from '@/lib/supabase';
 
@@ -25,6 +26,8 @@ export type Profile = {
   profile_image_url: string | null;
   verified: boolean | null;
   created_at: string;
+  /** Set while the account waits to be deleted: the day it will be erased (GET /api/account/me closing.due). */
+  closing?: string | null;
 };
 
 export type Played = {
@@ -114,7 +117,16 @@ export function toPlayed(raw: unknown): Played | null {
     people: num(o.people),
     sports: num(o.sports),
     medals: list(o.medals).filter((m): m is string => typeof m === 'string'),
-    streak: s ? { current: num(s.current), best: num(s.best), thisWeek: s.thisWeek === true, weeks: list(s.weeks).slice(-12).map((w) => w === true) } : null,
+    streak: s
+      ? {
+          current: num(s.current),
+          best: num(s.best),
+          thisWeek: s.thisWeek === true,
+          weeks: list(s.weeks)
+            .slice(-12)
+            .map((w) => w === true),
+        }
+      : null,
   };
 }
 
@@ -154,7 +166,10 @@ function toAuction(raw: unknown): HomeAuction | null {
 export function toHome(raw: unknown): Home | null {
   const h = obj(obj(raw)?.home);
   if (!h) return null;
-  const keep = <T,>(xs: unknown, f: (x: unknown) => T | null): T[] => list(xs).map(f).filter((x): x is T => x !== null);
+  const keep = <T>(xs: unknown, f: (x: unknown) => T | null): T[] =>
+    list(xs)
+      .map(f)
+      .filter((x): x is T => x !== null);
   return {
     auctions: keep(h.auctions, toAuction),
     live: keep(h.live, toLive),
@@ -166,9 +181,7 @@ export function toHome(raw: unknown): Home | null {
     }),
     contacted: keep(h.contacted, (r) => {
       const o = obj(r);
-      return o && typeof o.id === 'string'
-        ? { id: o.id, name: str(o.name, 80) || 'Turf', place: str(o.place, 80), lastAt: num(o.lastAt), lastKind: o.lastKind === 'whatsapp' ? 'whatsapp' : 'call' }
-        : null;
+      return o && typeof o.id === 'string' ? { id: o.id, name: str(o.name, 80) || 'Turf', place: str(o.place, 80), lastAt: num(o.lastAt), lastKind: o.lastKind === 'whatsapp' ? 'whatsapp' : 'call' } : null;
     }),
   };
 }
@@ -202,7 +215,8 @@ export async function fetchProfile(): Promise<Read<Profile>> {
   const r = await api<unknown>('/api/account/me', { auth: true });
   if (r.ok) {
     const data = toProfile(r.body);
-    return data === null ? { ok: false, login: false, error: 'TapTurf sent something this app does not understand.' } : { ok: true, data };
+    const closing = toClosing((r.body as { closing?: unknown } | null)?.closing)?.due ?? null;
+    return data === null ? { ok: false, login: false, error: 'TapTurf sent something this app does not understand.' } : { ok: true, data: { ...data, closing } };
   }
   if (r.status !== 404) return { ok: false, login: r.status === 401, error: r.error };
   await ensureAccount();
@@ -211,12 +225,29 @@ export async function fetchProfile(): Promise<Read<Profile>> {
 export const fetchPlayed = () => read('/api/me/played', toPlayed);
 /** home null on the website means "can't be read right now": an error here. */
 export const fetchHome = () => read('/api/me/home', toHome);
-export const fetchMyRequests = () => read('/api/game-requests?mine=1', (b) => list(obj(b)?.requests).map(toRequest).filter((x): x is GameRequest => !!x));
-export const fetchIncoming = () => read('/api/game-requests?incoming=1', (b) => list(obj(b)?.requests).map(toRequest).filter((x): x is GameRequest => !!x));
+export const fetchMyRequests = () =>
+  read('/api/game-requests?mine=1', (b) =>
+    list(obj(b)?.requests)
+      .map(toRequest)
+      .filter((x): x is GameRequest => !!x),
+  );
+export const fetchIncoming = () =>
+  read('/api/game-requests?incoming=1', (b) =>
+    list(obj(b)?.requests)
+      .map(toRequest)
+      .filter((x): x is GameRequest => !!x),
+  );
 export const fetchAlerts = () =>
   read('/api/notifications?limit=50', (b) => {
     const o = obj(b);
-    return o ? { alerts: list(o.notifications).map(toAlert).filter((x): x is Alert => !!x), unread: num(o.unread) } : null;
+    return o
+      ? {
+          alerts: list(o.notifications)
+            .map(toAlert)
+            .filter((x): x is Alert => !!x),
+          unread: num(o.unread),
+        }
+      : null;
   });
 
 const GAME_COLUMNS = 'id, title, sport, date, start_time, end_time, status, max_players, current_players, turf_id, venue_name';
