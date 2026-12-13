@@ -901,3 +901,7 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 ### 13 Dec · Find a turf opens without the keyboard
 - The Turfs tab's "Find a turf" opened the map screen with the search box focused, so the keyboard covered the map. It now opens on the map; the keyboard comes up only when you tap the search box. (The "Search turfs" button shown when nothing is close by still opens the keyboard, since it means typing.)
 - Checked on web: /turf-search opens with nothing focused, /turf-search?focus=1 still focuses the box. iOS and Android bundles build.
+
+### 13 Dec · new app icon
+- The TapTurf logo icon Abhishek sent (white "Tap", green "Turf", green swoosh, dark green) is now the app icon. The black corners of the picture were left out: the logo was lifted off and put on a full-square dark green gradient, as iOS wants (iOS rounds the corners itself). Files: assets/images/icon.png (1024, iOS and the default), Android's adaptive icon as its background (the gradient) and foreground (the logo inside the safe zone, so round and squircle masks don't cut it), and the monochrome layer for Android's themed icons. app.json's iOS icon now points at icon.png (it was the Expo template's icon file).
+- An icon changes only with a new build (not an update in Expo Go): a new iOS build was started for TestFlight.
