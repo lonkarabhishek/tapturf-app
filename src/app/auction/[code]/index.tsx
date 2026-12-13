@@ -144,6 +144,17 @@ export default function AuctionWatchScreen() {
             color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
           />
           <View style={styles.topBtns}>
+            {mine.desk || (uid && organiser) ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })}
+                accessibilityRole="button"
+                accessibilityLabel="Run this auction: the desk, with its Settings and Take down"
+                hitSlop={6}
+                style={({ pressed }) => [styles.bigBtn, styles.runBtn, pressed && styles.pressedRow]}>
+                <Icon name="settings" size={16} color={AU.bg} />
+                <Text style={[styles.bigBtnText, { color: AU.bg }]}>Run</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => setBig(true)}
               accessibilityRole="button"
@@ -369,7 +380,8 @@ const styles = StyleSheet.create({
   flex1: { flex: 1, minWidth: 0 },
   mineName: { color: AU.ink, fontSize: 20, fontWeight: '800' },
   mineSub: { color: AU.dim, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  topBtns: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  topBtns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 6, flexShrink: 1 },
+  runBtn: { backgroundColor: AU.ink, borderColor: AU.ink },
   bigBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, borderRadius: 999, paddingHorizontal: 12, borderWidth: 1, borderColor: AU.line },
   bigBtnText: { color: AU.ink, fontSize: 13, fontWeight: '700' },
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },

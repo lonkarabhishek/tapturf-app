@@ -857,3 +857,7 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 - Run auction now has a Settings tab (Live, Players, Teams, Settings), as the website's desk does: "Who can find it" (Public / Private) and the red "Take this auction down". Both moved there from the bottom of the long Teams tab.
 - The auction page shows "Run this auction" when the signed-in account started it (GET /api/me/home organiser), even if this phone has no organiser key yet (an auction made on the website or another phone). The desk then offers "Sign in and run it here" (claim), after which Settings and Take down are there.
 - Checked on web with stand-ins: Settings tab shows both; take down sends op=remove; the Run button shows for the organiser's account with no key on the phone. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · "Run" in the auction's top card
+- Finished auctions can be taken down: the server's remove has no finished check (only an auction already taken down is refused), and the app shows Take down in any state. What hid it was the "Run this auction" button at the very bottom of a finished auction's page, under results, reports and history. The organiser (this phone's key, or the account that started it) now has a "Run" button in the top card next to Big screen and Sound; it opens the desk, whose Settings tab has Take down.
+- Checked on web with stand-ins on a finished auction: Run opens the desk, Settings shows Take down, remove is sent. iOS and Android bundles build. Not checked on phones.
