@@ -708,3 +708,8 @@ Checked on web: each tool used, then reloaded: the note shows with the right wor
 - Groups as on the Live tab: Live now, Paused (open, "Started, on a break right now"), Coming up, Finished (closed), Demos and tests (closed, the same guessed rules as the Live tab). Paused auctions are no longer mixed into Live now.
 
 Checked on web with the real auction list (a read-only GET): 9 paused, 7 finished, 32 demos and tests, the stamps and both sort orders. No writes. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · auction page: action first
+- An auction's page now opens on the action: a slim dark bar with the status (Live, Paused, Starting soon, Finished) and Sound, then the Now / Players / Squads tabs and what is happening (the player on the block or starting soon, teams, the feed). The details card (name, teams, players, in squads, auction day) is under it, above Share.
+
+Checked on web with a real auction (a read-only GET): the order and the look. No writes. iOS and Android bundles build. Not checked on phones.

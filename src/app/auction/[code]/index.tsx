@@ -85,25 +85,19 @@ export default function AuctionWatchScreen() {
         setRefreshing(false);
       }}>
       <Stack.Screen options={{ title: 'Auction' }} />
-      <View style={styles.head}>
-        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View style={styles.headRow}>
-          <LivePill
-            word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
-            color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
-          />
-          <SoundButton on={sound.on} toggle={sound.toggle} />
-        </View>
-        <Text style={styles.kicker}>PLAYER AUCTION{a.tournament ? ` · ${a.tournament.name.toUpperCase()}` : ''}</Text>
-        <Text style={styles.title}>{a.name}</Text>
-        <View style={styles.statsRow}>
-          <Stat n={a.teams.length} label="Teams" />
-          <Stat n={t.players} label="Players" />
-          <Stat n={t.sold + t.pre} label="In squads" gold />
-        </View>
-        {when ? <Text style={styles.meta}>{when}</Text> : null}
-        {offline ? <Text style={styles.meta}>Offline: showing the last update seen.</Text> : null}
+      {/* The action first: status and sound, then what is happening now. The details card is under it. */}
+      <View style={[styles.headRow, styles.topBar]}>
+        <LivePill
+          word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
+          color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
+        />
+        <SoundButton on={sound.on} toggle={sound.toggle} />
       </View>
+      {offline ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Offline: showing the last update seen.
+        </ThemedText>
+      ) : null}
 
       <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
 
@@ -157,6 +151,18 @@ export default function AuctionWatchScreen() {
           })
         : null}
 
+      <View style={styles.head}>
+        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <Text style={styles.kicker}>PLAYER AUCTION{a.tournament ? ` · ${a.tournament.name.toUpperCase()}` : ''}</Text>
+        <Text style={styles.title}>{a.name}</Text>
+        <View style={styles.statsRow}>
+          <Stat n={a.teams.length} label="Teams" />
+          <Stat n={t.players} label="Players" />
+          <Stat n={t.sold + t.pre} label="In squads" gold />
+        </View>
+        {when ? <Text style={styles.meta}>{when}</Text> : null}
+      </View>
+
       <View style={styles.actions}>
         {mine.desk ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
         {mine.owner ? <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} /> : null}
@@ -183,6 +189,7 @@ const styles = StyleSheet.create({
   head: { gap: Spacing.two, borderRadius: 24, overflow: 'hidden', padding: 18, backgroundColor: AU.bg },
   kicker: { color: AU.dim, fontSize: 12, fontWeight: '800', letterSpacing: 1.6, marginTop: 4 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBar: { backgroundColor: AU.bg, borderRadius: 22, paddingVertical: 8, paddingLeft: 14, paddingRight: 8 },
   title: { color: AU.ink, fontSize: 30, lineHeight: 34, fontWeight: '900', letterSpacing: -0.8 },
   meta: { color: AU.dim, fontSize: 13, lineHeight: 19 },
   statsRow: { flexDirection: 'row', gap: Spacing.two },
