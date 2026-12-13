@@ -687,3 +687,10 @@ Checked on web, stand-ins for anything not a public read: the scorer (one-tap Bo
 
 Checked on web with stand-ins: the first-start screen, Skip, reload, a deep link under it, a signed-in phone skipping it, the account made on a 404 (GET, POST, GET), the Paused fold with the real auction list (read-only), the profile screen with the live route, the Settings switch. No real writes. iOS and Android bundles build. Not checked on phones; a real Google sign-in of a brand-new account was not run (it writes a real account).
 - Decided 13 Dec (your word, through the other session): the push branch claude/expo-push-1797133053 is held. It is not merged on its own; it goes out in the same website deploy as account deletion once that is ready, with the privacy page line, and its database file is applied after that deploy is READY.
+
+### 13 Dec · who bats first
+- Cricket scorer: "Batting first" is gone from the setup form. Start match opens a popup, "Who bats first?", with one big button per team (Cancel to go back).
+- Until the first ball, the scorer shows "<team> bat first · Change". Change opens the same popup with the side batting now marked. Openers or a bowler already picked stay as players of their own team, so their names are there to pick again. After the first ball (or a retirement or innings end) the row goes. (src/app/tools/cricket-scorer.tsx: BatFirstSheet, flipBattingFirst)
+- Known: the change is not an Undo step. To go back, tap Change again.
+
+Checked on web: the popup, picking Tigers, changing to Lions with Tigers' openers already typed (they came back as Tigers players and bowled), the row gone after the first ball, no writes. iOS and Android bundles build. Not checked on phones.

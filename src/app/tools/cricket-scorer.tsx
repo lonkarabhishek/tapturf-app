@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -55,7 +55,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
   const [teamB, setTeamB] = useState('');
   const [overs, setOvers] = useState<number | null>(6);
   const [players, setPlayers] = useState<number | null>(8);
-  const [first, setFirst] = useState<'a' | 'b'>('a');
+  const [asking, setAsking] = useState(false);
   const [wideRun, setWideRun] = useState(true);
   const [freeHit, setFreeHit] = useState(true);
   const [lastMan, setLastMan] = useState(false);
@@ -63,7 +63,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
   const [namesB, setNamesB] = useState('');
   const a = teamA.trim() || 'Team A';
   const b = teamB.trim() || 'Team B';
-  const start = () =>
+  const start = (first: 'a' | 'b') =>
     onStart(
       newMatch(
         {
@@ -85,15 +85,6 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
       <Card>
         <Stepper label="Overs an innings" value={overs} min={1} max={50} onChange={setOvers} />
         <Stepper label="Players a side" value={players} min={2} max={11} onChange={setPlayers} />
-        <ThemedText type="smallBold">Batting first</ThemedText>
-        <Segmented
-          options={[
-            { value: 'a', label: a },
-            { value: 'b', label: b },
-          ]}
-          value={first}
-          onChange={setFirst}
-        />
       </Card>
       <Card>
         <SwitchRow label="A wide gives a run" value={wideRun} onChange={setWideRun} />
@@ -103,14 +94,83 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
       <TextField label={`${a} players (optional)`} value={namesA} onChangeText={setNamesA} multiline placeholder={'One per line, in batting order'} autoCapitalize="words" />
       <TextField label={`${b} players (optional)`} value={namesB} onChangeText={setNamesB} multiline placeholder={'Names can be added as they come in too'} autoCapitalize="words" />
       <View style={styles.row}>
-        <Button label="Start match" onPress={start} />
+        <Button label="Start match" onPress={() => setAsking(true)} />
       </View>
+      {asking ? (
+        <BatFirstSheet
+          teamA={a}
+          teamB={b}
+          onPick={(side) => {
+            setAsking(false);
+            start(side);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
       <ThemedText type="small" themeColor="textSecondary">
         Scored on this phone, even without internet. Once the match starts you can turn on a live link anyone can follow (needs Google sign-in).
       </ThemedText>
     </>
   );
 }
+
+/** The question that starts a match: who bats first. Two big buttons, one per team; current marks the side batting now. */
+function BatFirstSheet({ teamA, teamB, current, onPick, onClose }: { teamA: string; teamB: string; current?: 'a' | 'b'; onPick: (side: 'a' | 'b') => void; onClose: () => void }) {
+  const theme = useTheme();
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
+      <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+        <ThemedText type="subtitle" style={styles.sheetTitle}>
+          Who bats first?
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.sheetTitle}>
+          {current ? 'You can change this until the first ball.' : 'Tap the team that bats first. You can change it until the first ball.'}
+        </ThemedText>
+        {(['a', 'b'] as const).map((side) => {
+          const on = current === side;
+          return (
+            <Pressable
+              key={side}
+              onPress={() => onPick(side)}
+              accessibilityRole="button"
+              accessibilityLabel={`${side === 'a' ? teamA : teamB} bat first`}
+              style={({ pressed }) => [styles.batBtn, { backgroundColor: on ? theme.primary : theme.backgroundSelected }, pressed && styles.pressed]}>
+              <Text style={[styles.batBtnText, { color: on ? '#fff' : theme.text }]} numberOfLines={1}>
+                {side === 'a' ? teamA : teamB}
+              </Text>
+              <Text style={[styles.batBtnSub, { color: on ? '#fff' : theme.textSecondary }]}>{on ? 'Batting first now' : 'Bat first'}</Text>
+            </Pressable>
+          );
+        })}
+        <Button label="Cancel" variant="secondary" onPress={onClose} />
+      </View>
+    </Modal>
+  );
+}
+
+/**
+ * Before the first ball, the other side bats first: the match is the same
+ * setup with battingFirst flipped. Openers and bowler already picked are
+ * kept as players of their own team (as addPlayer), so their names are
+ * still there to pick, and are picked again for the right sides.
+ */
+function flipBattingFirst(m: Match): Match {
+  const was = m.setup.battingFirst === 'b' ? 'b' : 'a';
+  const other = was === 'a' ? 'b' : 'a';
+  const events: MatchEvent[] = [];
+  for (const e of m.events) {
+    if (e.type === 'setBatter' || e.type === 'setBowler') {
+      if (e.name) events.push({ type: 'addPlayer', team: e.type === 'setBatter' ? was : other, player: e.player, name: e.name, ...(e.tag ? { tag: e.tag } : {}), ...(e.at ? { at: e.at } : {}) });
+    } else if (e.type !== 'swapStrike') {
+      events.push(e);
+    }
+  }
+  return { ...m, setup: { ...m.setup, battingFirst: other }, events };
+}
+
+/** No ball, retirement or innings end yet: who bats first can still change. */
+const beforeFirstBall = (m: Match) => !m.events.some((e) => e.type === 'ball' || e.type === 'retire' || e.type === 'endInnings');
 
 const NEED_TITLE: Record<Need, string> = { striker: 'Who is on strike?', nonStriker: 'Who is the non-striker?', bowler: 'Who bowls this over?' };
 
@@ -242,7 +302,9 @@ function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra:
           <View style={styles.chips}>
             {oneTap.map((k) => chip(WICKET_LABELS[k], () => send(k, 'striker', 0), true))}
             {chip('Run out', () => setMode('runOut'))}
-            {RARE.some((k) => allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'striker', runs: 0 }).includes(k) || allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'nonStriker', runs: 0 }).includes(k)) ? chip('Other', () => setMode('other')) : null}
+            {RARE.some((k) => allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'striker', runs: 0 }).includes(k) || allowedWicketKinds(extra, { freeHit: view.freeHit, out: 'nonStriker', runs: 0 }).includes(k))
+              ? chip('Other', () => setMode('other'))
+              : null}
           </View>
         </>
       ) : null}
@@ -260,7 +322,9 @@ function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra:
       {mode === 'other' ? (
         <>
           {who}
-          <View style={styles.chips}>{rare.length ? rare.map((k) => chip(WICKET_LABELS[k], () => send(k, out, 0), true)) : <ThemedText type="small">Not possible for {out === 'striker' ? striker : non} on this ball.</ThemedText>}</View>
+          <View style={styles.chips}>
+            {rare.length ? rare.map((k) => chip(WICKET_LABELS[k], () => send(k, out, 0), true)) : <ThemedText type="small">Not possible for {out === 'striker' ? striker : non} on this ball.</ThemedText>}
+          </View>
         </>
       ) : null}
       <View style={styles.row}>
@@ -276,6 +340,7 @@ export default function CricketScorerScreen() {
   const [extra, setExtra] = useState<Extra>('none');
   const [wicket, setWicket] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
+  const [changingFirst, setChangingFirst] = useState(false);
 
   useEffect(() => {
     readKey(MATCH_KEY).then((raw) => {
@@ -363,7 +428,8 @@ export default function CricketScorerScreen() {
           {cur.battingName} {cur.score}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {cur.overs} of {overs(view.setup.overs)}{cur.crr != null ? ` · RR ${cur.crr.toFixed(2)}` : ''}
+          {cur.overs} of {overs(view.setup.overs)}
+          {cur.crr != null ? ` · RR ${cur.crr.toFixed(2)}` : ''}
           {view.chase?.rrr != null ? ` · Req ${view.chase.rrr.toFixed(2)}` : ''}
         </ThemedText>
         <ThemedText type="smallBold" style={{ color: view.result ? theme.primary : theme.text, textAlign: 'center' }}>
@@ -372,6 +438,36 @@ export default function CricketScorerScreen() {
         {view.freeHit && live ? <ThemedText style={{ color: theme.danger, fontWeight: 700 }}>Free hit</ThemedText> : null}
         {view.onHatTrick && live ? <ThemedText style={{ color: theme.danger, fontWeight: 700 }}>On a hat-trick</ThemedText> : null}
       </Card>
+
+      {live && beforeFirstBall(match) ? (
+        <Pressable
+          onPress={() => setChangingFirst(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${cur.battingName} bat first. Change who bats first`}
+          style={[styles.firstRow, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText type="smallBold" style={styles.flex}>
+            {cur.battingName} bat first
+          </ThemedText>
+          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            Change
+          </ThemedText>
+        </Pressable>
+      ) : null}
+      {changingFirst ? (
+        <BatFirstSheet
+          teamA={view.setup.teamA}
+          teamB={view.setup.teamB}
+          current={match.setup.battingFirst === 'b' ? 'b' : 'a'}
+          onPick={(side) => {
+            setChangingFirst(false);
+            if (side !== (match.setup.battingFirst === 'b' ? 'b' : 'a') && beforeFirstBall(match)) {
+              save(flipBattingFirst(match));
+              haptic.tap();
+            }
+          }}
+          onClose={() => setChangingFirst(false)}
+        />
+      ) : null}
 
       {live && view.inningsBreak && view.chase ? (
         <Card style={styles.center}>
@@ -484,6 +580,13 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: Spacing.one },
   score: { fontSize: 48, lineHeight: 56, fontWeight: 800, textAlign: 'center' },
   breakLine: { fontSize: 22, lineHeight: 28, fontWeight: 800, textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.three },
+  sheetTitle: { textAlign: 'center' },
+  batBtn: { minHeight: 76, borderRadius: Radius.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.three },
+  batBtnText: { fontSize: 22, fontWeight: 800 },
+  batBtnSub: { fontSize: 13, fontWeight: 600, marginTop: 2 },
+  firstRow: { flexDirection: 'row', alignItems: 'center', borderRadius: Radius.card, paddingHorizontal: Spacing.three, minHeight: 48 },
   wkChip: { borderRadius: Radius.pill, paddingHorizontal: 18, paddingVertical: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
