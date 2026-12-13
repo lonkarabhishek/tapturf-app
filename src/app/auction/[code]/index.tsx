@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons';
 import { Image } from 'expo-image';
 import { BidTicker, Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { AuctionExtras, RecentSales } from '@/components/auction-extras';
+import { HighlightsButton } from '@/components/auction-highlights';
 import { ArenaTabs, AU, Label, LivePill, Panel, STAGE, TeamMark } from '@/components/auction-arena';
 import { AuctionLogo } from '@/components/auction-cards';
 import { ThemedText } from '@/components/themed-text';
@@ -114,6 +115,7 @@ export default function AuctionWatchScreen() {
 
       <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
 
+      {tab === 'now' ? <HighlightsButton a={a} /> : null}
       {tab === 'now' && a.status === 'done' ? <Results a={a} plays={tagsAll.plays} onOpen={(x) => setCard(x.id)} /> : null}
       {tab === 'now' && a.status === 'done' ? <RecentSales a={a} onOpen={(x) => setCard(x.id)} /> : null}
 

@@ -779,3 +779,10 @@ Checked on web with a fake answer carrying every picture (no real questions sent
 
 ### 13 Dec · auction details on Now only
 - The auction's details card (name, teams, players, in squads, organiser, tournament) shows only on the Now (or Results) tab, under what is happening; Players and Squads no longer show it. Checked on web with a real auction (read-only).
+
+### 13 Dec · auction highlights
+- Every auction with a sale has "Watch the highlights" (finished: "How the auction went, start to finish") or "Highlights so far" (live: "How the auction has gone till now") on its Now / Results tab. It plays full screen like a story: progress bars, tap right for next, left for back, hold to pause, Sound on/off, and "Share this" saves the slide as a picture for WhatsApp or Instagram.
+- The slides come from the auction and its whole history (src/lib/auctionHighlights.ts; a moment the data can't back is left out, never guessed): intro (THE FULL STORY / THE STORY SO FAR), by the numbers (spent counting up, sold, pre-selected, teams, bids, how long it ran), the first hammer, the top three counted down (photo in the team's colour, the gavel, "40x the base price"), the bidding war (the lot with the most bids, the teams that fought, and what that lot came to: won, or won and then reversed, and where the player went after), steal of the auction (bought at base price, best known by runs and wickets), the team that never stopped bidding, the biggest spenders, every team's squad, unsold / still to come, and a finale (That's a wrap / To be continued).
+- It is a story played in the app, not a video file: making an MP4 to post needs a video encoder that Expo Go does not have (a development build, or a renderer on the website).
+
+Checked on web with a real finished auction (Magnetic Premier League, read-only): every slide in order, the bidding war's reversed sale told as it happened (checked against the history: 29 bids between two teams, the 9 L sale reversed, sold later for 10,000), no errors. Not checked on phones (sound, sharing a slide). iOS and Android bundles build.
