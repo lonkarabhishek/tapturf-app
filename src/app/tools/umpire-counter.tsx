@@ -5,6 +5,7 @@ import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Stepper, SwitchRow } from '@/components/inputs';
+import { ResumedNote, resumedText } from '@/components/resumed-note';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
@@ -56,12 +57,16 @@ export default function UmpireCounterScreen() {
   const [prefs, setPrefs] = useState<UmpirePrefs>(DEFAULT_PREFS);
   const [showRules, setShowRules] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  /** Set when the screen opened on a count kept from last time; gone after the first tap. */
+  const [resumed, setResumed] = useState<string | null>(null);
 
   // Read back the last count and the phone switches, kept on this phone only (as the website keeps them in the browser).
   useEffect(() => {
     (async () => {
       const [raw, rawPrefs] = await Promise.all([readKey(UMPIRE_KEY), readKey(PREFS_KEY)]);
-      setState(parseState(raw));
+      const kept = parseState(raw);
+      setState(kept);
+      if (kept.taps.length) setResumed(resumedText(null, kept.taps[kept.taps.length - 1].at, C.newMatch));
       setPrefs(parsePrefs(rawPrefs));
     })();
   }, []);
@@ -80,6 +85,7 @@ export default function UmpireCounterScreen() {
 
   const save = (next: UmpireState) => {
     setState(next);
+    setResumed(null);
     writeKey(UMPIRE_KEY, stateJson(next));
   };
   const savePrefs = (next: UmpirePrefs) => {
@@ -120,6 +126,7 @@ export default function UmpireCounterScreen() {
 
   return (
     <Screen>
+      {resumed ? <ResumedNote text={resumed} /> : null}
       <Card style={styles.board}>
         <ThemedText type="small" themeColor="textSecondary">
           Innings {count.innings}
@@ -189,10 +196,7 @@ export default function UmpireCounterScreen() {
       <View style={styles.row}>
         <Button label={count.canUndo ? `${C.undo}: ${count.canUndo}` : C.nothingToUndo} variant="secondary" onPress={() => tap('undo')} disabled={!count.canUndo} />
       </View>
-      <View style={styles.row}>
-        {!done ? <Button label={C.nextInnings} variant="secondary" onPress={() => tap('innings')} /> : null}
-        <Button label={C.newMatch} variant="secondary" onPress={newMatch} />
-      </View>
+      <View style={styles.row}>{!done ? <Button label={C.nextInnings} variant="secondary" onPress={() => tap('innings')} /> : null}</View>
 
       <Card>
         <Pressable onPress={() => setShowRules((v) => !v)} accessibilityRole="button" style={styles.rowBetween}>
@@ -251,6 +255,10 @@ export default function UmpireCounterScreen() {
           </ThemedText>
         ) : null}
       </Card>
+      {/* At the very bottom, away from the counting buttons. */}
+      <View style={styles.row}>
+        <Button label={C.newMatch} variant="secondary" onPress={newMatch} />
+      </View>
       <ThemedText type="small" themeColor="textSecondary">
         {C.saved}
       </ThemedText>

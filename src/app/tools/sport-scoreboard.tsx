@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { ResumedNote, resumedText } from '@/components/resumed-note';
 import { LivePanel } from '@/components/live-panel';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
@@ -60,6 +61,8 @@ export default function SportScoreboardScreen() {
   }, [navigation, headSport]);
   const [now, setNow] = useState(0);
   const lastTap = useRef(0);
+  /** Set when the screen opened on a match kept from last time; gone after the first change. */
+  const [resumed, setResumed] = useState<string | null>(null);
 
   useEffect(() => {
     readKey(BOARD_KEY).then((raw) => {
@@ -71,6 +74,11 @@ export default function SportScoreboardScreen() {
       }
       setBoard(b);
       setNow(Date.now());
+      if (b) {
+        const v = deriveBoard(b);
+        const last = [...b.events].reverse().find((e) => typeof (e as { at?: number }).at === 'number') as { at?: number } | undefined;
+        setResumed(resumedText(`${v.teams.a.name} vs ${v.teams.b.name}`, last?.at ?? b.createdAt, 'New match'));
+      }
     });
   }, []);
 
@@ -110,6 +118,7 @@ export default function SportScoreboardScreen() {
     // A cleared match takes its live link down with it.
     if (!b && liveLink.state.kind === 'on') void liveLink.stop().then((ok) => (ok ? null : liveLink.forget()));
     setBoard(b);
+    setResumed(null);
     setNow(wallNow());
     writeKey(BOARD_KEY, b ? JSON.stringify(b) : '');
   };
@@ -178,6 +187,7 @@ export default function SportScoreboardScreen() {
 
   return (
     <Screen>
+      {resumed ? <ResumedNote text={resumed} /> : null}
       <Card style={styles.header}>
         <ThemedText type="small" themeColor="textSecondary">
           {[view.sportName, view.period?.label, view.currentLabel].filter(Boolean).join(' · ')}
@@ -231,7 +241,6 @@ export default function SportScoreboardScreen() {
       </View>
       <View style={styles.row}>
         <Button label="Share score" variant="secondary" onPress={() => Share.share({ message: boardShareText(view, { now: wallNow() }) }).catch(() => {})} />
-        <Button label="New match" variant="secondary" onPress={newMatch} />
       </View>
 
       <LivePanel live={liveLink} signedInAs={signedInAs} what="Send every point to a link anyone can follow." />
@@ -249,6 +258,10 @@ export default function SportScoreboardScreen() {
             ))}
         </Card>
       ) : null}
+      {/* At the very bottom, away from the scoring buttons. */}
+      <View style={styles.row}>
+        <Button label="New match" variant="secondary" onPress={newMatch} />
+      </View>
     </Screen>
   );
 }

@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-nat
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Stepper, TextField } from '@/components/inputs';
+import { ResumedNote, resumedText } from '@/components/resumed-note';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -17,9 +18,16 @@ export default function ExpenseSplitterScreen() {
   const theme = useTheme();
   const [split, setSplit] = useState<Split | null>(null);
   const [copied, setCopied] = useState(false);
+  /** Set when the screen opened on a split kept from last time; gone after the first change. */
+  const [resumed, setResumed] = useState<string | null>(null);
 
   useEffect(() => {
-    readKey(DRAFT_KEY).then((raw) => setSplit(readDraft(raw) ?? freshSplit()));
+    readKey(DRAFT_KEY).then((raw) => {
+      const kept = readDraft(raw);
+      setSplit(kept ?? freshSplit());
+      const used = kept && (kept.title.trim() || kept.players.some((p) => p.trim()) || kept.expenses.some((e) => e.amount > 0));
+      if (used) setResumed(resumedText(kept.title.trim() || null, null, C.reset));
+    });
   }, []);
 
   const settled = useMemo(() => (split ? settle(split) : null), [split]);
@@ -28,6 +36,7 @@ export default function ExpenseSplitterScreen() {
 
   const save = (next: Split) => {
     setSplit(next);
+    setResumed(null);
     setCopied(false);
     writeKey(DRAFT_KEY, JSON.stringify(next));
   };
@@ -49,6 +58,7 @@ export default function ExpenseSplitterScreen() {
 
   return (
     <Screen>
+      {resumed ? <ResumedNote text={resumed} /> : null}
       <ThemedText type="small" themeColor="textSecondary">
         {C.lead}
       </ThemedText>

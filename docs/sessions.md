@@ -694,3 +694,10 @@ Checked on web with stand-ins: the first-start screen, Skip, reload, a deep link
 - Known: the change is not an Undo step. To go back, tap Change again.
 
 Checked on web: the popup, picking Tigers, changing to Lions with Tigers' openers already typed (they came back as Tigers players and bowled), the row gone after the first ball, no writes. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · picked up note, new match at the bottom
+- Cricket scorer: "Start a new match instead" (the small red link under the scoring buttons) is gone. "Start a new match" is now one button at the very bottom of the page, under the scorecards, live or finished (the finished match's "New match" next to Share moved there too).
+- Scoreboard and Umpire counter: "New match" moved to the very bottom the same way. Expense splitter's "Start over" was already at the bottom.
+- All four tools, when they open on what was kept from last time, say so at the top: "Picked up where you left off", what it is ("Lions vs Tigers"), when it last changed ("last change 2 h ago") and "To start fresh, tap Start a new match at the bottom." The note goes after the first tap on this visit. (src/components/resumed-note.tsx)
+
+Checked on web: each tool used, then reloaded: the note shows with the right words, it goes after a tap, nothing shows on a first visit, and the page ends with the new-match button. No writes. iOS and Android bundles build. Not checked on phones.

@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LivePanel } from '@/components/live-panel';
+import { ResumedNote, resumedText } from '@/components/resumed-note';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
@@ -341,6 +342,8 @@ export default function CricketScorerScreen() {
   const [wicket, setWicket] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
   const [changingFirst, setChangingFirst] = useState(false);
+  /** Set when the screen opened on a match kept from last time; gone after the first change. */
+  const [resumed, setResumed] = useState<string | null>(null);
 
   useEffect(() => {
     readKey(MATCH_KEY).then((raw) => {
@@ -351,6 +354,10 @@ export default function CricketScorerScreen() {
         m = null;
       }
       setMatch(m);
+      if (m) {
+        const last = [...m.events].reverse().find((e) => typeof e.at === 'number')?.at ?? m.createdAt;
+        setResumed(resumedText(`${m.setup.teamA} vs ${m.setup.teamB}`, last, 'Start a new match'));
+      }
     });
   }, []);
 
@@ -381,6 +388,7 @@ export default function CricketScorerScreen() {
       if (liveLink.state.kind === 'on') void liveLink.stop().then((ok) => (ok ? null : liveLink.forget()));
     }
     setMatch(m);
+    setResumed(null);
     writeKey(MATCH_KEY, m ? JSON.stringify(m) : '');
   };
 
@@ -420,6 +428,7 @@ export default function CricketScorerScreen() {
 
   return (
     <Screen key="match">
+      {resumed ? <ResumedNote text={resumed} /> : null}
       <Card style={styles.center}>
         <ThemedText type="small" themeColor="textSecondary">
           {view.setup.teamA} vs {view.setup.teamB} · {overs(view.setup.overs)}
@@ -549,25 +558,19 @@ export default function CricketScorerScreen() {
       ) : null}
       <View style={styles.row}>
         <Button label="Share score" variant="secondary" onPress={shareScore} />
-        {live ? (
-          <Button label="Abandon" variant="secondary" onPress={() => confirm('Abandon the match?', 'It ends with no result.', 'Abandon', () => send({ type: 'endInnings', reason: 'abandoned' }))} />
-        ) : (
-          <Button label="New match" variant="secondary" onPress={() => confirm('New match', 'Clear this match from the phone?', 'Clear it', () => save(null))} />
-        )}
+        {live ? <Button label="Abandon" variant="secondary" onPress={() => confirm('Abandon the match?', 'It ends with no result.', 'Abandon', () => send({ type: 'endInnings', reason: 'abandoned' }))} /> : null}
       </View>
-      {live ? (
-        <Pressable onPress={() => confirm('New match', 'Clear this match from the phone? It cannot be brought back.', 'Clear it', () => save(null))} accessibilityRole="button">
-          <ThemedText type="small" style={{ color: theme.danger }}>
-            Start a new match instead
-          </ThemedText>
-        </Pressable>
-      ) : null}
 
       <LivePanel live={liveLink} signedInAs={signedInAs} what="Send every ball to a link anyone can follow." />
 
       {[...view.innings].reverse().map((i) => (
         <InningsCard key={i.index} inn={i} />
       ))}
+
+      {/* At the very bottom, away from the scoring buttons. */}
+      <View style={styles.row}>
+        <Button label="Start a new match" variant="secondary" onPress={() => confirm('Start a new match?', 'This match is cleared from the phone. It cannot be brought back.', 'Clear it', () => save(null))} />
+      </View>
     </Screen>
   );
 }
