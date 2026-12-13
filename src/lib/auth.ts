@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
 import { api, setTokenSource } from '@/lib/api';
+import { API_BASE } from '@/config';
 import { turnPushOff } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
@@ -35,6 +36,18 @@ export function returnUrl(): string {
   return Linking.createURL('auth');
 }
 
+/**
+ * Whether tapturf.in has the app's sign-in start (GET /api/auth/app, which answers 400 "bad" with nothing to forward).
+ * Asked once per app run; before the website has it, sign-in opens Supabase's own address as before.
+ */
+let siteStart: Promise<boolean> | null = null;
+function siteStartReady(): Promise<boolean> {
+  siteStart ??= fetch(`${API_BASE}/api/auth/app`, { method: 'GET' })
+    .then(async (r) => r.status === 400 && ((await r.json().catch(() => null)) as { error?: unknown } | null)?.error === 'bad')
+    .catch(() => false);
+  return siteStart;
+}
+
 export async function signInWithGoogle(): Promise<SignInResult> {
   const redirectTo = returnUrl();
   const { data, error } = await supabase().auth.signInWithOAuth({
@@ -42,7 +55,9 @@ export async function signInWithGoogle(): Promise<SignInResult> {
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error || !data?.url) return { error: error?.message ?? 'Could not start Google sign-in.' };
-  const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  // Start on tapturf.in when the website has the page (iPhone's sheet then says "tapturf.in", not Supabase's address).
+  const start = (await siteStartReady()) ? `${API_BASE}/api/auth/app?u=${encodeURIComponent(data.url)}` : data.url;
+  const res = await WebBrowser.openAuthSessionAsync(start, redirectTo);
   if (res.type !== 'success') return res.type === 'cancel' || res.type === 'dismiss' ? { cancelled: true } : { notBack: true };
   const url = new URL(res.url);
   const code = url.searchParams.get('code');
