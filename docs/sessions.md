@@ -861,3 +861,7 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 ### 13 Dec · "Run" in the auction's top card
 - Finished auctions can be taken down: the server's remove has no finished check (only an auction already taken down is refused), and the app shows Take down in any state. What hid it was the "Run this auction" button at the very bottom of a finished auction's page, under results, reports and history. The organiser (this phone's key, or the account that started it) now has a "Run" button in the top card next to Big screen and Sound; it opens the desk, whose Settings tab has Take down.
 - Checked on web with stand-ins on a finished auction: Run opens the desk, Settings shows Take down, remove is sent. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · Turfs nearby moved up on a turf's page
+- The "Turfs nearby" row (turfs near this turf, from GET /api/turfs/near) moved from the very bottom of the page to right under the green "The owner is on TapTurf" banner, or that same spot on a turf with no banner (your choice when asked). It scrolls edge to edge as before.
+- Checked on web with a real turf (read-only; the owner banner switched on in the test): banner, then Turfs nearby, then the rest. iOS and Android bundles build. Not checked on phones.

@@ -351,6 +351,17 @@ export default function TurfScreen() {
               </LinearGradient>
             ) : null}
 
+            {nearby.length ? (
+              <View style={styles.nearTop}>
+                <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.nearRow} snapToInterval={260 + Spacing.three} decelerationRate="fast">
+                  {nearby.map((t) => (
+                    <TurfCard key={t.id} t={t} width={260} />
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
             {sports.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow}>
                 {sports.map((x) => (
@@ -514,17 +525,6 @@ export default function TurfScreen() {
               </>
             ) : null}
           </View>
-
-          {nearby.length ? (
-            <View style={styles.nearBlock}>
-              <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.nearRow} snapToInterval={260 + Spacing.three} decelerationRate="fast">
-                {nearby.map((t) => (
-                  <TurfCard key={t.id} t={t} width={260} />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
         </View>
       </Animated.ScrollView>
 
@@ -868,7 +868,7 @@ const styles = StyleSheet.create({
   bigLinkIcon: { fontSize: 28 },
   bigLinkTitle: { color: '#fff', fontSize: 17, fontWeight: 800 },
   bigLinkSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
-  nearBlock: { marginTop: Spacing.four, gap: Spacing.two },
+  nearTop: { marginHorizontal: -Spacing.three, gap: Spacing.two },
   nearRow: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   sayBox: { flexDirection: 'row', borderRadius: 18, padding: Spacing.three, gap: Spacing.three, alignItems: 'center' },
   sayLeft: { alignItems: 'center', gap: 2, minWidth: 90 },
