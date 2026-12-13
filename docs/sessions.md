@@ -792,3 +792,6 @@ Checked on web with a real finished auction (Magnetic Premier League, read-only)
 - Highlights banner: on a live auction it now sits under the teams and sales (the action stays first); on a finished one it stays at the top of Results.
 
 Checked on web with a real auction's data turned into a live lot on this machine only (nothing sent): the grid, the leader's bat and pill, last bids, the old list gone. Not checked on phones. iOS and Android bundles build.
+
+### 13 Dec · auction details compact, on top
+- The auction's details card is now at the top of Now / Results (under the tabs), compact: logo, "PLAYER AUCTION" and the name; "Organised by" as a small chip in the top-right corner (photo, medal, name, tick; opens their profile); one line "8 teams · 90 players · 90 in squads · <auction day>"; the tournament as a small link. Still on Now only. Checked on web with a real auction (read-only) and a stand-in organiser.

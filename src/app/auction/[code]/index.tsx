@@ -115,6 +115,68 @@ export default function AuctionWatchScreen() {
 
       <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
 
+      {/* The auction's details, compact, at the top of Now: who organises it in the top-right corner. */}
+      {tab === 'now' ? (
+        <View style={styles.head}>
+          <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={styles.headTop}>
+            <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={40} />
+            <View style={styles.flex}>
+              <Text style={styles.kicker}>PLAYER AUCTION</Text>
+              <Text style={styles.title} numberOfLines={3}>
+                {a.name}
+              </Text>
+            </View>
+            {host ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
+                accessibilityRole="link"
+                accessibilityLabel={`Organised by ${host.name}. Open their profile`}
+                style={({ pressed }) => [styles.hostChip, pressed && styles.pressedRow]}>
+                <View>
+                  {host.photo ? (
+                    <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
+                  ) : (
+                    <View style={[styles.hostPhoto, styles.hostInitial]}>
+                      <Text style={styles.hostInitialText}>{host.name.slice(0, 1).toUpperCase()}</Text>
+                    </View>
+                  )}
+                  {hostMedal ? (
+                    <View style={styles.hostMedal}>
+                      <MedalCoin id={hostMedal} size={12} />
+                    </View>
+                  ) : null}
+                </View>
+                <View style={styles.hostWords}>
+                  <Text style={styles.hostBy}>Organised by</Text>
+                  <Text style={styles.hostName} numberOfLines={1}>
+                    {host.name}
+                    {host.verified ? ' ✓' : ''}
+                  </Text>
+                </View>
+              </Pressable>
+            ) : null}
+          </View>
+          <Text style={styles.statLine}>
+            <Text style={styles.statStrong}>{a.teams.length}</Text> teams · <Text style={styles.statStrong}>{t.players}</Text> players · <Text style={[styles.statStrong, { color: AU.lilacLight }]}>{t.sold + t.pre}</Text>{' '}
+            in squads
+            {when ? ` · ${when}` : ''}
+          </Text>
+          {a.tournament ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
+              accessibilityRole="link"
+              accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
+              style={({ pressed }) => [styles.tourLink, pressed && styles.pressedRow]}>
+              <Icon name="trophy" size={14} color={AU.lilacLight} />
+              <Text style={styles.tourText} numberOfLines={1}>
+                {a.tournament.name} ›
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
       {tab === 'now' && a.status === 'done' ? <HighlightsButton a={a} /> : null}
       {tab === 'now' && a.status === 'done' ? <Results a={a} plays={tagsAll.plays} onOpen={(x) => setCard(x.id)} /> : null}
       {tab === 'now' && a.status === 'done' ? <RecentSales a={a} onOpen={(x) => setCard(x.id)} /> : null}
@@ -199,67 +261,6 @@ export default function AuctionWatchScreen() {
           })
         : null}
 
-      {/* The auction's details: on Now only, under what is happening. */}
-      {tab === 'now' ? (
-        <View style={styles.head}>
-          <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <Text style={styles.kicker}>PLAYER AUCTION</Text>
-          <View style={styles.titleRow}>
-            <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={56} />
-            <Text style={[styles.title, styles.flex]}>{a.name}</Text>
-          </View>
-          <View style={styles.statsRow}>
-            <Stat n={a.teams.length} label="Teams" />
-            <Stat n={t.players} label="Players" />
-            <Stat n={t.sold + t.pre} label="In squads" gold />
-          </View>
-          {when ? <Text style={styles.meta}>{when}</Text> : null}
-          {a.tournament ? (
-            <Pressable
-              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
-              accessibilityRole="link"
-              accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
-              style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
-              <Icon name="trophy" size={18} color={AU.lilacLight} />
-              <Text style={[styles.linkText, styles.flex]} numberOfLines={1}>
-                {a.tournament.name}
-              </Text>
-              <Text style={styles.linkText}>›</Text>
-            </Pressable>
-          ) : null}
-          {host ? (
-            <Pressable
-              onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
-              accessibilityRole="link"
-              accessibilityLabel={`Organised by ${host.name}. Open their profile`}
-              style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
-              <View>
-                {host.photo ? (
-                  <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
-                ) : (
-                  <View style={[styles.hostPhoto, styles.hostInitial]}>
-                    <Text style={styles.linkText}>{host.name.slice(0, 1).toUpperCase()}</Text>
-                  </View>
-                )}
-                {hostMedal ? (
-                  <View style={styles.hostMedal}>
-                    <MedalCoin id={hostMedal} size={16} />
-                  </View>
-                ) : null}
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.meta}>Organised by</Text>
-                <Text style={styles.linkText} numberOfLines={1}>
-                  {host.name}
-                  {host.verified ? ' ✓' : ''}
-                </Text>
-              </View>
-              <Text style={styles.linkText}>›</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-
       <View style={styles.actions}>
         {mine.desk ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
         {mine.owner ? <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} /> : null}
@@ -273,18 +274,20 @@ export default function AuctionWatchScreen() {
   );
 }
 
-function Stat({ n, label, gold }: { n: number; label: string; gold?: boolean }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={[styles.statN, gold ? { color: AU.lilacLight } : null]}>{n}</Text>
-      <Label>{label}</Label>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
-  head: { gap: Spacing.two, borderRadius: 24, overflow: 'hidden', padding: 18, backgroundColor: AU.bg },
-  kicker: { color: AU.dim, fontSize: 12, fontWeight: '800', letterSpacing: 1.6, marginTop: 4 },
+  headTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  hostChip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 140, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingVertical: 4, paddingLeft: 4, paddingRight: 10, alignSelf: 'flex-start' },
+  hostWords: { flexShrink: 1 },
+  hostBy: { color: AU.dim, fontSize: 9, fontWeight: '700', letterSpacing: 0.4 },
+  hostName: { color: AU.ink, fontSize: 12, fontWeight: '800' },
+  hostInitialText: { color: AU.ink, fontSize: 12, fontWeight: '800' },
+  statLine: { color: AU.soft, fontSize: 13, lineHeight: 19 },
+  statStrong: { color: AU.ink, fontWeight: '800' },
+  tourLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  tourText: { color: AU.lilacLight, fontSize: 13, fontWeight: '700' },
+  head: { gap: 8, borderRadius: 20, overflow: 'hidden', padding: 14, backgroundColor: AU.bg },
+  kicker: { color: AU.dim, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -292,11 +295,11 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingHorizontal: 12, minHeight: 48, paddingVertical: 6 },
   pressedRow: { opacity: 0.8 },
   linkText: { color: AU.ink, fontSize: 15, fontWeight: '700' },
-  hostPhoto: { width: 36, height: 36, borderRadius: 18 },
+  hostPhoto: { width: 28, height: 28, borderRadius: 14 },
   hostInitial: { backgroundColor: '#3D5546', alignItems: 'center', justifyContent: 'center' },
-  hostMedal: { position: 'absolute', right: -4, bottom: -4, backgroundColor: '#fff', borderRadius: 10, padding: 1 },
+  hostMedal: { position: 'absolute', right: -3, bottom: -3, backgroundColor: '#fff', borderRadius: 8, padding: 1 },
   topBar: { backgroundColor: AU.bg, borderRadius: 22, paddingVertical: 8, paddingLeft: 14, paddingRight: 8 },
-  title: { color: AU.ink, fontSize: 30, lineHeight: 34, fontWeight: '900', letterSpacing: -0.8 },
+  title: { color: AU.ink, fontSize: 19, lineHeight: 23, fontWeight: '900', letterSpacing: -0.3 },
   meta: { color: AU.dim, fontSize: 13, lineHeight: 19 },
   statsRow: { flexDirection: 'row', gap: Spacing.two },
   stat: { flex: 1, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.22)', paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
