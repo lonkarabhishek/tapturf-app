@@ -776,3 +776,6 @@ Checked on web with a real turf and a real game (read-only), fake answers for ev
 - Keyboard: the chat is now a full-screen window and the text box rides up with the keyboard on iPhone and Android (KeyboardAvoidingView, "height" on Android); focusing it scrolls to the latest answer.
 
 Checked on web with a fake answer carrying every picture (no real questions sent): each picture drawn, no owner name or number shown, the chat kept after closing and reopening, New chat. Not checked: the keyboard (the web build has none), real answers, phones. iOS and Android bundles build.
+
+### 13 Dec · auction details on Now only
+- The auction's details card (name, teams, players, in squads, organiser, tournament) shows only on the Now (or Results) tab, under what is happening; Players and Squads no longer show it. Checked on web with a real auction (read-only).

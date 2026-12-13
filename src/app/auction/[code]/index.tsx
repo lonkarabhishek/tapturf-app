@@ -196,63 +196,66 @@ export default function AuctionWatchScreen() {
           })
         : null}
 
-      <View style={styles.head}>
-        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Text style={styles.kicker}>PLAYER AUCTION</Text>
-        <View style={styles.titleRow}>
-          <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={56} />
-          <Text style={[styles.title, styles.flex]}>{a.name}</Text>
-        </View>
-        <View style={styles.statsRow}>
-          <Stat n={a.teams.length} label="Teams" />
-          <Stat n={t.players} label="Players" />
-          <Stat n={t.sold + t.pre} label="In squads" gold />
-        </View>
-        {when ? <Text style={styles.meta}>{when}</Text> : null}
-        {a.tournament ? (
-          <Pressable
-            onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
-            accessibilityRole="link"
-            accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
-            style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
-            <Icon name="trophy" size={18} color={AU.lilacLight} />
-            <Text style={[styles.linkText, styles.flex]} numberOfLines={1}>
-              {a.tournament.name}
-            </Text>
-            <Text style={styles.linkText}>›</Text>
-          </Pressable>
-        ) : null}
-        {host ? (
-          <Pressable
-            onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
-            accessibilityRole="link"
-            accessibilityLabel={`Organised by ${host.name}. Open their profile`}
-            style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
-            <View>
-              {host.photo ? (
-                <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
-              ) : (
-                <View style={[styles.hostPhoto, styles.hostInitial]}>
-                  <Text style={styles.linkText}>{host.name.slice(0, 1).toUpperCase()}</Text>
-                </View>
-              )}
-              {hostMedal ? (
-                <View style={styles.hostMedal}>
-                  <MedalCoin id={hostMedal} size={16} />
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.meta}>Organised by</Text>
-              <Text style={styles.linkText} numberOfLines={1}>
-                {host.name}
-                {host.verified ? ' ✓' : ''}
+      {/* The auction's details: on Now only, under what is happening. */}
+      {tab === 'now' ? (
+        <View style={styles.head}>
+          <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <Text style={styles.kicker}>PLAYER AUCTION</Text>
+          <View style={styles.titleRow}>
+            <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={56} />
+            <Text style={[styles.title, styles.flex]}>{a.name}</Text>
+          </View>
+          <View style={styles.statsRow}>
+            <Stat n={a.teams.length} label="Teams" />
+            <Stat n={t.players} label="Players" />
+            <Stat n={t.sold + t.pre} label="In squads" gold />
+          </View>
+          {when ? <Text style={styles.meta}>{when}</Text> : null}
+          {a.tournament ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
+              accessibilityRole="link"
+              accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
+              style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
+              <Icon name="trophy" size={18} color={AU.lilacLight} />
+              <Text style={[styles.linkText, styles.flex]} numberOfLines={1}>
+                {a.tournament.name}
               </Text>
-            </View>
-            <Text style={styles.linkText}>›</Text>
-          </Pressable>
-        ) : null}
-      </View>
+              <Text style={styles.linkText}>›</Text>
+            </Pressable>
+          ) : null}
+          {host ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
+              accessibilityRole="link"
+              accessibilityLabel={`Organised by ${host.name}. Open their profile`}
+              style={({ pressed }) => [styles.linkRow, pressed && styles.pressedRow]}>
+              <View>
+                {host.photo ? (
+                  <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
+                ) : (
+                  <View style={[styles.hostPhoto, styles.hostInitial]}>
+                    <Text style={styles.linkText}>{host.name.slice(0, 1).toUpperCase()}</Text>
+                  </View>
+                )}
+                {hostMedal ? (
+                  <View style={styles.hostMedal}>
+                    <MedalCoin id={hostMedal} size={16} />
+                  </View>
+                ) : null}
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.meta}>Organised by</Text>
+                <Text style={styles.linkText} numberOfLines={1}>
+                  {host.name}
+                  {host.verified ? ' ✓' : ''}
+                </Text>
+              </View>
+              <Text style={styles.linkText}>›</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.actions}>
         {mine.desk ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
