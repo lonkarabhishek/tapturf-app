@@ -57,14 +57,41 @@ export async function turnPushOn(): Promise<PushResult> {
   return 'on';
 }
 
-/** This phone stops getting pushes for the account (switch off, or before signing out). */
-export async function turnPushOff(): Promise<void> {
+/**
+ * This phone stops getting pushes for the account. keepWish: signing out (the next person to sign in on this phone
+ * must not get this account's alerts), but the person's own choice stays, so signing back in turns them on again
+ * (resumePush). The Settings switch and an account waiting to be deleted forget it.
+ */
+export async function turnPushOff(keepWish = false): Promise<void> {
   const token = await readKey(TOKEN_KEY);
-  await writeKey(ON_KEY, '');
+  if (!keepWish) await writeKey(ON_KEY, '');
   if (!token) return;
   await api('/api/push/expo', { method: 'DELETE', auth: true, body: JSON.stringify({ token }) }).catch(() => null);
   await writeKey(TOKEN_KEY, '');
 }
+
+const ASKED_KEY = 'tapturf_push_asked_v1';
+
+/**
+ * Signed in: notifications back on when this phone wanted them (after a sign-out and sign-in, or a new sign-in on a
+ * reinstalled app with the permission still given), without asking again. With no choice made yet on this phone,
+ * the caller asks once (pushNeverAsked). Never asks the phone's permission by itself.
+ */
+export async function resumePush(): Promise<void> {
+  if (Platform.OS === 'web' || !(await pushWanted())) return;
+  const perm = await Notifications.getPermissionsAsync().catch(() => null);
+  if (!perm?.granted) return;
+  // Registering again is cheap and safe: the server keeps one row per token, and moves it to this account.
+  await turnPushOn().catch(() => null);
+}
+
+/** True once per phone: no choice made yet and never asked. */
+export async function pushNeverAsked(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  if ((await readKey(ON_KEY)) === '1' || (await readKey(ASKED_KEY)) === '1') return false;
+  return true;
+}
+export const markPushAsked = () => writeKey(ASKED_KEY, '1');
 
 /** The app screen a notification's website page maps to. */
 export function screenFor(url: unknown): string {

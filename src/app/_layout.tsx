@@ -5,7 +5,9 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { LoginGate, needsGate } from '@/components/login-gate';
 import { Colors } from '@/constants/theme';
-import { listenForTaps } from '@/lib/push';
+import { Alert, Platform } from 'react-native';
+import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -16,6 +18,36 @@ export default function RootLayout() {
 
   // A tapped notification opens its game or the inbox.
   useEffect(() => listenForTaps(), []);
+
+  // Signed in (at start, or a sign-in now): notifications back on if this phone wanted them; with no choice made yet,
+  // ask once. A sign-out stops this phone's notifications for the account but keeps the choice (src/lib/push.ts).
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let asking = false;
+    const onSignedIn = async () => {
+      await resumePush();
+      if (asking || !(await pushNeverAsked())) return;
+      asking = true;
+      await markPushAsked();
+      setTimeout(
+        () =>
+          Alert.alert('Turn on notifications?', 'Get a notification when someone asks to join your game, when you are let in, and when a game you are in changes.', [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Turn on', onPress: () => void turnPushOn() },
+          ]),
+        1200,
+      );
+    };
+    void supabase()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (data.session) void onSignedIn();
+      });
+    const { data } = supabase().auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN') void onSignedIn();
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   // First start: the sign-in screen over the app until signed in or skipped. The splash stays up while this is read.
   const [gate, setGate] = useState<boolean | null>(null);
