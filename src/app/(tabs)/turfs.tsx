@@ -91,7 +91,7 @@ export default function TurfsScreen() {
       }}>
       <View style={styles.topRow}>
         <Pressable
-          onPress={() => search({ focus: '1' })}
+          onPress={() => search({})}
           accessibilityRole="search"
           accessibilityLabel="Find a turf"
           style={({ pressed }) => [styles.pill, { backgroundColor: theme.background, borderColor: theme.border }, pressed && styles.pressed]}>

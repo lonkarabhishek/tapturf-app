@@ -897,3 +897,7 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - EAS build e5f475bd (version 1.0.0, build number 2, production profile, channel production which follows branch main) FINISHED at 16:55 UTC; the submission to App Store Connect (app id 6846764214, with the EAS-held App Store Connect API key) FINISHED at 16:54 UTC with no error. Apple then processes it before it shows in TestFlight.
 - Skipped: making a TestFlight tester group (this session can't reach Apple's API). Abhishek adds himself under Internal Testing.
 - Includes Sign in with Apple (switched off) and push; Google sign-in needs the Supabase redirect URLs first (docs/sign-in.md).
+
+### 13 Dec · Find a turf opens without the keyboard
+- The Turfs tab's "Find a turf" opened the map screen with the search box focused, so the keyboard covered the map. It now opens on the map; the keyboard comes up only when you tap the search box. (The "Search turfs" button shown when nothing is close by still opens the keyboard, since it means typing.)
+- Checked on web: /turf-search opens with nothing focused, /turf-search?focus=1 still focuses the box. iOS and Android bundles build.
