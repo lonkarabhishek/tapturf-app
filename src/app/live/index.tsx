@@ -270,14 +270,14 @@ export default function LiveScreen() {
   const demos = show('auctions') ? split.demos.filter((c) => has([c.name, c.host?.name])) : [];
 
   const g = {
-    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live') },
-    paused: { matches: matchesOn.filter(quiet) },
+    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live' && !c.paused) },
+    paused: { matches: matchesOn.filter(quiet), aucs: aucs.filter((c) => c.status === 'live' && !!c.paused) },
     soon: { tours: tours.filter((t) => !tournamentDone(t) && t.live.length === 0), aucs: aucs.filter((c) => c.status === 'setup') },
     done: { matches: results, tours: tours.filter(tournamentDone), aucs: aucs.filter((c) => c.status === 'done') },
   };
   const n: Record<Group, number> = {
     live: g.live.matches.length + g.live.tours.length + g.live.aucs.length,
-    paused: g.paused.matches.length,
+    paused: g.paused.matches.length + g.paused.aucs.length,
     soon: g.soon.tours.length + g.soon.aucs.length,
     done: g.done.matches.length + g.done.tours.length + g.done.aucs.length,
     demo: demos.length,
@@ -286,7 +286,7 @@ export default function LiveScreen() {
   // Tab counts: what is live now under each.
   const allLive = (data?.live ?? []).filter((m) => !quiet(m)).length;
   const allTours = (data?.tournaments ?? []).filter((t) => !tournamentDone(t) && t.live.length > 0).length;
-  const allAucs = split.real.filter((c) => c.status === 'live').length;
+  const allAucs = split.real.filter((c) => c.status === 'live' && !c.paused).length;
   const counts: Record<Tab, number> = { all: allLive + allTours + allAucs, matches: allLive, tournaments: allTours, auctions: allAucs };
   const TABS: { key: Tab; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -378,12 +378,15 @@ export default function LiveScreen() {
               </View>
             ) : null}
 
-            <Fold title="Paused" count={n.paused} sub="Matches with no score for 30 min" icon="hourglass" tint={PAUSED_PILL} open={isOpen('paused')} onToggle={() => toggle('paused')} />
+            <Fold title="Paused" count={n.paused} sub="Auctions on a break, matches with no score for 30 min" icon="hourglass" tint={PAUSED_PILL} open={isOpen('paused')} onToggle={() => toggle('paused')} />
             {isOpen('paused') ? (
               <View style={styles.section}>
-                {g.paused.matches.map((m) => (
-                  <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} />
-                ))}
+                <Kind label="MATCHES" items={g.paused.matches} heads={kinds(g.paused)}>
+                  {(m) => <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} />}
+                </Kind>
+                <Kind label="AUCTIONS" items={g.paused.aucs} heads={kinds(g.paused)}>
+                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />}
+                </Kind>
                 {!n.paused ? none('Nothing is paused.') : null}
               </View>
             ) : null}

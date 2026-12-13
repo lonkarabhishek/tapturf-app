@@ -73,7 +73,7 @@ export default function NewAuctionScreen() {
     }
     if (b.error === 'week') setError(weekText(b.next));
     else if (b.error === 'month') setError(monthText(b.next, b.limit));
-    else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then try again.');
+    else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.');
     else setError(errorText(b.error as never, b.field));
   };
 

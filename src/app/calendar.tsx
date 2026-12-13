@@ -248,7 +248,7 @@ export default function CalendarScreen() {
           />
         </View>
       ) : null}
-      {refused ? <Notice title="TapTurf did not accept this sign-in" body="Open tapturf.in once and continue with the same Google account, then pull down here." /> : null}
+      {refused ? <Notice title="TapTurf did not accept this sign-in" body="Pull down here, or sign out and sign in again." /> : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {FILTERS.map((f) => {

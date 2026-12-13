@@ -1,8 +1,9 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
+import { LoginGate, needsGate } from '@/components/login-gate';
 import { Colors } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -12,8 +13,15 @@ export default function RootLayout() {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const c = Colors[scheme];
 
+  // First start: the sign-in screen over the app until signed in or skipped. The splash stays up while this is read.
+  const [gate, setGate] = useState<boolean | null>(null);
   useEffect(() => {
-    SplashScreen.hideAsync();
+    needsGate()
+      .catch(() => false)
+      .then((show) => {
+        setGate(show);
+        SplashScreen.hideAsync();
+      });
   }, []);
 
   return (
@@ -54,6 +62,7 @@ export default function RootLayout() {
         <Stack.Screen name="edit-turf/[id]" options={{ title: 'Edit your page' }} />
         <Stack.Screen name="turf-photos/[id]" options={{ title: 'Photos' }} />
       </Stack>
+      {gate ? <LoginGate onDone={() => setGate(false)} /> : null}
     </ThemeProvider>
   );
 }

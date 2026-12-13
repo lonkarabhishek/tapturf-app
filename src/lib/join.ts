@@ -41,7 +41,7 @@ export async function askToJoin(gameId: string, note: string): Promise<string | 
   if (r.ok) return null;
   const words = reasonWords(r.reason);
   if (words) return words;
-  return r.status === 401 ? 'TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then try again.' : r.error;
+  return r.status === 401 ? 'TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.' : r.error;
 }
 
 /** A refusal's reason, when the API sent one. */

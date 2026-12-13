@@ -278,7 +278,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
       </ThemedText>
       {signedInButRefused ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Open tapturf.in once and continue with the same Google account, then pull down here or sign in again.
+          Sign in again, or pull down here. If it keeps happening, tell us from Settings, Help and feedback.
         </ThemedText>
       ) : (
         <View style={styles.perks}>

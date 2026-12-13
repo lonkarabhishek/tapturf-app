@@ -557,7 +557,7 @@ function PlayHome() {
       {mine.kind === 'refused' ? (
         <View style={[styles.empty, { borderColor: theme.border }]}>
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then pull down here.
+            TapTurf did not accept this sign-in. Pull down here, or sign out and sign in again.
           </ThemedText>
         </View>
       ) : null}

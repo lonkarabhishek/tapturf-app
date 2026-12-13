@@ -104,7 +104,7 @@ export default function AuctionRegisterScreen() {
     setBusy(false);
     if ('ok' in res) setDone(true);
     else if (res.error === 'mine') setError('This account has already put in 5 names for this auction.');
-    else if (res.error === 'login') setError('TapTurf did not accept this sign-in. Open tapturf.in once and continue with the same Google account, then try again.');
+    else if (res.error === 'login') setError('TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.');
     else setError(errorText(res.error, res.field));
   };
 

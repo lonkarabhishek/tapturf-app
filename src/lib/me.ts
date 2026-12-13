@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { ensureAccount } from '@/lib/auth';
 import { todayIST } from '@/lib/games';
 import { supabase } from '@/lib/supabase';
 
@@ -6,7 +7,7 @@ import { supabase } from '@/lib/supabase';
  * The Me screen's reads, the same ones the website's /dashboard makes
  * (components/dashboard/useMeData.ts, DashboardClient.tsx, lib/me/home.ts),
  * all as the signed-in person:
- *   GET /api/account/me            their profile (no account is made)
+ *   GET /api/account/me            their profile (on 404 new, POST makes the account, as the website does)
  *   GET /api/me/played             streak, played counts, medals
  *   GET /api/me/home               auctions, live matches, tournaments, turfs contacted
  *   games / game_participants      games they host or joined (Supabase, anon key, as the website)
@@ -196,7 +197,17 @@ async function read<T>(path: string, parse: (b: unknown) => T | null): Promise<R
   return data === null ? { ok: false, login: false, error: 'TapTurf sent something this app does not understand.' } : { ok: true, data };
 }
 
-export const fetchProfile = () => read('/api/account/me', toProfile);
+/** A signed-in person TapTurf has no account for yet (404 new) gets one made, then the read again. */
+export async function fetchProfile(): Promise<Read<Profile>> {
+  const r = await api<unknown>('/api/account/me', { auth: true });
+  if (r.ok) {
+    const data = toProfile(r.body);
+    return data === null ? { ok: false, login: false, error: 'TapTurf sent something this app does not understand.' } : { ok: true, data };
+  }
+  if (r.status !== 404) return { ok: false, login: r.status === 401, error: r.error };
+  await ensureAccount();
+  return read('/api/account/me', toProfile);
+}
 export const fetchPlayed = () => read('/api/me/played', toPlayed);
 /** home null on the website means "can't be read right now": an error here. */
 export const fetchHome = () => read('/api/me/home', toHome);

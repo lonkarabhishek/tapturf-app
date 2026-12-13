@@ -18,7 +18,11 @@ import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
 /** Ask for Google sign-in, saying plainly why it did not work. True when signed in. */
 export async function askSignIn(): Promise<boolean> {
   const r = await signInWithGoogle();
-  if ('ok' in r) return true;
+  if ('ok' in r) {
+    // A brand-new TapTurf account was just made for this Google account.
+    if (r.created) Alert.alert(`Welcome to TapTurf${r.name ? `, ${r.name.split(' ')[0]}` : ''}`, 'Your account is ready. You can change your name, photo and username on tapturf.in.');
+    return true;
+  }
   if ('cancelled' in r || 'notBack' in r) {
     Alert.alert(
       'Sign-in did not come back',
@@ -43,7 +47,7 @@ export function LivePanel({ live, signedInAs, what }: { live: ReturnType<typeof 
       if (!signedInAs && !(await askSignIn())) return;
       const r = await live.start();
       if (r === 'login') {
-        Alert.alert('Sign-in not accepted', 'Open tapturf.in once and continue with the same Google account, then try again.');
+        Alert.alert('Sign-in not accepted', 'Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.');
       } else if (r !== 'ok') {
         Alert.alert('Could not go live', r);
       }

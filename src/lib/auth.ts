@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import type { Session } from '@supabase/supabase-js';
 
-import { setTokenSource } from '@/lib/api';
+import { api, setTokenSource } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -24,7 +24,7 @@ import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export type SignInResult = { ok: true } | { cancelled: true } | { notBack: true } | { error: string };
+export type SignInResult = { ok: true; created: boolean; name: string | null } | { cancelled: true } | { notBack: true } | { error: string };
 
 /** Where Supabase sends the browser back to: exp://... in Expo Go, tapturf://auth in a build. */
 export function returnUrl(): string {
@@ -46,7 +46,21 @@ export async function signInWithGoogle(): Promise<SignInResult> {
   if (!code) return why ? { error: why } : { notBack: true };
   const done = await supabase().auth.exchangeCodeForSession(code);
   if (done.error) return { error: done.error.message };
-  return { ok: true };
+  const account = await ensureAccount();
+  return { ok: true, ...account };
+}
+
+/**
+ * The TapTurf account for this sign-in, made if there is none: POST /api/account/me with {},
+ * the same call the website makes after every sign-in (AuthProvider). So someone new to
+ * TapTurf can sign up from the app without opening tapturf.in first. If it fails, sign-in still
+ * counts; the next read says whether TapTurf knows the account.
+ */
+export async function ensureAccount(): Promise<{ created: boolean; name: string | null }> {
+  const r = await api<{ created?: unknown; profile?: { name?: unknown } }>('/api/account/me', { method: 'POST', auth: true, body: '{}' });
+  if (!r.ok) return { created: false, name: null };
+  const name = typeof r.body?.profile?.name === 'string' ? r.body.profile.name : null;
+  return { created: r.body?.created === true, name };
 }
 
 export async function signOut() {
