@@ -768,3 +768,11 @@ Checked on web with stand-ins (nothing real deleted): the effects lines, the but
 - Game page: "<host> added you to this game" with Yes, I'm in / Remove me (after the game: Did you play? / Yes, I played), Remove on the host's own updates, and the Activity log at the bottom (worked out on the phone with the website's code, src/shared/games/activity.ts).
 
 Checked on web with a real turf and a real game (read-only), fake answers for every write: the request sheet and its POST body, the Me list, the review POST body, the tag answer, the activity log. No real writes. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · Ask TapTurf rebuilt like the website's
+- Your feedback (through the website session): the app's AI was plain next to the website's, it didn't keep the chat, and the keyboard covered the text box.
+- The chat now draws what the website draws under an answer (src/components/ask-panel.tsx, src/lib/askAnswer.ts): turf cards with photos, rating, distance, price (the sport's own when asked) and "Free today: 6 PM, 7 PM", in the answer's headed rows ("Closest in Pune"); a price chart; a side-by-side comparison; a small map with numbered pins and you; tournament tiles, bars and tables; a "Host this game" draft; a turf owner's numbered steps and buttons; games and tools as rows. A "thinking" line while it works, and the reply types in.
+- Each page keeps its own chat on this phone (30 turns: Turfs, each turf, each live score, each tournament), so it is there when you come back; New chat clears it. Follow-up questions are chips.
+- Keyboard: the chat is now a full-screen window and the text box rides up with the keyboard on iPhone and Android (KeyboardAvoidingView, "height" on Android); focusing it scrolls to the latest answer.
+
+Checked on web with a fake answer carrying every picture (no real questions sent): each picture drawn, no owner name or number shown, the chat kept after closing and reopening, New chat. Not checked: the keyboard (the web build has none), real answers, phones. iOS and Android bundles build.

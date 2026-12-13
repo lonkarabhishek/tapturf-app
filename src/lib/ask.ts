@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { fetchProfile } from '@/lib/me';
 import { readKey, writeKey } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { readAnswer, type AskAnswer } from '@/lib/askAnswer';
 
 /**
  * Ask TapTurf, the website's AI (GET /api/ask on tapturf.in, the same call
@@ -18,26 +19,7 @@ import { supabase } from '@/lib/supabase';
 
 export type AskContext = { turf?: string; turfId?: string; city?: string | null; live?: string; tournament?: string };
 
-export type AskTurf = { id: string; name: string; address: string; sports: string[]; rating: number | null; distanceKm: number | null };
-export type AskGame = { id: string; title: string; sport: string; date: string; start: string | null; venue: string | null };
-
-export type AskAnswer = {
-  reply: string;
-  followups: string[];
-  intent: string;
-  turfs: AskTurf[];
-  games: AskGame[];
-  /** A direct answer (a question about a turf), and its link. */
-  answer: { text: string; link: { label: string; href: string } | null } | null;
-  /** The free tool that fits. */
-  tool: { name: string; tagline: string; href: string } | null;
-  needsLocation: boolean;
-  freeLeft: number | null;
-  /** Sent back with the next question so follow-ups make sense. */
-  memo: Record<string, unknown>;
-  /** "Live: as of 7:41 pm" for a live score answer. */
-  asOf: string | null;
-};
+export type { AskAnswer, AskTurf, AskGame } from '@/lib/askAnswer';
 
 export type AskResult = { ok: true; answer: AskAnswer } | { ok: false; why: 'sign_in' | 'sign_in_live' | 'limit' | 'bad' | 'down'; text: string };
 
@@ -69,54 +51,6 @@ async function who(): Promise<{ uid: string } | { aid: string }> {
 const str = (x: unknown, max = 400) => (typeof x === 'string' ? x.slice(0, max) : '');
 const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
-const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
-
-function readAnswer(b: unknown): AskAnswer | null {
-  const o = obj(b);
-  if (o.failed === true || typeof o.reply !== 'string') return null;
-  const ans = o.answer ? obj(o.answer) : null;
-  const link = ans?.link ? obj(ans.link) : null;
-  const tool = o.tool ? obj(o.tool) : null;
-  return {
-    reply: str(o.reply, 2000),
-    followups: arr(o.followups)
-      .map((x) => str(x, 120))
-      .filter(Boolean)
-      .slice(0, 3),
-    intent: str(o.intent, 20),
-    turfs: arr(o.turfs)
-      .map((t) => {
-        const x = obj(t);
-        // Only what a card shows: never owner_name, owner_phone or contact numbers.
-        return {
-          id: str(x.id, 60),
-          name: str(x.name, 80),
-          address: str(x.address, 160),
-          sports: arr(x.sports)
-            .map((s) => str(s, 30))
-            .filter(Boolean),
-          rating: num(x.rating),
-          distanceKm: num(x.distanceKm),
-        };
-      })
-      .filter((t) => t.id && t.name)
-      .slice(0, 10),
-    games: arr(o.games)
-      .map((g) => {
-        const x = obj(g);
-        return { id: str(x.id, 60), title: str(x.title, 80), sport: str(x.sport, 30), date: str(x.date, 10), start: str(x.start_time, 8) || null, venue: str(x.venue_name, 80) || null };
-      })
-      .filter((g) => g.id)
-      .slice(0, 10),
-    answer:
-      ans && typeof ans.answer === 'string' && ans.answer.trim() ? { text: str(ans.answer, 2000), link: link && typeof link.href === 'string' ? { label: str(link.label, 60), href: str(link.href, 300) } : null } : null,
-    tool: tool && typeof tool.href === 'string' ? { name: str(tool.name, 60), tagline: str(tool.tagline, 160), href: str(tool.href, 200) } : null,
-    needsLocation: o.needsLocation === true,
-    freeLeft: num(o.freeLeft),
-    memo: obj(o.memo),
-    asOf: o.live ? str(obj(o.live).asOf, 20) || null : null,
-  };
-}
 
 /** Ask one question. history: the past turns of this chat, newest last (the last 3 are sent). */
 export async function askTapTurf(q: string, o: { ctx?: AskContext; history?: AskTurn[]; city?: string | null; at?: { lat: number; lng: number } | null } = {}): Promise<AskResult> {
