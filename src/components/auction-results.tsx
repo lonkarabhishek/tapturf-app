@@ -9,13 +9,14 @@ import { money, squadOf, teamMoney, topBuys, totals } from '@/shared/auction/rul
 import { ROLE_LABEL, type Auction, type Player, type Team } from '@/shared/auction/types';
 import { Icon } from '@/components/icons';
 import { AuctionLogo } from '@/components/auction-cards';
+import { CopySquad } from '@/components/auction-extras';
 
 /**
  * What a finished auction leaves behind (website Results): the headline numbers and the dearest buy,
  * the top buys, every squad with what it spent, and who went unsold. Every number comes from
  * shared/auction/rules, the same sums the website uses.
  */
-export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => void }) {
+export function Results({ a, onOpen, plays = [] }: { a: Auction; onOpen?: (p: Player) => void; plays?: readonly number[] }) {
   const unit = a.settings.unit;
   const all = totals(a);
   const buys = topBuys(a, 10);
@@ -132,11 +133,14 @@ export function Results({ a, onOpen }: { a: Auction; onOpen?: (p: Player) => voi
       {/* Squads */}
       <SectionHead title="Squads" note={`${a.teams.length} teams`} outside />
       {a.teams.map((t) => (
-        <SquadCard key={t.id} a={a} team={t} onOpen={onOpen} />
+        <SquadCard key={t.id} a={a} team={t} onOpen={onOpen} plays={plays.includes(t.id)} />
       ))}
 
       {/* Unsold */}
       {unsold.length ? <Unsold a={a} players={unsold} onOpen={onOpen} /> : null}
+      {all.upcoming > 0 ? (
+        <Text style={[styles.small, { paddingHorizontal: 4 }]}>{`${all.upcoming} ${all.upcoming === 1 ? 'player was' : 'players were'} ${a.status === 'done' ? 'not put up' : 'still to come'}.`}</Text>
+      ) : null}
     </View>
   );
 }
@@ -170,7 +174,7 @@ function SectionHead({ title, note, outside }: { title: string; note?: string; o
 
 const SHOWN = 12;
 
-function SquadCard({ a, team, onOpen }: { a: Auction; team: Team; onOpen?: (p: Player) => void }) {
+function SquadCard({ a, team, onOpen, plays = false }: { a: Auction; team: Team; onOpen?: (p: Player) => void; plays?: boolean }) {
   const unit = a.settings.unit;
   const m = teamMoney(team, a.players, a.settings);
   const squad = squadOf(a, team.id);
@@ -244,9 +248,14 @@ function SquadCard({ a, team, onOpen }: { a: Auction; team: Team; onOpen?: (p: P
           ) : null}
         </View>
 
-        <Pressable onPress={share} style={styles.shareBtn} accessibilityRole="button" accessibilityLabel={`Share ${team.name}'s squad`}>
-          <Text style={styles.shareText}>Share squad</Text>
-        </Pressable>
+        <View style={styles.squadBtns}>
+          <Pressable onPress={share} style={[styles.shareBtn, styles.flex]} accessibilityRole="button" accessibilityLabel={`Share ${team.name}'s squad`}>
+            <Text style={styles.shareText}>Share squad</Text>
+          </Pressable>
+          <View style={styles.flex}>
+            <CopySquad a={a} team={team} ownerPlays={plays} />
+          </View>
+        </View>
       </View>
     </Panel>
   );
@@ -284,6 +293,7 @@ function Unsold({ a, players, onOpen }: { a: Auction; players: Player[]; onOpen?
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
+  squadBtns: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   flex: { flex: 1, minWidth: 0 },
   hero: { borderRadius: 24, borderWidth: 1, borderColor: 'rgba(245,196,81,0.35)', backgroundColor: AU.bg, padding: 16, gap: 12, overflow: 'hidden' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

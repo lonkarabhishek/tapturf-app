@@ -729,3 +729,14 @@ Checked on web with a real auction (a read-only GET): the order and the look. No
 - Not done yet (website only for now): team and squad posters, Copy squad, Excel/CSV downloads, the whole history list, the recent sales list, "N not put up" in Unsold, the big screen link.
 
 Checked on web with real auctions (read-only GETs: Gulipathar, live with logos; Magnetic Premier League, finished): logos and photos asked for (99 image requests), organiser, owners, All 85, search, squads, results. No writes. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · auction: every website extra on the app
+- Recent sales (40 newest sales, pre-selections and unsold calls, with photos and team logos): under the feed while live, under the results when finished.
+- The whole history: every bid, sale, pause and undo with India time and who did it (Desk, Owner's phone, Clock), "reversed" struck through, oldest or newest first, 100 at a time. Read only when opened.
+- Download the reports: one Excel file (Summary, Squads, Players, Top buys, Unsold, History) or any one sheet as CSV, built on the phone from the website's own report code (copied to src/shared/auction/report.ts, xlsx.ts, csv.ts), handed to the share sheet (Save to Files, WhatsApp, Drive).
+- Posters: All teams, or one team's squad, drawn on the phone and saved as a 1080 x 1350 picture to share. Drawn by the app, not the website's exact canvas design.
+- Copy squad (the website's squad text) beside Share squad on each team in the results.
+- "N players were not put up" (or "still to come") under Unsold.
+- Big screen: opens the website's big screen view (for a TV or projector) in the browser.
+
+Checked: the Excel file built from a real finished auction (Magnetic Premier League) opens as a valid workbook with its 5 sheets (openpyxl); on web, the buttons, Copy squad, 982 history entries read, both posters. Not checked on phones: saving and sharing files and pictures (the web build cannot do it). No writes. iOS and Android bundles build.
