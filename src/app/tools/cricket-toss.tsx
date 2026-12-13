@@ -1,108 +1,342 @@
-import { useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
+import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { flip, type Face } from '@/lib/toss';
 import { haptic } from '@/lib/haptics';
+import { readKey, writeKey } from '@/lib/store';
 
-const FLIP_MS = 1400;
-const TURNS = 6;
+/**
+ * Cricket toss, drawn as the website's (components/tools/CricketToss.tsx and TossCoin.tsx): the TapTurf
+ * coin (the website's own heads and tails pictures), "Call it: heads or tails?", Heads and Tails, a dark
+ * Flip coin button, Match Mode with the two teams and who calls, then "It's heads." with who won, Bat or
+ * Bowl, the decision line, Share result, New toss, and "Score this match live" into the app's scorer.
+ * The flight: the coin turns end over end (its picture squashed by the turn, heads and tails swapping at
+ * the edge), rises and falls with its shadow, and settles on the result.
+ */
+
+const HEADS = require('@/assets/images/toss/heads.webp');
+const TAILS = require('@/assets/images/toss/tails.webp');
+const TEAMS_KEY = 'tapturf_toss_teams_v1';
+const NAME_MAX = 24;
+const FLIGHT_MS = 1700;
+const TURNS = 7;
+const COIN = 200;
+const STEPS = 140;
+
+type Teams = { a: string; b: string; caller: 'a' | 'b' };
+type Pick = 'bat' | 'bowl';
+const nameOf = (t: Teams, k: 'a' | 'b') => t[k].replace(/\s+/g, ' ').trim().slice(0, NAME_MAX) || (k === 'a' ? 'Team A' : 'Team B');
+
+/** The turn as samples: how squashed the coin is and which face shows, at each step of the flight. */
+function flight(from: Face, to: Face) {
+  const turns = TURNS + (from === to ? 0 : 0.5);
+  const input: number[] = [];
+  const scale: number[] = [];
+  const front: number[] = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const t = i / STEPS;
+    const eased = 1 - Math.pow(1 - t, 3);
+    const c = Math.cos(eased * turns * 2 * Math.PI);
+    input.push(t);
+    scale.push(Math.max(Math.abs(c), 0.05));
+    // front: the face it started on. Odd half-turns show the other face.
+    front.push(c >= 0 ? 1 : 0);
+  }
+  return { input, scale, front };
+}
 
 export default function CricketTossScreen() {
   const theme = useTheme();
   const [call, setCall] = useState<Face | null>(null);
+  const [nudged, setNudged] = useState(false);
+  const [rest, setRest] = useState<Face>('heads');
+  const [from, setFrom] = useState<Face>('heads');
   const [result, setResult] = useState<Face | null>(null);
-  const [flipping, setFlipping] = useState(false);
-  const [tally, setTally] = useState({ heads: 0, tails: 0 });
-  const [spin] = useState(() => new Animated.Value(0));
+  const [flying, setFlying] = useState(false);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [matchOn, setMatchOn] = useState(false);
+  const [teams, setTeams] = useState<Teams>({ a: '', b: '', caller: 'a' });
+  const [samples, setSamples] = useState(() => flight('heads', 'heads'));
+  const [prog] = useState(() => new Animated.Value(1));
   const [lift] = useState(() => new Animated.Value(0));
 
+  // Match Mode's teams from last time, kept on this phone only (as the website keeps them in the browser).
+  useEffect(() => {
+    void readKey(TEAMS_KEY).then((raw) => {
+      try {
+        const v = raw ? (JSON.parse(raw) as Partial<Teams> & { on?: boolean }) : null;
+        if (v && typeof v.a === 'string' && typeof v.b === 'string') {
+          setTeams({ a: v.a.slice(0, NAME_MAX), b: v.b.slice(0, NAME_MAX), caller: v.caller === 'b' ? 'b' : 'a' });
+          setMatchOn(v.on === true);
+        }
+      } catch {
+        /* start empty */
+      }
+    });
+  }, []);
+  const saveTeams = (t: Teams, on: boolean) => {
+    setTeams(t);
+    setMatchOn(on);
+    void writeKey(TEAMS_KEY, JSON.stringify({ ...t, on }));
+  };
+
   const toss = () => {
+    if (flying) return;
+    if (!call) {
+      setNudged(true);
+      haptic.warning();
+      return;
+    }
     const face = flip();
     haptic.tap();
-    setFlipping(true);
+    setFrom(rest);
+    setSamples(flight(rest, face));
     setResult(null);
-    spin.setValue(0);
+    setPick(null);
+    setFlying(true);
+    prog.setValue(0);
     lift.setValue(0);
-    // Whole turns, plus half a turn for tails, so the coin lands showing the result.
-    const end = TURNS + (face === 'tails' ? 0.5 : 0);
     Animated.parallel([
-      Animated.timing(spin, { toValue: end, duration: FLIP_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(prog, { toValue: 1, duration: FLIGHT_MS, easing: Easing.linear, useNativeDriver: true }),
       Animated.sequence([
-        Animated.timing(lift, { toValue: 1, duration: FLIP_MS / 2, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: 0, duration: FLIP_MS / 2, easing: Easing.bounce, useNativeDriver: true }),
+        Animated.timing(lift, { toValue: 1, duration: FLIGHT_MS * 0.45, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(lift, { toValue: 0, duration: FLIGHT_MS * 0.55, easing: Easing.bounce, useNativeDriver: true }),
       ]),
     ]).start(() => {
       haptic.heavy();
       setTimeout(() => haptic.success(), 120);
+      setRest(face);
+      setFrom(face);
+      setSamples(flight(face, face));
       setResult(face);
-      setTally((t) => ({ ...t, [face]: t[face] + 1 }));
-      setFlipping(false);
+      setFlying(false);
     });
   };
 
-  const rotateX = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -140] });
-  // Which face shows: the front for the first and last quarter of each turn.
-  const frontOpacity = Animated.modulo(spin, 1).interpolate({
-    inputRange: [0, 0.25, 0.2501, 0.75, 0.7501, 1],
-    outputRange: [1, 1, 0, 0, 1, 1],
-  });
+  const reset = () => {
+    haptic.select();
+    setResult(null);
+    setPick(null);
+    setCall(null);
+    setNudged(false);
+  };
 
-  const verdict = result && call ? (result === call ? 'You win the toss.' : 'You lose the toss.') : null;
+  const scaleY = prog.interpolate({ inputRange: samples.input, outputRange: samples.scale });
+  const frontOp = prog.interpolate({ inputRange: samples.input, outputRange: samples.front });
+  const backOp = prog.interpolate({ inputRange: samples.input, outputRange: samples.front.map((x) => 1 - x) });
+  const rise = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -180] });
+  const shadowScale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] });
+  const shadowOp = lift.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.05] });
+  const fromSrc = from === 'heads' ? HEADS : TAILS;
+  const otherSrc = from === 'heads' ? TAILS : HEADS;
+
+  const landed = result !== null && !flying;
+  const callerName = matchOn ? nameOf(teams, teams.caller) : null;
+  const callerWon = landed && result === call;
+  const winnerKey = matchOn && landed ? (callerWon ? teams.caller : teams.caller === 'a' ? 'b' : 'a') : null;
+  const winnerName = winnerKey ? nameOf(teams, winnerKey) : null;
+  const decision = winnerName ? `${winnerName} won the toss${pick ? ` and chose to ${pick}` : ''}.` : callerWon ? `You won the toss${pick ? ` and chose to ${pick}` : ''}.` : 'You lost the toss.';
+  const status = flying
+    ? 'In the air…'
+    : nudged && !call
+      ? 'Call it first: heads or tails?'
+      : call
+        ? `${callerName ?? 'You'} called ${call}. Flip it.`
+        : callerName
+          ? `${callerName} to call: heads or tails?`
+          : 'Call it: heads or tails?';
+
+  const share = () => {
+    const line = matchOn ? `${nameOf(teams, 'a')} vs ${nameOf(teams, 'b')}: ${callerName} called ${call}. It's ${result}. ${decision}` : `Called ${call}. It's ${result}. ${decision}`;
+    void Share.share({ message: `${line} Tossed on TapTurf: https://www.tapturf.in/tools/cricket-toss` }).catch(() => {});
+  };
+
+  const scoreIt = () => {
+    haptic.select();
+    router.push(matchOn ? { pathname: '/tools/cricket-scorer', params: { teamA: nameOf(teams, 'a'), teamB: nameOf(teams, 'b') } } : '/tools/cricket-scorer');
+  };
+
+  const choice = (on: boolean) => [styles.choice, { borderColor: on ? Brand.primary : theme.border, backgroundColor: on ? `${Brand.primary}14` : theme.background }];
 
   return (
     <Screen>
       <ThemedText type="small" themeColor="textSecondary">
-        Pick a call (optional), then toss.
+        No coin in your pocket? Call heads or tails, flip, and see who bats.
       </ThemedText>
-      <View style={styles.row}>
-        <Button label="Heads" variant={call === 'heads' ? 'primary' : 'secondary'} onPress={() => setCall('heads')} disabled={flipping} />
-        <Button label="Tails" variant={call === 'tails' ? 'primary' : 'secondary'} onPress={() => setCall('tails')} disabled={flipping} />
-      </View>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <View accessibilityLiveRegion="polite" style={styles.status}>
+          {landed ? (
+            <>
+              <Text style={[styles.itsFace, { color: theme.text }]}>{`It's ${result}.`}</Text>
+              <Text style={[styles.who, { color: winnerName || callerWon ? Brand.primary : theme.textSecondary }]}>
+                {winnerName ? `${winnerName} won the toss.` : callerWon ? 'You won the toss.' : 'You lost the toss.'}
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.statusText, { color: flying ? 'transparent' : nudged && !call ? theme.danger : theme.textSecondary }]}>{status}</Text>
+          )}
+        </View>
 
-      <View style={styles.stage}>
-        <Animated.View style={[styles.coin, { transform: [{ translateY }, { perspective: 800 }, { rotateX }] }]}>
-          <View style={[styles.face, { backgroundColor: Brand.primary }]}>
-            <Text style={styles.faceText}>H</Text>
-          </View>
-          <Animated.View style={[StyleSheet.absoluteFill, styles.face, { backgroundColor: Brand.primaryDark, opacity: Animated.subtract(1, frontOpacity), transform: [{ rotateX: '180deg' }] }]}>
-            <Text style={styles.faceText}>T</Text>
+        <View style={styles.stage} accessible accessibilityLabel={landed ? `The coin shows ${result}` : 'The TapTurf coin'}>
+          <Animated.View style={[styles.shadow, { opacity: shadowOp, transform: [{ scale: shadowScale }] }]} />
+          <Animated.View style={[styles.coin, { transform: [{ translateY: rise }, { scaleY }] }]}>
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: frontOp }]}>
+              <Image source={fromSrc} style={styles.coinImg} contentFit="contain" />
+            </Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: backOp }]}>
+              <Image source={otherSrc} style={styles.coinImg} contentFit="contain" />
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
-      </View>
+        </View>
 
-      <View accessibilityLiveRegion="polite" style={styles.resultBox}>
-        <ThemedText style={styles.result}>{flipping ? 'In the air…' : result ? (result === 'heads' ? 'Heads' : 'Tails') : ' '}</ThemedText>
-        {verdict && !flipping ? <ThemedText style={{ color: result === call ? theme.primary : theme.danger }}>{verdict}</ThemedText> : null}
+        {!landed ? (
+          <>
+            <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Your call">
+              {(['heads', 'tails'] as const).map((s) => (
+                <Pressable
+                  key={s}
+                  disabled={flying}
+                  onPress={() => {
+                    haptic.select();
+                    setCall(s);
+                    setNudged(false);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: call === s, disabled: flying }}
+                  style={({ pressed }) => [...choice(call === s), pressed && styles.pressed]}>
+                  <Text style={[styles.choiceText, { color: call === s ? Brand.primary : theme.text }]}>{s === 'heads' ? 'Heads' : 'Tails'}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={toss} disabled={flying} accessibilityRole="button" style={({ pressed }) => [styles.flip, { backgroundColor: theme.text, opacity: flying ? 0.45 : 1 }, pressed && styles.pressed]}>
+              <Text style={[styles.flipText, { color: theme.background }]}>{flying ? 'In the air…' : 'Flip coin'}</Text>
+            </Pressable>
+            <Pressable onPress={() => saveTeams(teams, !matchOn)} disabled={flying} accessibilityRole="button" accessibilityState={{ expanded: matchOn }} style={styles.matchToggle}>
+              <ThemedText type="smallBold" style={{ color: Brand.primary, textDecorationLine: 'underline' }}>
+                {matchOn ? 'Match Mode: on. Turn off' : 'Match Mode: add team names'}
+              </ThemedText>
+            </Pressable>
+            {matchOn ? (
+              <View style={styles.match}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Add the two teams and the result reads as theirs.
+                </ThemedText>
+                {(['a', 'b'] as const).map((k) => (
+                  <TextInput
+                    key={k}
+                    value={teams[k]}
+                    onChangeText={(v) => saveTeams({ ...teams, [k]: v.slice(0, NAME_MAX) }, true)}
+                    placeholder={k === 'a' ? 'Team A' : 'Team B'}
+                    placeholderTextColor={theme.textSecondary}
+                    accessibilityLabel={k === 'a' ? 'Team A' : 'Team B'}
+                    autoCapitalize="words"
+                    maxLength={NAME_MAX}
+                    style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
+                  />
+                ))}
+                <ThemedText type="smallBold">Who calls?</ThemedText>
+                <View style={styles.row}>
+                  {(['a', 'b'] as const).map((k) => (
+                    <Pressable
+                      key={k}
+                      onPress={() => saveTeams({ ...teams, caller: k }, true)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: teams.caller === k }}
+                      style={[...choice(teams.caller === k), styles.small]}>
+                      <Text numberOfLines={1} style={[styles.smallText, { color: teams.caller === k ? Brand.primary : theme.text }]}>
+                        {nameOf(teams, k)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {(winnerName || callerWon) && !pick ? (
+              <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={winnerName ? `${winnerName} chose to` : 'Bat or bowl'}>
+                {(['bat', 'bowl'] as const).map((p) => (
+                  <Pressable
+                    key={p}
+                    onPress={() => {
+                      haptic.select();
+                      setPick(p);
+                    }}
+                    accessibilityRole="radio"
+                    style={({ pressed }) => [...choice(false), pressed && styles.pressed]}>
+                    <Text style={[styles.choiceText, { color: theme.text }]}>{p === 'bat' ? 'Bat' : 'Bowl'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {(winnerName || callerWon) && pick ? <Text style={[styles.decision, { color: Brand.primary }]}>{decision}</Text> : null}
+            {!winnerName && !callerWon ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                The other side decides whether to bat or bowl.
+              </ThemedText>
+            ) : null}
+            <View style={styles.row}>
+              <Pressable onPress={share} accessibilityRole="button" style={({ pressed }) => [styles.ghost, { borderColor: theme.border }, pressed && styles.pressed]}>
+                <Icon name="share" size={16} color={theme.text} />
+                <ThemedText type="smallBold">Share result</ThemedText>
+              </Pressable>
+              <Pressable onPress={reset} accessibilityRole="button" style={({ pressed }) => [styles.ghost, { borderColor: theme.border }, pressed && styles.pressed]}>
+                <Icon name="undo" size={16} color={theme.text} />
+                <ThemedText type="smallBold">New toss</ThemedText>
+              </Pressable>
+            </View>
+            <Pressable onPress={scoreIt} accessibilityRole="button" style={({ pressed }) => [styles.next, { borderColor: `${Brand.primary}66`, backgroundColor: `${Brand.primary}12` }, pressed && styles.pressed]}>
+              <View style={[styles.nextIcon, { backgroundColor: theme.background, borderColor: `${Brand.primary}44` }]}>
+                <Icon name="bat" size={20} color={Brand.primary} />
+              </View>
+              <View style={styles.flex}>
+                <ThemedText type="smallBold">{matchOn ? `Start scoring ${nameOf(teams, 'a')} vs ${nameOf(teams, 'b')}` : 'Score this match live'}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Ball by ball, with a link anyone can follow.
+                </ThemedText>
+              </View>
+              <Text style={{ color: theme.textSecondary, fontSize: 22 }}>›</Text>
+            </Pressable>
+          </>
+        )}
       </View>
-
-      <View style={styles.row}>
-        <Button label={result ? 'Toss again' : 'Toss'} onPress={toss} loading={flipping} />
-      </View>
-
-      <Card>
-        <ThemedText type="small" themeColor="textSecondary">
-          This session: {tally.heads} heads, {tally.tails} tails
-        </ThemedText>
-      </Card>
     </Screen>
   );
 }
 
-const COIN = 160;
-
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: Spacing.two },
-  stage: { height: 320, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Spacing.three },
-  coin: { width: COIN, height: COIN },
-  face: { width: COIN, height: COIN, borderRadius: COIN / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 6, borderColor: '#F5C542' },
-  faceText: { color: '#fff', fontSize: 64, fontWeight: 800 },
-  resultBox: { alignItems: 'center', minHeight: 64, gap: Spacing.one },
-  result: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
+  card: { borderWidth: 1, borderRadius: 24, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three, gap: Spacing.three, overflow: 'visible' },
+  status: { minHeight: 76, alignItems: 'center', justifyContent: 'flex-end', paddingTop: Spacing.three },
+  statusText: { fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  itsFace: { fontSize: 27, lineHeight: 31, fontWeight: '800', textAlign: 'center', textTransform: 'none' },
+  who: { fontSize: 19, lineHeight: 25, fontWeight: '700', textAlign: 'center', marginTop: 4 },
+  stage: { height: COIN + 24, alignItems: 'center', justifyContent: 'flex-end' },
+  coin: { width: COIN, height: COIN, marginBottom: 14 },
+  coinImg: { width: COIN, height: COIN },
+  shadow: { position: 'absolute', bottom: 4, width: COIN * 0.62, height: 12, borderRadius: 100, backgroundColor: '#000' },
+  row: { flexDirection: 'row', gap: Spacing.three },
+  choice: { flex: 1, minHeight: 56, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  choiceText: { fontSize: 16, fontWeight: '700' },
+  flip: { minHeight: 56, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  flipText: { fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  matchToggle: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  match: { gap: Spacing.two },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: Radius.card, paddingHorizontal: Spacing.three, fontSize: 16 },
+  small: { minHeight: 48 },
+  smallText: { fontSize: 15, fontWeight: '700', paddingHorizontal: Spacing.two },
+  decision: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  center: { textAlign: 'center' },
+  ghost: { flex: 1, minHeight: 48, borderRadius: 999, borderWidth: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  next: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 64, borderRadius: 16, borderWidth: 1, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  nextIcon: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1, minWidth: 0 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 });

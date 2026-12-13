@@ -13,6 +13,7 @@ import type { NormalizedIndianPhone } from '@/shared/utils/phone';
 
 export type GameRow = {
   id: string;
+  creator_id?: string | null;
   title: string | null;
   sport: string | null;
   skill_level: string | null;
@@ -31,7 +32,7 @@ export type GameRow = {
   turf?: { name: string; area: string | null; city: string | null; lat?: number | null; lng?: number | null } | null;
 };
 
-const COLUMNS = 'id, title, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, venue_name, venue_area, venue_city';
+const COLUMNS = 'id, creator_id, title, sport, skill_level, max_players, current_players, date, start_time, end_time, price_per_player, status, host_name, turf_id, venue_name, venue_area, venue_city';
 
 /** Today in India, as the website works it out ("en-CA" gives YYYY-MM-DD). */
 export function todayIST() {

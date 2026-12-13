@@ -469,21 +469,30 @@ function PlayHome() {
     }
   }, []);
 
-  const readMine = useCallback(async () => {
+  const readMine = useCallback(async (): Promise<string | null> => {
     if (!session) {
       setMine({ kind: 'none' });
-      return;
+      return null;
     }
     setMine((m) => (m.kind === 'ok' ? m : { kind: 'loading' }));
-    setMine(await loadMine(liveRef.current));
+    const m = await loadMine(liveRef.current);
+    setMine(m);
+    return m.kind === 'ok' ? m.data.profile.id : null;
   }, [session]);
+  // "Games you can join" leaves out games this account hosts or is already in, so it waits for the account's id.
+  const readNearby = useCallback(async (myId: string | null) => {
+    try {
+      setNearby(await loadNearbyGames(3, myId));
+    } catch {
+      /* keep what is shown */
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      void readLive().then(() => readMine());
-      void loadNearbyGames()
-        .then(setNearby)
-        .catch(() => {});
+      void readLive()
+        .then(() => readMine())
+        .then((id) => readNearby(id));
       void scoringFocus()
         .then(setLocalFocus)
         .catch(() => {});
@@ -491,7 +500,7 @@ function PlayHome() {
         if (AppState.currentState === 'active') void readLive();
       }, LIVE_POLL_MS);
       return () => clearInterval(timer);
-    }, [readLive, readMine]),
+    }, [readLive, readMine, readNearby]),
   );
 
   const today = todayIST();
@@ -514,10 +523,7 @@ function PlayHome() {
         try {
           await readLive();
           await Promise.all([
-            readMine(),
-            loadNearbyGames()
-              .then(setNearby)
-              .catch(() => {}),
+            readMine().then((id) => readNearby(id)),
             scoringFocus()
               .then(setLocalFocus)
               .catch(() => {}),

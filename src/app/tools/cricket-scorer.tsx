@@ -1,4 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
@@ -54,8 +55,10 @@ const names = (text: string) =>
     .slice(0, 15);
 
 function Setup({ onStart }: { onStart: (m: Match) => void }) {
-  const [teamA, setTeamA] = useState('');
-  const [teamB, setTeamB] = useState('');
+  // From the toss's Match Mode ("Start scoring A vs B"): the two teams to start with.
+  const from = useLocalSearchParams<{ teamA?: string; teamB?: string }>();
+  const [teamA, setTeamA] = useState(typeof from.teamA === 'string' ? from.teamA.slice(0, 40) : '');
+  const [teamB, setTeamB] = useState(typeof from.teamB === 'string' ? from.teamB.slice(0, 40) : '');
   const [overs, setOvers] = useState<number | null>(6);
   const [players, setPlayers] = useState<number | null>(8);
   const [asking, setAsking] = useState(false);
