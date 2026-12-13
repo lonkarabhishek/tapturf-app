@@ -1,4 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useLiveCard } from '@/lib/liveCard';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
@@ -261,6 +262,15 @@ export default function FollowScreen() {
       return null;
     }
   }, [data]);
+
+  // The lock-screen live card (src/lib/liveCard.ts): the score line, while the match is live.
+  const cardState = useMemo(() => {
+    const line = view?.cricket?.headline ?? view?.board?.headline ?? null;
+    if (!line) return null;
+    const names = view?.cricket ? `${view.cricket.teams.a.name} v ${view.cricket.teams.b.name}` : view?.board ? `${view.board.teams.a.name} v ${view.board.teams.b.name}` : '';
+    return { title: line, subtitle: tour ? `${names} · ${tour.t.name}` : names };
+  }, [view, tour]);
+  useLiveCard(ok ? `live:${code}` : null, cardState, data?.status === 'live', `/live/${code}`);
 
   const fresh = data && data.updatedAt !== null && (data.status === 'live' || data.status === 'done') ? freshness(data.status, Math.max(0, data.fetchedAt - data.updatedAt)) : null;
 

@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PlayerCard, useAuctionTagsAll } from '@/components/player-card';
@@ -23,6 +23,7 @@ import { Spacing } from '@/constants/theme';
 import { deskSecret, ownerToken, saveOwner } from '@/lib/auctionStore';
 import { myTeamLink } from '@/lib/auctionApi';
 import { useSession } from '@/lib/auth';
+import { useLiveCard } from '@/lib/liveCard';
 import { fetchHome } from '@/lib/me';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction, useAuctionFeel } from '@/lib/useAuction';
@@ -96,6 +97,26 @@ export default function AuctionWatchScreen() {
       live = false;
     };
   }, [code, ok]);
+
+  // The lock-screen live card (src/lib/liveCard.ts): who is on the block, who leads, the clock.
+  const cardState = useMemo(() => {
+    if (!a) return null;
+    const unit = a.settings.unit;
+    const lotPlayer = a.lot ? a.players.find((p) => p.id === a.lot!.player) : null;
+    const leader = a.lot?.team != null ? a.teams.find((t) => t.id === a.lot!.team) : null;
+    if (a.status === 'done') return { title: `${a.name} has finished`, subtitle: 'Every squad is on the auction page.' };
+    if (a.paused) return { title: `${a.name} is paused`, subtitle: lotPlayer ? `${lotPlayer.name} waits on the block` : 'Bidding stopped for now' };
+    if (lotPlayer)
+      return {
+        title: `${lotPlayer.name} on the block`,
+        subtitle: leader && a.lot?.bid != null ? `${leader.name} lead · ${money(a.lot.bid, unit)} · ${a.name}` : `Base ${money(lotPlayer.base, unit)} · no bid yet · ${a.name}`,
+        endsAt: a.lot?.endsAt ?? null,
+      };
+    const last = a.last && a.last.k === 'sold' ? a.players.find((p) => p.id === a.last!.player) : null;
+    const lastTeam = a.last?.team != null ? a.teams.find((t) => t.id === a.last!.team) : null;
+    return { title: a.name, subtitle: last && lastTeam && a.last?.amount != null ? `Sold: ${last.name} to ${lastTeam.name} for ${money(a.last.amount, unit)}` : 'Next player coming up' };
+  }, [a]);
+  useLiveCard(ok ? `auction:${code}` : null, cardState, a?.status === 'live', `/auction/${code}`);
 
   if (!ok || gone) {
     return (

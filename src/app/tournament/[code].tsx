@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useLiveCard } from '@/lib/liveCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
@@ -126,6 +127,15 @@ export default function TournamentScreen() {
 
   // While a match is live, the page reads again every 20 seconds (only while it is open).
   const anyLive = !!res && res.fixtures.some((r) => r.state === 'live');
+  // The lock-screen live card (src/lib/liveCard.ts): its live match's score line.
+  const liveFix = res ? (res.fixtures.find((r) => r.state === 'live') ?? null) : null;
+  const tName = data?.tournament.name ?? '';
+  const cardState = useMemo(() => {
+    if (!liveFix) return null;
+    const names = `${liveFix.homeName ?? liveFix.homeLabel} v ${liveFix.awayName ?? liveFix.awayLabel}`;
+    return { title: liveFix.live?.headline ?? `${names}: live`, subtitle: liveFix.live?.headline ? `${names} · ${tName}` : tName };
+  }, [liveFix, tName]);
+  useLiveCard(code ? `tour:${code}` : null, cardState, !!liveFix, `/tournament/${code}`);
   useEffect(() => {
     if (!anyLive) return;
     const timer = setInterval(() => void load(), 20000);
