@@ -23,8 +23,8 @@ export type ApiResult<T> = { ok: true; status: number; body: T } | { ok: false; 
 
 const TIMEOUT_MS = 15_000;
 
-export async function api<T>(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<ApiResult<T>> {
-  const { auth, headers, ...rest } = init;
+export async function api<T>(path: string, init: RequestInit & { auth?: boolean; timeoutMs?: number } = {}): Promise<ApiResult<T>> {
+  const { auth, headers, timeoutMs, ...rest } = init;
   const h = new Headers(headers);
   h.set('Accept', 'application/json');
   if (rest.body && !h.has('Content-Type')) h.set('Content-Type', 'application/json');
@@ -35,7 +35,7 @@ export async function api<T>(path: string, init: RequestInit & { auth?: boolean 
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs ?? TIMEOUT_MS);
   try {
     const res = await fetch(`${API_BASE}${path}`, { ...rest, headers: h, signal: controller.signal });
     const text = await res.text();

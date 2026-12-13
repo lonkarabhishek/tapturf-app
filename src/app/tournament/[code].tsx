@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { AskButton } from '@/components/ask-panel';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { Card } from '@/components/card';
@@ -229,6 +230,8 @@ export default function TournamentScreen() {
       </LinearGradient>
 
       {awards.length && (res.champion || awards.some((a) => a.name)) ? <AwardCards cards={awards} heading={t.settings.awards?.title || 'Awards'} /> : null}
+
+      <AskButton title="Ask about this tournament" ctx={{ tournament: t.code }} />
 
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={{ matches: liveCount }} />
 

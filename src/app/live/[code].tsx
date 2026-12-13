@@ -2,6 +2,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } fr
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
+import { AskButton } from '@/components/ask-panel';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { InningsCard, Row } from '@/components/cricket';
@@ -286,6 +287,7 @@ export default function FollowScreen() {
       ) : null}
       {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} /> : null}
       {view?.board ? <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} /> : null}
+      {ok && view ? <AskButton title="Ask about this match" ctx={{ live: code }} /> : null}
       {data?.match && !view ? <Notice title="This score could not be shown in the app" body="Open it on tapturf.in instead." /> : null}
       {ok ? (
         <View style={styles.row}>

@@ -20,6 +20,7 @@ import { loadMapTurfs, playsSport, type MapTurf } from '@/lib/map';
 import { areaRows, courtRows, ownersNear, placeAll, sportsNear } from '@/lib/turfList';
 import { centreOf, locateMe, pickCity, placeName, useTurfPlace } from '@/lib/turfPlace';
 import { CITIES } from '@/shared/cities';
+import { AskButton } from '@/components/ask-panel';
 import { Icon } from '@/components/icons';
 
 const TILE_W = 250;
@@ -106,6 +107,7 @@ export default function TurfsScreen() {
         </Pressable>
         <MyTurfsButtons />
       </View>
+      <AskButton title="Ask TapTurf: turfs, prices, free hours" city={source?.kind === 'city' ? source.city.id : null} />
 
       {sports.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>

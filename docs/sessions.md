@@ -740,3 +740,15 @@ Checked on web with real auctions (read-only GETs: Gulipathar, live with logos; 
 - Big screen: opens the website's big screen view (for a TV or projector) in the browser.
 
 Checked: the Excel file built from a real finished auction (Magnetic Premier League) opens as a valid workbook with its 5 sheets (openpyxl); on web, the buttons, Copy squad, 982 history entries read, both posters. Not checked on phones: saving and sharing files and pictures (the web build cannot do it). No writes. iOS and Android bundles build.
+
+### 13 Dec · Ask TapTurf (AI) in the app
+- The website's AI (GET /api/ask on tapturf.in, the same call the website's chat makes) is in the app on four screens:
+  - Turf page: "Ask about <turf>" under the address (about the turf: parking, prices, what players say).
+  - Turfs tab: "Ask TapTurf: turfs, prices, free hours" under the search (finding turfs, games, tools; "Use my location" when it needs it).
+  - Live score: "Ask about this match" (score, batting, bowling, run rate).
+  - Tournament: "Ask about this tournament" (table, top scorers, wickets, next match).
+- The chat: first questions to tap, the answer, turf cards and games that open in the app, a tool link (opens the app's own tool), follow-up questions, and the last 3 turns sent back so follow-ups make sense. "Answers are written by AI ... and can be wrong."
+- Who asks: the TapTurf account id when signed in, else a random id kept on the phone; the website gives 3 free answers a day without signing in, then "Continue with Google". Live scores and tournaments need a sign-in (the website's rule).
+- Turf rows in answers are read for name, address, sports, rating and distance only: never owner names or numbers.
+
+Checked on web with a stand-in answer server (no real questions sent, since each one is logged on the website and uses the AI): the turf chat, its card, no owner name or number shown even when the answer carries them, follow-ups with history, and the sign-in prompt on a live score. Not checked: real answers from the website's AI, and on phones. iOS and Android bundles build.

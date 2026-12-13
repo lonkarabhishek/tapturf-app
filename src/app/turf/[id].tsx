@@ -1,3 +1,4 @@
+import { AskButton } from '@/components/ask-panel';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -293,6 +294,13 @@ export default function TurfScreen() {
                 {turf?.address ?? card?.address ?? place}
                 {away ? `  ·  ${away}` : ''}
               </ThemedText>
+              <View style={styles.askRow}>
+                <AskButton
+                  title={`Ask about ${name}`}
+                  ctx={{ turf: name, turfId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(turf?.id ?? id ?? '') ? (turf?.id ?? id) : undefined, city: turf?.city ?? card?.city ?? null }}
+                  compact
+                />
+              </View>
               {rating || extras?.reviews.count ? (
                 <View style={styles.ratingRow}>
                   {rating ? (
@@ -722,6 +730,7 @@ function ReviewCard({ r }: { r: Review }) {
 }
 
 const styles = StyleSheet.create({
+  askRow: { flexDirection: 'row', marginTop: 6 },
   slotOff: { opacity: 0.55 },
   ownerBanner: {
     flexDirection: 'row',
