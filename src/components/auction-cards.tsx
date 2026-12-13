@@ -51,11 +51,11 @@ export function LiveCard({ c, block, stamp, longPaused = false }: { c: BrowseAuc
         router.push({ pathname: '/auction/[code]', params: { code: c.code } });
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${c.name}, ${c.paused ? (longPaused ? 'paused' : 'paused but active') : 'live'}${block ? `, ${block.player} on the block` : ''}`}
+      accessibilityLabel={`${c.name}, ${longPaused ? (c.paused ? 'paused' : 'no updates for 15 minutes') : c.paused ? 'paused but active' : 'live'}${block ? `, ${block.player} on the block` : ''}`}
       style={({ pressed }) => [styles.live, pressed && styles.pressed]}>
       <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.between}>
-        <LivePill word={c.paused ? (longPaused ? 'Paused' : 'Paused but active') : 'Live'} color={c.paused ? AU.warn : AU.urgent} />
+        <LivePill word={longPaused ? (c.paused ? 'Paused' : 'Quiet 15 min') : c.paused ? 'Paused but active' : 'Live'} color={longPaused || c.paused ? AU.warn : AU.urgent} />
         <Icon name="gavel" size={20} color={AU.lilac} />
       </View>
       <View style={styles.nameRow}>

@@ -43,7 +43,7 @@ export function splitDemos(list: readonly BrowseAuction[]): { real: BrowseAuctio
   return { real, demos };
 }
 
-/** A paused auction counts as paused only after this long; until then it is "paused but active" with the active ones. */
+/** A live auction with no change for this long moves to Paused (paused or not); until then a paused one is "paused but active". */
 export const PAUSE_GRACE_MS = 15 * 60_000;
-/** Paused for 15 minutes or more (its last change was the pause, or since). now: the server's clock, 0 when unknown. */
-export const longPaused = (c: Pick<BrowseAuction, 'status' | 'paused' | 'updated'>, now: number) => c.status === 'live' && c.paused && now > 0 && now - c.updated >= PAUSE_GRACE_MS;
+/** Live, and nothing has changed on it for 15 minutes or more (no bid, sale or pause). now: the server's clock, 0 when unknown. */
+export const longPaused = (c: Pick<BrowseAuction, 'status' | 'paused' | 'updated'>, now: number) => c.status === 'live' && now > 0 && now - c.updated >= PAUSE_GRACE_MS;

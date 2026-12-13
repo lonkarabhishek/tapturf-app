@@ -381,7 +381,7 @@ export default function LiveScreen() {
             <Fold
               title="Paused"
               count={n.paused}
-              sub="Auctions paused for 15 min or more, matches with no score for 30 min"
+              sub="Auctions with no update for 15 min, matches with no score for 30 min"
               icon="hourglass"
               tint={PAUSED_PILL}
               open={isOpen('paused')}

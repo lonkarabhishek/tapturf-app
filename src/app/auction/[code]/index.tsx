@@ -7,7 +7,7 @@ import { MedalCoin } from '@/components/medal';
 import { Icon } from '@/components/icons';
 import { Image } from 'expo-image';
 import { BidTicker, Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
-import { AuctionExtras, RecentSales } from '@/components/auction-extras';
+import { AuctionExtras, BigScreenSheet, RecentSales } from '@/components/auction-extras';
 import { PAUSE_GRACE_MS } from '@/lib/auctionDemo';
 import { HighlightsButton } from '@/components/auction-highlights';
 import { ArenaTabs, AU, Label, LivePill, Panel, STAGE, TeamMark } from '@/components/auction-arena';
@@ -50,6 +50,7 @@ export default function AuctionWatchScreen() {
   const tagsAll = useAuctionTagsAll(ok ? code : '', a?.players.length ?? 0);
   const tags = tagsAll.players;
   const [find, setFind] = useState('');
+  const [big, setBig] = useState(false);
   const [card, setCard] = useState<number | null>(null);
 
   useEffect(() => {
@@ -106,11 +107,13 @@ export default function AuctionWatchScreen() {
               offline
                 ? 'Offline'
                 : a.status === 'live'
-                  ? a.paused
-                    ? now - (a.updated ?? 0) >= PAUSE_GRACE_MS
+                  ? now - (a.updated ?? 0) >= PAUSE_GRACE_MS
+                    ? a.paused
                       ? 'Paused'
-                      : 'Paused but active'
-                    : 'Live'
+                      : 'Quiet 15 min'
+                    : a.paused
+                      ? 'Paused but active'
+                      : 'Live'
                   : a.status === 'done'
                     ? 'Finished'
                     : a.status === 'setup'
@@ -119,7 +122,18 @@ export default function AuctionWatchScreen() {
             }
             color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
           />
-          <SoundButton on={sound.on} toggle={sound.toggle} />
+          <View style={styles.topBtns}>
+            <Pressable
+              onPress={() => setBig(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Show on a big screen: cast it or share the link"
+              hitSlop={6}
+              style={({ pressed }) => [styles.bigBtn, pressed && styles.pressedRow]}>
+              <Icon name="board" size={16} color={AU.ink} />
+              <Text style={styles.bigBtnText}>Big screen</Text>
+            </Pressable>
+            <SoundButton on={sound.on} toggle={sound.toggle} />
+          </View>
         </View>
         <View style={styles.headTop}>
           <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={40} />
@@ -285,6 +299,7 @@ export default function AuctionWatchScreen() {
           })
         : null}
 
+      {big ? <BigScreenSheet a={a} onClose={() => setBig(false)} /> : null}
       <View style={styles.actions}>
         {mine.desk ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
         {mine.owner ? <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} /> : null}
@@ -299,6 +314,9 @@ export default function AuctionWatchScreen() {
 }
 
 const styles = StyleSheet.create({
+  topBtns: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bigBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, borderRadius: 999, paddingHorizontal: 12, borderWidth: 1, borderColor: AU.line },
+  bigBtnText: { color: AU.ink, fontSize: 13, fontWeight: '700' },
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hostChip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 140, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingVertical: 4, paddingLeft: 4, paddingRight: 10, alignSelf: 'flex-start' },
   hostWords: { flexShrink: 1 },

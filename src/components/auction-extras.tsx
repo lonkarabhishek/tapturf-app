@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { Photo, playerOf, teamOf } from '@/components/auction';
@@ -429,24 +429,93 @@ function TeamsPoster({ a }: { a: Auction }) {
 /* The block of extras under the results                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The auction on a TV or projector: the website's big screen page
+ * (/auction/<code>/screen), two ways. Cast: it opens in the phone's own
+ * browser, from where the phone mirrors or casts it (the app itself can't
+ * cast: Expo Go has no casting module). Share the link: for a laptop or
+ * smart TV browser to open; it keeps itself up to date.
+ */
+export function BigScreenSheet({ a, onClose }: { a: Auction; onClose: () => void }) {
+  const url = `${SITE}/auction/${a.code}/screen`;
+  const [copied, setCopied] = useState(false);
+  const cast = () => void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url).catch(() => {}));
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
+      <View style={styles.sheet}>
+        <Text style={styles.sheetTitle}>Show it on a big screen</Text>
+        <Text style={styles.small}>The player on the block, the bid, the clock and every team, made for a TV or projector. It updates by itself.</Text>
+
+        <View style={styles.bigOption}>
+          <View style={styles.optionHead}>
+            <View style={styles.iconCircle}>
+              <Icon name="live" size={18} color={AU.ink} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.title}>Cast to a TV</Text>
+              <Text style={styles.small}>
+                {Platform.OS === 'ios'
+                  ? 'Opens in Safari. Then swipe down from the top right, tap Screen Mirroring and pick your TV (Apple TV or an AirPlay TV). Turn the phone sideways.'
+                  : 'Opens in Chrome. Then tap the three dots, Cast, and pick your TV (Chromecast or a Google TV). Or use Smart View / Screen Cast from the quick settings.'}
+              </Text>
+            </View>
+          </View>
+          <Pressable onPress={cast} style={styles.goldBtn} accessibilityRole="button">
+            <Text style={styles.goldBtnText}>Open the big screen</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.bigOption}>
+          <View style={styles.optionHead}>
+            <View style={styles.iconCircle}>
+              <Icon name="share" size={18} color={AU.ink} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.title}>Share the big screen link</Text>
+              <Text style={styles.small}>{"Open it on a laptop connected to a projector, or a smart TV's browser."}</Text>
+              <Text style={styles.urlText} selectable numberOfLines={1}>
+                {url.replace('https://', '')}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.actionsRow}>
+            <Pressable
+              onPress={async () => {
+                await Clipboard.setStringAsync(url);
+                setCopied(true);
+                haptic.success();
+              }}
+              style={[styles.btn, styles.flex]}
+              accessibilityRole="button">
+              <Text style={styles.btnText}>{copied ? 'Copied' : 'Copy link'}</Text>
+            </Pressable>
+            <Pressable onPress={() => void Share.share({ message: `${a.name} on the big screen: ${url}` }).catch(() => {})} style={[styles.btn, styles.flex]} accessibilityRole="button">
+              <Text style={styles.btnText}>Share</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /** Posters, downloads, the whole history and the big screen, as the website has them under its results. */
 export function AuctionExtras({ a }: { a: Auction }) {
   const history = useHistory(a.code, a.rev);
   const [poster, setPoster] = useState<number | 'all' | null>(null);
+  const [big, setBig] = useState(false);
   return (
     <>
       <View style={styles.actionsRow}>
         <Pressable onPress={() => setPoster('all')} style={[styles.btn, styles.flex]} accessibilityRole="button">
           <Text style={styles.btnText}>Posters</Text>
         </Pressable>
-        <Pressable
-          onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/auction/${a.code}/screen`).catch(() => {})}
-          style={[styles.btn, styles.flex]}
-          accessibilityRole="button"
-          accessibilityLabel="Open the big screen view for a TV or projector">
-          <Text style={styles.btnText}>Big screen ↗</Text>
+        <Pressable onPress={() => setBig(true)} style={[styles.btn, styles.flex]} accessibilityRole="button" accessibilityLabel="Show this auction on a big screen: cast it, or share the big screen link">
+          <Text style={styles.btnText}>Big screen</Text>
         </Pressable>
       </View>
+      {big ? <BigScreenSheet a={a} onClose={() => setBig(false)} /> : null}
       <Downloads a={a} history={history} />
       <HistoryList a={a} history={history} />
       {poster !== null ? <PosterSheet a={a} pick={poster} onPick={setPoster} onClose={() => setPoster(null)} /> : null}
@@ -456,6 +525,9 @@ export function AuctionExtras({ a }: { a: Auction }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  bigOption: { borderWidth: 1, borderColor: AU.line, borderRadius: 18, padding: 14, gap: 10, backgroundColor: 'rgba(255,255,255,0.04)' },
+  optionHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  urlText: { color: AU.lilacLight, fontSize: 12, marginTop: 4 },
   pad: { padding: 14, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   name: { fontSize: 15, fontWeight: '700' },

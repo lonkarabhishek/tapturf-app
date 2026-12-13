@@ -805,3 +805,8 @@ Checked on web with the real auction list (read-only; in a local copy every paus
 
 ### 13 Dec · one card at the top of an auction
 - The separate status bar is gone: the status pill (Live, Paused but active, Paused, Finished, Starting soon) and Sound now sit in the auction's name card, which is at the very top above the tabs, on every tab, with the logo, name and "Organised by". Its numbers line and the tournament line show on Now only. Checked on web with a real auction (read-only).
+
+### 13 Dec · big screen and the 15 minute rule
+- A "Big screen" button sits next to Sound in the auction's top card (and in the actions row). It opens a sheet with two options: "Cast to a TV" opens the website's big screen page (tapturf.in/auction/<code>/screen) in the phone's browser, with steps for Screen Mirroring on iPhone or Chrome's Cast on Android; "Share the big screen link" shows the link with Copy and Share, so someone can open it on a laptop or smart TV. Expo Go has no casting module, so the app cannot cast directly.
+- Any live auction with no update for 15 minutes now moves to Paused, paused or not. Its pill says "Quiet 15 min" if it was never paused. Under 15 minutes a paused auction stays under Active as "Paused but active".
+- Checked on web with a real finished auction (read-only): the sheet shows both options and the right link; the Live tab shows Active and Paused groups. iOS and Android bundles build. Not checked on phones.

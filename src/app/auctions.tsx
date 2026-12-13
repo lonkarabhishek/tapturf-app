@@ -254,7 +254,7 @@ export default function AuctionsScreen() {
       ) : null}
 
       {paused.length ? (
-        <Fold title="Paused" count={paused.length} sub="On a break for 15 minutes or more" icon="hourglass" open={isOpen('paused')} onToggle={() => toggle('paused')}>
+        <Fold title="Paused" count={paused.length} sub="No update for 15 minutes or more" icon="hourglass" open={isOpen('paused')} onToggle={() => toggle('paused')}>
           {paused.map((c) => (
             <LiveCard key={c.code} c={c} block={undefined} stamp={stamp(c)} longPaused />
           ))}
