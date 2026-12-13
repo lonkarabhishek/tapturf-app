@@ -6,7 +6,7 @@ import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { returnUrl, signInWithGoogle, signOut } from '@/lib/auth';
+import { appleAvailable, returnUrl, signInWithApple, signInWithGoogle, signOut, type SignInResult } from '@/lib/auth';
 import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
 
 /**
@@ -15,15 +15,29 @@ import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
  * followers have the latest, Share link and Stop live.
  */
 
-/** Ask for Google sign-in, saying plainly why it did not work. True when signed in. */
+/** On an iPhone with Sign in with Apple ready: Apple or Google, the person's choice. Otherwise Google. */
+async function chooseSignIn(): Promise<SignInResult> {
+  if (!(await appleAvailable())) return signInWithGoogle();
+  const pick = await new Promise<'apple' | 'google' | null>((resolve) =>
+    Alert.alert('Sign in to TapTurf', 'New to TapTurf? Either one makes your account.', [
+      { text: 'Continue with Apple', onPress: () => resolve('apple') },
+      { text: 'Continue with Google', onPress: () => resolve('google') },
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+    ]),
+  );
+  return pick === 'apple' ? signInWithApple() : pick === 'google' ? signInWithGoogle() : { cancelled: true };
+}
+
+/** Ask for sign-in (Apple or Google on an iPhone, Google elsewhere), saying plainly why it did not work. True when signed in. */
 export async function askSignIn(): Promise<boolean> {
-  const r = await signInWithGoogle();
+  const r = await chooseSignIn();
   if ('ok' in r) {
     // A brand-new TapTurf account was just made for this Google account.
     if (r.created) Alert.alert(`Welcome to TapTurf${r.name ? `, ${r.name.split(' ')[0]}` : ''}`, 'Your account is ready. You can change your name, photo and username on tapturf.in.');
     return true;
   }
-  if ('cancelled' in r || 'notBack' in r) {
+  if ('cancelled' in r) return false;
+  if ('notBack' in r) {
     Alert.alert(
       'Sign-in did not come back',
       __DEV__

@@ -1,6 +1,9 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import type { Session } from '@supabase/supabase-js';
 
@@ -47,6 +50,50 @@ export async function signInWithGoogle(): Promise<SignInResult> {
   if (!code) return why ? { error: why } : { notBack: true };
   const done = await supabase().auth.exchangeCodeForSession(code);
   if (done.error) return { error: done.error.message };
+  const account = await ensureAccount();
+  return { ok: true, ...account };
+}
+
+/**
+ * Sign in with Apple (iPhone only; Apple asks for it in any app that offers Google sign-in). Apple's own sheet on
+ * the phone gives an identity token, and Supabase turns it into a session (signInWithIdToken), with a one-time nonce
+ * so a token can't be replayed. Offered only once APPLE_SIGN_IN_READY is true: TapTurf's account routes accept
+ * Google sign-ins alone today (the website's lib/account/identity.ts and the database's private._caller_key), and
+ * Supabase's Apple provider must be switched on with this app's bundle id. Until both are done the button is hidden.
+ */
+export const APPLE_SIGN_IN_READY = false;
+
+export async function appleAvailable(): Promise<boolean> {
+  if (!APPLE_SIGN_IN_READY || Platform.OS !== 'ios') return false;
+  try {
+    return await AppleAuthentication.isAvailableAsync();
+  } catch {
+    return false;
+  }
+}
+
+export async function signInWithApple(): Promise<SignInResult> {
+  const raw = Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+  const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
+  let cred: AppleAuthentication.AppleAuthenticationCredential;
+  try {
+    cred = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      nonce: hashed,
+    });
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return { cancelled: true };
+    return { error: 'Apple sign-in did not finish. Please try again.' };
+  }
+  if (!cred.identityToken) return { error: 'Apple did not send a sign-in. Please try again.' };
+  const { error } = await supabase().auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken, nonce: raw });
+  if (error) return { error: error.message };
+  // Apple says the name only the first time someone signs in: keep it with the sign-in so TapTurf can use it.
+  const name = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(' ').trim();
+  if (name)
+    await supabase()
+      .auth.updateUser({ data: { full_name: name } })
+      .catch(() => {});
   const account = await ensureAccount();
   return { ok: true, ...account };
 }

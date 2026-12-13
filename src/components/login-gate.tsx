@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -11,6 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { readKey, writeKey } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { appleAvailable, signInWithApple } from '@/lib/auth';
 
 /** Set once the first-start screen is done: signed in, or skipped. */
 export const GATE_KEY = 'tapturf_first_start_done_v1';
@@ -40,6 +42,24 @@ export async function needsGate(): Promise<boolean> {
 export function LoginGate({ onDone }: { onDone: () => void }) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void appleAvailable().then((ok) => live && setApple(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const withApple = async () => {
+    setBusy(true);
+    try {
+      const r = await signInWithApple();
+      if ('ok' in r) await finish();
+      else if ('error' in r) Alert.alert('Could not sign in', r.error);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const finish = async () => {
     await writeKey(GATE_KEY, '1');
@@ -65,6 +85,15 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
           </ThemedText>
         </View>
         <View style={styles.bottom}>
+          {apple ? (
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={theme.background === '#17211C' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={999}
+              style={styles.apple}
+              onPress={() => void withApple()}
+            />
+          ) : null}
           <Button label="Continue with Google" onPress={google} loading={busy} />
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
             New to TapTurf? The same button makes your account.
@@ -92,6 +121,7 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  apple: { width: '100%', height: 52 },
   fill: { flex: 1, paddingHorizontal: Spacing.four, justifyContent: 'space-between' },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   bottom: { gap: Spacing.three, paddingBottom: Spacing.four, alignItems: 'stretch' },

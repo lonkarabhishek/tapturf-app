@@ -887,3 +887,8 @@ App (this build):
 - Alerts in the inbox open their auction (or game); tapping an auction notification on the phone opens the auction.
 - The app's own tournament screens show and edit owner tags once its tournament desk is built (next).
 Checked on web with stand-ins only: the my-team link saved and "Bid for my team" shown; Notify me reads, turns on and explains; an auction alert opens the auction. Until the website deploy, the app hides Notify me and asks for no link (both answer "not there"). iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · sign-in: Google diagnosed, Sign in with Apple built (off until ready)
+- Google: the code works; Supabase's allowed return addresses don't include the app's (exp:// in Expo Go, tapturf:// in a build), so it never comes back. Steps for Abhishek in docs/sign-in.md (two entries in Supabase, Authentication, URL Configuration).
+- Sign in with Apple built in the app (expo-apple-authentication, Supabase signInWithIdToken with a nonce, the name Apple gives kept on the first sign-in): iPhone sign-in prompts offer Apple or Google, the first screen shows Apple's button; app.json has usesAppleSignIn and the plugin for the TestFlight build. Switched off (APPLE_SIGN_IN_READY) until Supabase's Apple provider is on (Abhishek, docs/sign-in.md) and the website and database accept Apple sign-ins (they accept Google only today; proposal in docs/sign-in.md, needs his yes by name).
+- A cancelled sign-in no longer shows "did not come back". iOS and Android bundles build. Not checked on phones (Apple's sheet can't run on web).
