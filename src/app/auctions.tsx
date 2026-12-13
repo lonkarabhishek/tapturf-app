@@ -18,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/auth';
 import { myAuctions } from '@/lib/auctionApi';
-import { splitDemos } from '@/lib/auctionDemo';
+import { longPaused, splitDemos } from '@/lib/auctionDemo';
 import { haptic } from '@/lib/haptics';
 import { stampText } from '@/lib/live';
 import { myDesks, readAuctionLink, saveOwner } from '@/lib/auctionStore';
@@ -137,13 +137,13 @@ export default function AuctionsScreen() {
   const real = keep(split.real);
   const demos = keep(split.demos);
   const all = [...real, ...demos];
-  const live = real.filter((c) => c.status === 'live' && !c.paused);
-  const paused = real.filter((c) => c.status === 'live' && c.paused);
+  const at = (tick || now) + skew;
+  const live = real.filter((c) => c.status === 'live' && !longPaused(c, at));
+  const paused = real.filter((c) => longPaused(c, at));
   const soon = real.filter((c) => c.status === 'setup');
   const done = real.filter((c) => c.status === 'done');
   const isOpen = (g: Group) => opened[g] || searching;
   const toggle = (g: Group) => setOpened((o) => ({ ...o, [g]: !o[g] }));
-  const at = (tick || now) + skew;
   const stamp = (c: BrowseAuction) => stampText(c.created, c.updated, at);
   const runHere = new Set(desks.map((d) => d.code));
   const kept = mine.filter((m) => !runHere.has(m.code));
@@ -242,7 +242,7 @@ export default function AuctionsScreen() {
       {list && searching && !all.length ? <Notice title="No auctions match" body="Try another name." /> : null}
 
       {live.length ? (
-        <Section title="Live now" right={String(live.length)}>
+        <Section title="Active now" right={String(live.length)}>
           {live.map((c) => (
             <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={stamp(c)} />
           ))}
@@ -254,9 +254,9 @@ export default function AuctionsScreen() {
       ) : null}
 
       {paused.length ? (
-        <Fold title="Paused" count={paused.length} sub="Started, on a break right now" icon="hourglass" open={isOpen('paused')} onToggle={() => toggle('paused')}>
+        <Fold title="Paused" count={paused.length} sub="On a break for 15 minutes or more" icon="hourglass" open={isOpen('paused')} onToggle={() => toggle('paused')}>
           {paused.map((c) => (
-            <LiveCard key={c.code} c={c} block={undefined} stamp={stamp(c)} />
+            <LiveCard key={c.code} c={c} block={undefined} stamp={stamp(c)} longPaused />
           ))}
         </Fold>
       ) : null}

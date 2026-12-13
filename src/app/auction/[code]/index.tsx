@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons';
 import { Image } from 'expo-image';
 import { BidTicker, Block, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
 import { AuctionExtras, RecentSales } from '@/components/auction-extras';
+import { PAUSE_GRACE_MS } from '@/lib/auctionDemo';
 import { HighlightsButton } from '@/components/auction-highlights';
 import { ArenaTabs, AU, Label, LivePill, Panel, STAGE, TeamMark } from '@/components/auction-arena';
 import { AuctionLogo } from '@/components/auction-cards';
@@ -101,7 +102,21 @@ export default function AuctionWatchScreen() {
         <View style={styles.topLeft}>
           <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={36} />
           <LivePill
-            word={offline ? 'Offline' : a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : a.status === 'setup' ? 'Starting soon' : 'Closed'}
+            word={
+              offline
+                ? 'Offline'
+                : a.status === 'live'
+                  ? a.paused
+                    ? now - (a.updated ?? 0) >= PAUSE_GRACE_MS
+                      ? 'Paused'
+                      : 'Paused but active'
+                    : 'Live'
+                  : a.status === 'done'
+                    ? 'Finished'
+                    : a.status === 'setup'
+                      ? 'Starting soon'
+                      : 'Closed'
+            }
             color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
           />
         </View>
@@ -173,7 +188,18 @@ export default function AuctionWatchScreen() {
                 {a.tournament.name} ›
               </Text>
             </Pressable>
-          ) : null}
+          ) : a.settings.tournament ? (
+            // Linked, but its name could not be read just now: still a way to it.
+            <Pressable
+              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.settings.tournament! } })}
+              accessibilityRole="link"
+              style={({ pressed }) => [styles.tourLink, pressed && styles.pressedRow]}>
+              <Icon name="trophy" size={14} color={AU.lilacLight} />
+              <Text style={styles.tourText}>Its tournament ›</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.noTour}>No tournament created yet for this auction.</Text>
+          )}
         </View>
       ) : null}
 
@@ -274,7 +300,6 @@ export default function AuctionWatchScreen() {
   );
 }
 
-
 const styles = StyleSheet.create({
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hostChip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 140, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingVertical: 4, paddingLeft: 4, paddingRight: 10, alignSelf: 'flex-start' },
@@ -284,6 +309,7 @@ const styles = StyleSheet.create({
   hostInitialText: { color: AU.ink, fontSize: 12, fontWeight: '800' },
   statLine: { color: AU.soft, fontSize: 13, lineHeight: 19 },
   statStrong: { color: AU.ink, fontWeight: '800' },
+  noTour: { color: AU.dim, fontSize: 12, fontStyle: 'italic' },
   tourLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   tourText: { color: AU.lilacLight, fontSize: 13, fontWeight: '700' },
   head: { gap: 8, borderRadius: 20, overflow: 'hidden', padding: 14, backgroundColor: AU.bg },

@@ -43,7 +43,7 @@ export function AuctionLogo({ c, size }: { c: Pick<BrowseAuction, 'code' | 'logo
 }
 
 /** stamp: the Live list's 'Created ... · updated ...' line; the Auctions page leaves it out. */
-export function LiveCard({ c, block, stamp }: { c: BrowseAuction; block: OnBlock | undefined; stamp?: string | null }) {
+export function LiveCard({ c, block, stamp, longPaused = false }: { c: BrowseAuction; block: OnBlock | undefined; stamp?: string | null; longPaused?: boolean }) {
   return (
     <Pressable
       onPress={() => {
@@ -51,11 +51,11 @@ export function LiveCard({ c, block, stamp }: { c: BrowseAuction; block: OnBlock
         router.push({ pathname: '/auction/[code]', params: { code: c.code } });
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${c.name}, ${c.paused ? 'paused' : 'live'}${block ? `, ${block.player} on the block` : ''}`}
+      accessibilityLabel={`${c.name}, ${c.paused ? (longPaused ? 'paused' : 'paused but active') : 'live'}${block ? `, ${block.player} on the block` : ''}`}
       style={({ pressed }) => [styles.live, pressed && styles.pressed]}>
       <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.between}>
-        <LivePill word={c.paused ? 'Paused' : 'Live'} color={c.paused ? AU.warn : AU.urgent} />
+        <LivePill word={c.paused ? (longPaused ? 'Paused' : 'Paused but active') : 'Live'} color={c.paused ? AU.warn : AU.urgent} />
         <Icon name="gavel" size={20} color={AU.lilac} />
       </View>
       <View style={styles.nameRow}>

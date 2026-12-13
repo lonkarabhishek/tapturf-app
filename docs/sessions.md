@@ -795,3 +795,10 @@ Checked on web with a real auction's data turned into a live lot on this machine
 
 ### 13 Dec · auction details compact, on top
 - The auction's details card is now at the top of Now / Results (under the tabs), compact: logo, "PLAYER AUCTION" and the name; "Organised by" as a small chip in the top-right corner (photo, medal, name, tick; opens their profile); one line "8 teams · 90 players · 90 in squads · <auction day>"; the tournament as a small link. Still on Now only. Checked on web with a real auction (read-only) and a stand-in organiser.
+
+### 13 Dec · paused but active, Active, tournament line
+- A paused auction moves to Paused only after 15 minutes paused (its last change, the pause, 15 minutes or more ago by the server's clock; src/lib/auctionDemo.ts longPaused). Until then it stays with the active ones, its pill saying "Paused but active". The same on the Live tab, the Auctions page and the auction's own page.
+- "Live" groups are now "Active": the Live tab's first dropdown ("Being scored or run right now, or on a short break") and the Auctions page's "Active now". The Live tab's own name is unchanged.
+- The auction page's details card: the tournament it is for as a link (or "Its tournament ›" when its name can't be read), else "No tournament created yet for this auction."
+
+Checked on web with the real auction list (read-only; in a local copy every paused auction was marked as paused 5 minutes ago): they showed under Active as "Paused but active", the rest stayed in Paused; Gulipathar says no tournament yet; Magnetic Premier League links its tournament. iOS and Android bundles build. Not checked on phones.

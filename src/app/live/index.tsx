@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
-import { splitDemos } from '@/lib/auctionDemo';
+import { longPaused, splitDemos } from '@/lib/auctionDemo';
 import { haptic } from '@/lib/haptics';
 import { fetchLastUpdates, fetchLiveBrowse, LIVE_POLL_MS, QUIET_MATCH_MS, stampText, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { useNow } from '@/components/game-parts';
@@ -270,8 +270,8 @@ export default function LiveScreen() {
   const demos = show('auctions') ? split.demos.filter((c) => has([c.name, c.host?.name])) : [];
 
   const g = {
-    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live' && !c.paused) },
-    paused: { matches: matchesOn.filter(quiet), aucs: aucs.filter((c) => c.status === 'live' && !!c.paused) },
+    live: { matches: matchesOn.filter((m) => !quiet(m)), tours: tours.filter((t) => !tournamentDone(t) && t.live.length > 0), aucs: aucs.filter((c) => c.status === 'live' && !longPaused(c, now)) },
+    paused: { matches: matchesOn.filter(quiet), aucs: aucs.filter((c) => longPaused(c, now)) },
     soon: { tours: tours.filter((t) => !tournamentDone(t) && t.live.length === 0), aucs: aucs.filter((c) => c.status === 'setup') },
     done: { matches: results, tours: tours.filter(tournamentDone), aucs: aucs.filter((c) => c.status === 'done') },
   };
@@ -286,7 +286,7 @@ export default function LiveScreen() {
   // Tab counts: what is live now under each.
   const allLive = (data?.live ?? []).filter((m) => !quiet(m)).length;
   const allTours = (data?.tournaments ?? []).filter((t) => !tournamentDone(t) && t.live.length > 0).length;
-  const allAucs = split.real.filter((c) => c.status === 'live' && !c.paused).length;
+  const allAucs = split.real.filter((c) => c.status === 'live' && !longPaused(c, now)).length;
   const counts: Record<Tab, number> = { all: allLive + allTours + allAucs, matches: allLive, tournaments: allTours, auctions: allAucs };
   const TABS: { key: Tab; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -356,7 +356,7 @@ export default function LiveScreen() {
               })}
             </ScrollView>
 
-            <Fold title="Live" count={n.live} sub="Being scored or run right now" icon="live" tint="#D64545" open={isOpen('live')} onToggle={() => toggle('live')} />
+            <Fold title="Active" count={n.live} sub="Being scored or run right now, or on a short break" icon="live" tint="#D64545" open={isOpen('live')} onToggle={() => toggle('live')} />
             {isOpen('live') ? (
               <View style={styles.section}>
                 <Kind label="MATCHES" items={g.live.matches} heads={kinds(g.live)}>
@@ -378,14 +378,22 @@ export default function LiveScreen() {
               </View>
             ) : null}
 
-            <Fold title="Paused" count={n.paused} sub="Auctions on a break, matches with no score for 30 min" icon="hourglass" tint={PAUSED_PILL} open={isOpen('paused')} onToggle={() => toggle('paused')} />
+            <Fold
+              title="Paused"
+              count={n.paused}
+              sub="Auctions paused for 15 min or more, matches with no score for 30 min"
+              icon="hourglass"
+              tint={PAUSED_PILL}
+              open={isOpen('paused')}
+              onToggle={() => toggle('paused')}
+            />
             {isOpen('paused') ? (
               <View style={styles.section}>
                 <Kind label="MATCHES" items={g.paused.matches} heads={kinds(g.paused)}>
                   {(m) => <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} />}
                 </Kind>
                 <Kind label="AUCTIONS" items={g.paused.aucs} heads={kinds(g.paused)}>
-                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />}
+                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} longPaused />}
                 </Kind>
                 {!n.paused ? none('Nothing is paused.') : null}
               </View>
