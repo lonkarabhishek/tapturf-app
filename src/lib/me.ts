@@ -87,7 +87,8 @@ export type GameRequest = {
   created_at: string;
 };
 
-export type Alert = { id: string; title: string; message: string; is_read: boolean; created_at: string; type: string };
+/** href: the screen it opens (an auction's alerts and a game's), else null. */
+export type Alert = { id: string; title: string; message: string; is_read: boolean; created_at: string; type: string; href: string | null };
 
 // ── Reading untrusted JSON ──────────────────────────────────────────────
 
@@ -199,7 +200,12 @@ function toRequest(raw: unknown): GameRequest | null {
 function toAlert(raw: unknown): Alert | null {
   const o = obj(raw);
   if (!o || typeof o.id !== 'string') return null;
-  return { id: o.id, title: str(o.title, 120), message: str(o.message, 400), is_read: o.is_read === true, created_at: str(o.created_at, 40), type: str(o.type, 40) };
+  const m = obj(o.metadata);
+  const auction = typeof m?.auction === 'string' && /^[a-z0-9]{12}$/.test(m.auction) ? m.auction : null;
+  const gameRaw = m ? (m.gameId ?? m.game_id) : null;
+  const game = typeof gameRaw === 'string' && /^[0-9a-f-]{36}$/i.test(gameRaw) ? gameRaw.toLowerCase() : null;
+  const href = auction ? `/auction/${auction}` : game ? `/game/${game}` : null;
+  return { id: o.id, title: str(o.title, 120), message: str(o.message, 400), is_read: o.is_read === true, created_at: str(o.created_at, 40), type: str(o.type, 40), href };
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import { BidTicker, Block, Feed, PlayerLine, SoundButton, Teams } from '@/compon
 import { AuctionExtras, BigScreenSheet, RecentSales } from '@/components/auction-extras';
 import { PAUSE_GRACE_MS } from '@/lib/auctionDemo';
 import { HighlightsButton } from '@/components/auction-highlights';
+import { NotifyButton } from '@/components/notify-button';
 import { ArenaTabs, AU, Label, LivePill, Panel, STAGE, TeamMark } from '@/components/auction-arena';
 import { AuctionLogo } from '@/components/auction-cards';
 import { ThemedText } from '@/components/themed-text';
@@ -19,7 +20,8 @@ import { Button } from '@/components/button';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Spacing } from '@/constants/theme';
-import { deskSecret, ownerToken } from '@/lib/auctionStore';
+import { deskSecret, ownerToken, saveOwner } from '@/lib/auctionStore';
+import { myTeamLink } from '@/lib/auctionApi';
 import { useSession } from '@/lib/auth';
 import { fetchHome } from '@/lib/me';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
@@ -68,6 +70,16 @@ export default function AuctionWatchScreen() {
       const mineHere = h.data.auctions.find((x) => x.code === code);
       setOwnedName(mineHere?.owner?.team ?? null);
       setOrganiser(mineHere?.organiser === true);
+      // Tagged as a team's owner and no link on this phone yet: TapTurf hands the signed-in owner their team's link.
+      if (mineHere?.owner) {
+        void ownerToken(code).then(async (had) => {
+          if (had || !live) return;
+          const link = await myTeamLink(code);
+          if (!link || !live) return;
+          await saveOwner(code, link.token);
+          setMine((m) => ({ ...m, owner: true }));
+        });
+      }
     });
     return () => {
       live = false;
@@ -164,6 +176,7 @@ export default function AuctionWatchScreen() {
               <Icon name="board" size={16} color={AU.ink} />
               <Text style={styles.bigBtnText}>Big screen</Text>
             </Pressable>
+            <NotifyButton code={code} done={a.status === 'done'} />
             <SoundButton on={sound.on} toggle={sound.toggle} />
           </View>
         </View>

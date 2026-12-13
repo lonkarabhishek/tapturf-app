@@ -13,7 +13,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
-import { bid, errorText, ownerTeam } from '@/lib/auctionApi';
+import { bid, errorText, myTeamLink, ownerTeam } from '@/lib/auctionApi';
 import { ownerToken, readAuctionLink, saveOwner } from '@/lib/auctionStore';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction, useAuctionFeel } from '@/lib/useAuction';
@@ -59,7 +59,15 @@ export default function OwnerBidScreen() {
     let live = true;
     (async () => {
       const given = t && OWNER_TOKEN_RE.test(t) ? t : null;
-      const tok = given ?? (await ownerToken(code));
+      let tok = given ?? (await ownerToken(code));
+      // No link on this phone: a signed-in owner the organiser tagged gets their team's link from TapTurf.
+      if (!tok) {
+        const mine = await myTeamLink(code);
+        if (mine) {
+          tok = mine.token;
+          await saveOwner(code, mine.token);
+        }
+      }
       if (!live) return;
       setToken(tok);
     })();

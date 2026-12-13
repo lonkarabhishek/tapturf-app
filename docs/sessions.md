@@ -875,3 +875,15 @@ Both call the same website AI (GET /api/ask), so the model and its prompt are th
 - Added ios.infoPlist.ITSAppUsesNonExemptEncryption = false (the app uses only standard HTTPS), so TestFlight builds don't stop on the export-compliance question.
 - EAS created the "production" channel for store builds; it now points at branch main, where the daily updates go, so TestFlight builds get them too. iOS buildNumber starts at 1 (kept on EAS, auto-increments).
 - First build attempt stopped: no iOS distribution certificate or provisioning profile yet, and EAS can't create them without signing in to Apple (two-step code), which a cloud session can't do. Needs Abhishek: set up the credentials once from a computer, plus an App Store Connect API key on expo.dev for sending builds to TestFlight. Nothing reached TestFlight yet.
+
+### 13 Dec · the three website changes (approved by name: "Go ahead with all")
+Website (branch claude/owner-link-1797177597 on lonkarabhishek/turfer, not deployed yet: the site already had today's deploy; two database files to apply after tomorrow's deploy is READY):
+1. Tagged owner gets their bid link: 20270105_auction_owner_link.sql (one read-only function, 39 database checks), GET /api/auction/<code>/my-team (signed-in, the server checks the tag), the website's bid page uses it; desk hint and privacy page updated.
+2. Auction notifications: 20270106_auction_alerts.sql (follows table, throttle table, a trigger on the auction's events that writes ordinary notifications, so the push already live carries them to phones; 129 database checks), /api/auction/<code>/follow, Notify me on the watch page, Alerts open the auction, privacy page updated. Tagged owners: outbid (1 a minute) and won-a-player. Followers (Notify me, 12 hours): sales (1 every 2 minutes, the rest folded in), paused, back on, finished.
+3. Tournament owner tags: settings.owners u, checked on every read by the live tags check (no database change); organiser's team sheet search; @username on the owners list; privacy page updated.
+App (this build):
+- The "Your team" card and the bid screen ask TapTurf for a tagged owner's bid link, keep it, and show "Bid for my team".
+- Notify me (bell) in the auction's top card: on for 12 hours, turns the phone's notifications on, says what you'll get; hidden for a finished auction and until the website has it.
+- Alerts in the inbox open their auction (or game); tapping an auction notification on the phone opens the auction.
+- The app's own tournament screens show and edit owner tags once its tournament desk is built (next).
+Checked on web with stand-ins only: the my-team link saved and "Bid for my team" shown; Notify me reads, turns on and explains; an auction alert opens the auction. Until the website deploy, the app hides Notify me and asks for no link (both answer "not there"). iOS and Android bundles build. Not checked on phones.

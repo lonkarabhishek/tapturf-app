@@ -71,6 +71,9 @@ export function screenFor(url: unknown): string {
   if (typeof url !== 'string') return '/inbox';
   const game = /^\/game\/([0-9a-f-]{36})/i.exec(url)?.[1];
   if (game) return `/game/${game}`;
+  // An auction's alerts (outbid, won a player, a sale, paused, back on, finished) open the auction.
+  const auction = /^\/auction\/([a-z0-9]{12})(?:$|[/?#])/.exec(url)?.[1];
+  if (auction) return `/auction/${auction}`;
   return '/inbox';
 }
 

@@ -1,2 +1,2 @@
 /** Shown under Sign out on Me, so a phone can tell which published update it runs. Change with every publish. */
-export const BUILD = '13 Dec · loading shapes';
+export const BUILD = '13 Dec · owner link + alerts';

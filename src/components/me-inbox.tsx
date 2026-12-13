@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert as RNAlert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -182,7 +183,12 @@ export function AlertsList({ d, reload }: { d: InboxData; reload: () => Promise<
       {d.alerts.length ? (
         <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           {d.alerts.map((a, i) => (
-            <View key={a.id} style={[styles.alertRow, i < d.alerts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
+            <Pressable
+              key={a.id}
+              disabled={!a.href}
+              onPress={() => (a.href ? router.push(a.href as never) : undefined)}
+              accessibilityRole={a.href ? 'link' : undefined}
+              style={[styles.alertRow, i < d.alerts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
               <View style={[styles.lineIcon, { backgroundColor: a.is_read ? theme.backgroundSelected : theme.primary }]}>
                 <Icon name="bell" size={18} color={a.is_read ? theme.text : Brand.onPrimary} />
               </View>
@@ -200,7 +206,7 @@ export function AlertsList({ d, reload }: { d: InboxData; reload: () => Promise<
                 ) : null}
               </View>
               {!a.is_read ? <View style={[styles.dot, { backgroundColor: theme.accent }]} /> : null}
-            </View>
+            </Pressable>
           ))}
         </View>
       ) : (
