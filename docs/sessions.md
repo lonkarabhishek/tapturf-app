@@ -802,3 +802,6 @@ Checked on web with a real auction's data turned into a live lot on this machine
 - The auction page's details card: the tournament it is for as a link (or "Its tournament ›" when its name can't be read), else "No tournament created yet for this auction."
 
 Checked on web with the real auction list (read-only; in a local copy every paused auction was marked as paused 5 minutes ago): they showed under Active as "Paused but active", the rest stayed in Paused; Gulipathar says no tournament yet; Magnetic Premier League links its tournament. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · one card at the top of an auction
+- The separate status bar is gone: the status pill (Live, Paused but active, Paused, Finished, Starting soon) and Sound now sit in the auction's name card, which is at the very top above the tabs, on every tab, with the logo, name and "Organised by". Its numbers line and the tournament line show on Now only. Checked on web with a real auction (read-only).

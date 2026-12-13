@@ -97,10 +97,10 @@ export default function AuctionWatchScreen() {
         setRefreshing(false);
       }}>
       <Stack.Screen options={{ title: 'Auction' }} />
-      {/* The action first: status and sound, then what is happening now. The details card is under it. */}
-      <View style={[styles.headRow, styles.topBar]}>
-        <View style={styles.topLeft}>
-          <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={36} />
+      {/* At the very top, on every tab: the auction's name, its status and sound, who organises it. Its numbers and tournament on Now. */}
+      <View style={styles.head}>
+        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.headRow}>
           <LivePill
             word={
               offline
@@ -119,9 +119,80 @@ export default function AuctionWatchScreen() {
             }
             color={offline ? AU.warn : a.status === 'live' ? (a.paused ? AU.warn : AU.urgent) : AU.lilac}
           />
+          <SoundButton on={sound.on} toggle={sound.toggle} />
         </View>
-        <SoundButton on={sound.on} toggle={sound.toggle} />
+        <View style={styles.headTop}>
+          <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={40} />
+          <View style={styles.flex}>
+            <Text style={styles.kicker}>PLAYER AUCTION</Text>
+            <Text style={styles.title} numberOfLines={3}>
+              {a.name}
+            </Text>
+          </View>
+          {host ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
+              accessibilityRole="link"
+              accessibilityLabel={`Organised by ${host.name}. Open their profile`}
+              style={({ pressed }) => [styles.hostChip, pressed && styles.pressedRow]}>
+              <View>
+                {host.photo ? (
+                  <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
+                ) : (
+                  <View style={[styles.hostPhoto, styles.hostInitial]}>
+                    <Text style={styles.hostInitialText}>{host.name.slice(0, 1).toUpperCase()}</Text>
+                  </View>
+                )}
+                {hostMedal ? (
+                  <View style={styles.hostMedal}>
+                    <MedalCoin id={hostMedal} size={12} />
+                  </View>
+                ) : null}
+              </View>
+              <View style={styles.hostWords}>
+                <Text style={styles.hostBy}>Organised by</Text>
+                <Text style={styles.hostName} numberOfLines={1}>
+                  {host.name}
+                  {host.verified ? ' ✓' : ''}
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
+        </View>
+        {tab === 'now' ? (
+          <>
+            <Text style={styles.statLine}>
+              <Text style={styles.statStrong}>{a.teams.length}</Text> teams · <Text style={styles.statStrong}>{t.players}</Text> players ·{' '}
+              <Text style={[styles.statStrong, { color: AU.lilacLight }]}>{t.sold + t.pre}</Text> in squads
+              {when ? ` · ${when}` : ''}
+            </Text>
+            {a.tournament ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
+                accessibilityRole="link"
+                accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
+                style={({ pressed }) => [styles.tourLink, pressed && styles.pressedRow]}>
+                <Icon name="trophy" size={14} color={AU.lilacLight} />
+                <Text style={styles.tourText} numberOfLines={1}>
+                  {a.tournament.name} ›
+                </Text>
+              </Pressable>
+            ) : a.settings.tournament ? (
+              // Linked, but its name could not be read just now: still a way to it.
+              <Pressable
+                onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.settings.tournament! } })}
+                accessibilityRole="link"
+                style={({ pressed }) => [styles.tourLink, pressed && styles.pressedRow]}>
+                <Icon name="trophy" size={14} color={AU.lilacLight} />
+                <Text style={styles.tourText}>Its tournament ›</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.noTour}>No tournament created yet for this auction.</Text>
+            )}
+          </>
+        ) : null}
       </View>
+
       {offline ? (
         <ThemedText type="small" themeColor="textSecondary">
           Offline: showing the last update seen.
@@ -129,79 +200,6 @@ export default function AuctionWatchScreen() {
       ) : null}
 
       <ArenaTabs options={a.status === 'done' ? TABS.map((x) => (x.value === 'now' ? { ...x, label: 'Results' } : x)) : TABS} value={tab} onChange={setTab} />
-
-      {/* The auction's details, compact, at the top of Now: who organises it in the top-right corner. */}
-      {tab === 'now' ? (
-        <View style={styles.head}>
-          <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <View style={styles.headTop}>
-            <AuctionLogo c={{ code: a.code, logo: a.logo ?? 0, name: a.name }} size={40} />
-            <View style={styles.flex}>
-              <Text style={styles.kicker}>PLAYER AUCTION</Text>
-              <Text style={styles.title} numberOfLines={3}>
-                {a.name}
-              </Text>
-            </View>
-            {host ? (
-              <Pressable
-                onPress={() => router.push({ pathname: '/u/[username]', params: { username: host.username } })}
-                accessibilityRole="link"
-                accessibilityLabel={`Organised by ${host.name}. Open their profile`}
-                style={({ pressed }) => [styles.hostChip, pressed && styles.pressedRow]}>
-                <View>
-                  {host.photo ? (
-                    <Image source={{ uri: host.photo }} style={styles.hostPhoto} contentFit="cover" />
-                  ) : (
-                    <View style={[styles.hostPhoto, styles.hostInitial]}>
-                      <Text style={styles.hostInitialText}>{host.name.slice(0, 1).toUpperCase()}</Text>
-                    </View>
-                  )}
-                  {hostMedal ? (
-                    <View style={styles.hostMedal}>
-                      <MedalCoin id={hostMedal} size={12} />
-                    </View>
-                  ) : null}
-                </View>
-                <View style={styles.hostWords}>
-                  <Text style={styles.hostBy}>Organised by</Text>
-                  <Text style={styles.hostName} numberOfLines={1}>
-                    {host.name}
-                    {host.verified ? ' ✓' : ''}
-                  </Text>
-                </View>
-              </Pressable>
-            ) : null}
-          </View>
-          <Text style={styles.statLine}>
-            <Text style={styles.statStrong}>{a.teams.length}</Text> teams · <Text style={styles.statStrong}>{t.players}</Text> players · <Text style={[styles.statStrong, { color: AU.lilacLight }]}>{t.sold + t.pre}</Text>{' '}
-            in squads
-            {when ? ` · ${when}` : ''}
-          </Text>
-          {a.tournament ? (
-            <Pressable
-              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.tournament!.code } })}
-              accessibilityRole="link"
-              accessibilityLabel={`For the tournament ${a.tournament.name}. Open it`}
-              style={({ pressed }) => [styles.tourLink, pressed && styles.pressedRow]}>
-              <Icon name="trophy" size={14} color={AU.lilacLight} />
-              <Text style={styles.tourText} numberOfLines={1}>
-                {a.tournament.name} ›
-              </Text>
-            </Pressable>
-          ) : a.settings.tournament ? (
-            // Linked, but its name could not be read just now: still a way to it.
-            <Pressable
-              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: a.settings.tournament! } })}
-              accessibilityRole="link"
-              style={({ pressed }) => [styles.tourLink, pressed && styles.pressedRow]}>
-              <Icon name="trophy" size={14} color={AU.lilacLight} />
-              <Text style={styles.tourText}>Its tournament ›</Text>
-            </Pressable>
-          ) : (
-            <Text style={styles.noTour}>No tournament created yet for this auction.</Text>
-          )}
-        </View>
-      ) : null}
 
       {tab === 'now' && a.status === 'done' ? <HighlightsButton a={a} /> : null}
       {tab === 'now' && a.status === 'done' ? <Results a={a} plays={tagsAll.plays} onOpen={(x) => setCard(x.id)} /> : null}
