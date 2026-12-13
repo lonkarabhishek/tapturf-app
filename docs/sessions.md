@@ -826,3 +826,11 @@ Checked on web with the real auction list (read-only; in a local copy every paus
 - A signed-in person tagged as a team's owner sees a "Your team · you are tagged as its owner" card right under the auction's name card: the team's mark, squad size and money left, "leading the bid now" when it is. With the team's bid link saved on this phone the button is "Bid for my team"; without it, "See my squad" and how to get the link. Which team is read from GET /api/me/home (the website's own read for the signed-in account).
 - Not done, needs the website: giving a tagged owner their bid link automatically (the owner's link is a secret only the organiser holds today), and live notifications after the app is minimised. Both asked about.
 - Checked on web with stand-ins (no real auction changed): the card shows for a tagged team; take down sends op=remove with the right secret, forgets the desk and lands on Auctions. iOS and Android bundles build. Not checked on phones.
+
+### 13 Dec · why the app's Ask felt weaker than the website's, and fixes
+Both call the same website AI (GET /api/ask), so the model and its prompt are the same. The difference was what the app sent and showed:
+- Where you are: the website sends its city and, once known, your location with every question. The app sent the location only for the one question after "Use my location", and on the Turfs tab in "near you" mode it sent neither city nor location, so the AI had to guess or ask where. Now every question carries the Turfs tab's place (its city, or your location), and a location found in the chat is kept for the rest of it.
+- City names: a turf page sent its city as a label ("Navi Mumbai"); the website expects an id ("navi-mumbai") and drops anything else. Now turned into the id.
+- The website's line under an answer was missing: "7 matches, after widening price.", "Nothing matched that. Try fewer conditions.", "I couldn't find "X" in our listings." Now shown.
+- Ask is now also on the Games tab ("find a game to join"), as the website's chat is on every page.
+- Checked on web with a stand-in answer (no real question sent to the AI): the question went out with lat/lng from the phone's place; the line shows. iOS and Android bundles build. Not checked on phones; whether answers now feel as good as the website's needs your eye on real questions.

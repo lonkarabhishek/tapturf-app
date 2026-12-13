@@ -4,6 +4,7 @@ import { LayoutAnimation, Linking, Pressable, ScrollView, StyleSheet, View } fro
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AskButton } from '@/components/ask-panel';
 import { Card } from '@/components/card';
 import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
 import { BallSegmented } from '@/components/ball-segmented';
@@ -219,6 +220,7 @@ export default function GamesScreen() {
           value={view}
           onChange={setView}
         />
+        {view === 'discover' ? <AskButton title="Ask TapTurf: find a game to join" /> : null}
         {view === 'mine' ? <MyGames key={mineKey} /> : null}
         {view === 'discover' ? (
           <>

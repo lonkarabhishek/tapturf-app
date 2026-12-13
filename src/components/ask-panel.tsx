@@ -15,6 +15,7 @@ import type { AskAnswer, AskTurf, AskView } from '@/lib/askAnswer';
 import { haptic } from '@/lib/haptics';
 import { whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
+import { useTurfPlace } from '@/lib/turfPlace';
 
 /**
  * Ask TapTurf in the app, drawn as the website's chat draws it
@@ -56,8 +57,14 @@ export function AskButton({ ctx, title, city, compact }: { ctx?: AskContext; tit
   );
 }
 
-function AskSheet({ ctx, title, city, onClose }: { ctx?: AskContext; title: string; city: string | null; onClose: () => void }) {
+function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; title: string; city: string | null; onClose: () => void }) {
   const theme = useTheme();
+  // Where the player is, as the website's chat sends it with every question (its city preference and, once known,
+  // the location): the place the Turfs tab is showing, then whatever "Use my location" found in this chat.
+  const { source } = useTurfPlace();
+  const city = cityProp ?? (source?.kind === 'city' ? source.city.id : null);
+  const placeAt = source?.kind === 'gps' ? { lat: source.lat, lng: source.lng } : null;
+  const [foundAt, setFoundAt] = useState<{ lat: number; lng: number } | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -98,7 +105,7 @@ function AskSheet({ ctx, title, city, onClose }: { ctx?: AskContext; title: stri
     setMsgs([...before, { id, q: question, a: null, error: null, at }]);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
     const history: AskTurn[] = before.filter((m) => m.a).map((m) => ({ user: m.q, reply: m.a!.reply, filters: m.a!.memo }));
-    const r = await askTapTurf(question, { ctx, history, city, at });
+    const r = await askTapTurf(question, { ctx, history, city, at: at ?? foundAt ?? placeAt });
     const done: Msg = { id, q: question, a: r.ok ? r.answer : null, error: r.ok ? null : { why: r.why, text: r.text }, at, fresh: true };
     const next = [...before, done];
     setMsgs(next);
@@ -115,7 +122,10 @@ function AskSheet({ ctx, title, city, onClose }: { ctx?: AskContext; title: stri
 
   const withLocation = async (q: string) => {
     const at = await whereAmI(true);
-    if (at && at !== 'denied') void send(q, at);
+    if (at && at !== 'denied') {
+      setFoundAt(at);
+      void send(q, at);
+    }
   };
 
   const go = (path: Parameters<typeof router.push>[0]) => {
@@ -333,6 +343,28 @@ function Answer({
         ) : null}
         <Typed text={a.reply} typing={typing} />
         {a.answer && a.answer.text !== a.reply ? <ThemedText type="small">{a.answer.text}</ThemedText> : null}
+        {(() => {
+          // The website's line under an answer (components/ask/AskPanel.tsx): how many matched and what was widened, or what we don't list.
+          const n = a.total;
+          const widened = a.relaxed.length ? `, after widening ${a.relaxed.join(' and ')}.` : '.';
+          const line =
+            a.intent === 'find_turf' && n != null && !a.rows.length
+              ? n === 0
+                ? 'Nothing matched that. Try fewer conditions.'
+                : `${n} match${n === 1 ? '' : 'es'}${widened}`
+              : a.intent === 'find_game' && n != null
+                ? n === 0
+                  ? 'No open games match yet.'
+                  : `${n} open game${n === 1 ? '' : 's'}${widened}`
+                : (a.intent === 'compare' || a.intent === 'question') && a.missing.length
+                  ? `I couldn't find ${a.missing.map((m) => `"${m}"`).join(' or ')} in our listings.`
+                  : null;
+          return line ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {line}
+            </ThemedText>
+          ) : null;
+        })()}
         {a.verdict ? (
           <ThemedText type="small" themeColor="textSecondary">
             {a.verdict}

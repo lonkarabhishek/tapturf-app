@@ -58,7 +58,9 @@ export async function askTapTurf(q: string, o: { ctx?: AskContext; history?: Ask
   if (question.length < 2) return { ok: false, why: 'bad', text: 'Type a question first.' };
   const id = await who();
   const p = new URLSearchParams({ q: question, ...id });
-  const city = o.city ?? o.ctx?.city ?? null;
+  // A city id as the website keeps it (pune, navi-mumbai): a label like "Navi Mumbai" is turned into one.
+  const cityRaw = o.city ?? o.ctx?.city ?? null;
+  const city = cityRaw ? cityRaw.trim().toLowerCase().replace(/\s+/g, '-') : null;
   if (city) p.set('city', city);
   if (o.at) {
     p.set('lat', o.at.lat.toFixed(4));
@@ -71,7 +73,7 @@ export async function askTapTurf(q: string, o: { ctx?: AskContext; history?: Ask
       JSON.stringify({
         turf: o.ctx.turf ?? null,
         turfId: o.ctx.turfId ?? null,
-        city: o.ctx.city ?? null,
+        city: o.ctx.city ? o.ctx.city.trim().toLowerCase().replace(/\s+/g, '-') : null,
         blog: null,
         ...(o.ctx.live ? { live: o.ctx.live } : {}),
         ...(o.ctx.tournament ? { tournament: o.ctx.tournament } : {}),

@@ -50,6 +50,10 @@ export type AskAnswer = {
   needsLocation: boolean;
   freeLeft: number | null;
   memo: Record<string, unknown>;
+  /** How many matched (find_turf, find_game), what was widened to get there, and venues named that we don't list. */
+  total: number | null;
+  relaxed: string[];
+  missing: string[];
   asOf: string | null;
 };
 
@@ -231,6 +235,9 @@ export function readAnswer(b: unknown, now: number = Date.now()): AskAnswer | nu
     needsLocation: o.needsLocation === true,
     freeLeft: num(o.freeLeft),
     memo: obj(o.memo),
+    total: num(o.total),
+    relaxed: strs(o.relaxed, 40).slice(0, 4),
+    missing: strs(o.missing, 80).slice(0, 3),
     asOf: o.live ? str(obj(o.live).asOf, 20) || null : null,
   };
 }
