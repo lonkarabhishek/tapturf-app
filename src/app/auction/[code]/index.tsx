@@ -416,6 +416,9 @@ export default function AuctionWatchScreen() {
       {big ? <BigScreenSheet a={a} onClose={() => setBig(false)} /> : null}
       <View style={styles.actions}>
         {mine.desk || (uid && organiser) ? <Button label="Run this auction" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code } })} /> : null}
+        {(mine.desk || (uid && organiser)) && a.status !== 'done' && a.settings.registration ? (
+          <Button label="Send registration link" variant="secondary" onPress={() => router.push({ pathname: '/auction/[code]/manage', params: { code, tab: 'share' } })} />
+        ) : null}
         {mine.owner ? <Button label="Bid for my team" onPress={() => router.push({ pathname: '/auction/[code]/bid', params: { code } })} /> : null}
         <Button label="Share" variant="secondary" onPress={() => Share.share({ message: `${a.name} on TapTurf: ${auctionUrl(code)}` }).catch(() => {})} />
       </View>

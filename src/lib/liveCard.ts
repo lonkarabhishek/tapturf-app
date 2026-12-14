@@ -40,8 +40,6 @@ const LOOK = {
   progressViewTint: '#A3F04B',
   progressViewLabelColor: '#FFFFFF',
   timerType: 'digital' as const,
-  imagePosition: 'left' as const,
-  imageSize: { width: 36, height: 36 },
 };
 const MAX_MS = 4 * 60 * 60 * 1000;
 export const CARD_TOKEN_KEY = 'tapturf_live_card_token_v1';
@@ -52,10 +50,9 @@ let tokenSub: { remove: () => void } | null = null;
 function toState(s: CardState) {
   return {
     title: s.title.slice(0, 80),
-    subtitle: s.subtitle?.slice(0, 120),
+    // No logo picture (the site owner, 14 Dec 2026: "no need to add logo it looks bad"): TapTurf's name leads the line instead.
+    subtitle: s.subtitle ? `TapTurf · ${s.subtitle}`.slice(0, 120) : 'TapTurf',
     progressBar: s.endsAt && s.endsAt > Date.now() ? { date: s.endsAt } : {},
-    imageName: 'tapturf',
-    dynamicIslandImageName: 'tapturf',
   };
 }
 

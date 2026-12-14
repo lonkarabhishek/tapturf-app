@@ -1010,3 +1010,12 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Live score: sends unsent edits as soon as the app is back in front.
 - Checks: tsc, eslint (0 errors, 2 warnings as before), iOS and Android bundles, web run in light and dark. Not device tested.
 - Left out on purpose: Looking to play (waiting for his answer).
+
+### 14 Dec 2026, auction desk like the website's (his asks, relayed with his words)
+
+- Organiser's desk: "ORGANISER'S DESK" header, an updates pill, Watch page and Big screen buttons, tabs Live, Players, Teams, Settings, Share.
+- Live tab before the start: "Before you start" checklist (teams, players, registrations waiting, auction day, registration link, owners' links, big screen), the dark note and Start the auction, as on tapturf.in.
+- Share tab: Public or Private, then Watch page, Big screen and Player registration cards, each with the address, Open, Copy link, Share and a QR code (react-native-qrcode-svg, JS only). The registration card shows open or closed, "N waiting for your yes" and his warning: "Share it responsibly: anyone who has the link can apply." Team owners' links point to Teams.
+- The auction's own page has "Send registration link" for the organiser (opens the desk on Share). Approving and saying no to registrations was already on Players, one by one or all at once.
+- Lock-screen live card: no logo picture; the line under the title starts with "TapTurf · ". Applies to every live card (score, umpire, auction, next game).
+- Checks: tsc, eslint (0 errors, 2 warnings as before), iOS and Android bundles, web run with a stand-in auction (approve sent for both waiting). Not device tested.

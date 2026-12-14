@@ -20,6 +20,7 @@ import { act, claim, errorText, readManage, setListed } from '@/lib/auctionApi';
 import { LISTED_COPY, listedLine } from '@/shared/auction/browse';
 import { deskSecret, forgetDesk, saveDesk } from '@/lib/auctionStore';
 import { AuctionSettingsForm } from '@/components/auction-settings-form';
+import { ConnPill, DeskButtons, SetupCard, ShareTab, site, type DeskTab } from '@/components/auction-desk-parts';
 import { TeamSheet, type TeamSave } from '@/components/auction-team-sheet';
 import { OwnerTagField } from '@/components/owner-tag-field';
 import type { PlayerHit } from '@/lib/gameEdit';
@@ -38,12 +39,13 @@ import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage,
  * pre-selected players are managed on tapturf.in for now. Settings: components/auction-settings-form.tsx.
  */
 
-type Tab = 'live' | 'players' | 'teams' | 'settings';
+type Tab = DeskTab;
 const TABS: { value: Tab; label: string }[] = [
   { value: 'live', label: 'Live' },
   { value: 'players', label: 'Players' },
   { value: 'teams', label: 'Teams' },
   { value: 'settings', label: 'Settings' },
+  { value: 'share', label: 'Share' },
 ];
 const KEEP_AWAKE = 'auction-desk';
 type RoleChoice = Role | 'none';
@@ -54,20 +56,19 @@ const ROLE_OPTIONS: { value: RoleChoice; label: string }[] = [
     label: ROLE_LABEL[r].replace('Wicketkeeper', 'Keeper').replace('All-rounder', 'All-round'),
   })),
 ];
-const site = (code: string, page = '') => `https://www.tapturf.in/auction/${code}${page}`;
 
 export default function AuctionDeskScreen() {
   const theme = useTheme();
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, tab: tabParam } = useLocalSearchParams<{ code: string; tab?: string }>();
   const ok = !!code && AUCTION_CODE_RE.test(code);
-  const { view: live, gone, take, read, now } = useAuction(ok ? code : null);
+  const { view: live, gone, take, read, now, joined, offline } = useAuction(ok ? code : null);
   const sound = useSound();
   useStageSounds(live, now, sound.play);
   const session = useSession();
   const [secret, setSecret] = useState<string | null | undefined>(undefined);
   const [manage, setManage] = useState<Manage | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('live');
+  const [tab, setTab] = useState<Tab>(TABS.some((t) => t.value === tabParam) ? (tabParam as Tab) : 'live');
   const [busy, setBusy] = useState(false);
   const [team, setTeam] = useState<number | null>(null);
   const [pName, setPName] = useState('');
@@ -258,26 +259,23 @@ export default function AuctionDeskScreen() {
         void loadManage();
       }}>
       <Stack.Screen options={{ title: 'Run auction' }} />
+      <ThemedText type="small" themeColor="textSecondary" style={styles.kicker}>
+        ORGANISER&apos;S DESK
+      </ThemedText>
       <ThemedText type="subtitle">{a.name}</ThemedText>
+      <ConnPill joined={joined} offline={offline} />
       <ThemedText type="small" themeColor="textSecondary">
         {a.status === 'setup' ? 'Getting ready' : a.status === 'live' ? (a.paused ? 'Live · paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Taken down'} · {t.players} players · {t.upcoming} to go ·{' '}
         {a.settings.mode === 'room' ? 'bids called in the room' : "bids from owners' phones"}
       </ThemedText>
+      <DeskButtons code={code} />
       <Segmented options={TABS} value={tab} onChange={setTab} />
       <SoundButton on={sound.on} toggle={sound.toggle} />
 
       {tab === 'live' ? (
         <>
           {a.status === 'setup' ? (
-            <Card>
-              <ThemedText type="smallBold">Ready to start?</ThemedText>
-              <ThemedText type="small">
-                {t.players} players on the list, {a.teams.length} teams. Add players on the Players tab, and send each owner their bid link from Teams & links.
-              </ThemedText>
-              <View style={styles.row}>
-                <Button label="Start the auction" onPress={() => confirm('Start the auction?', 'Followers will see it go live.', 'Start', { op: 'start' })} disabled={busy || t.players === 0} />
-              </View>
-            </Card>
+            <SetupCard a={a} waiting={pending.length} now={now} busy={busy} go={setTab} onStart={() => confirm('Start the auction?', 'Followers will see it go live.', 'Start', { op: 'start' })} />
           ) : null}
 
           {a.status !== 'setup' ? <Block a={a} now={now} /> : null}
@@ -506,25 +504,6 @@ export default function AuctionDeskScreen() {
       {tab === 'settings' ? (
         <>
           <AuctionSettingsForm auction={a} busy={busy} run={run} />
-          {manage?.listed ? (
-            <Card>
-              <ThemedText type="smallBold">{LISTED_COPY.label}</ThemedText>
-              <SwitchRow
-                label={manage.listed.listed ? 'Public: on the Auctions page' : 'Private: link only'}
-                value={manage.listed.listed}
-                onChange={async (v) => {
-                  if (!secret) return;
-                  const saved = await setListed(code, secret, v);
-                  if (!saved) return Alert.alert('Not saved', LISTED_COPY.failed);
-                  setManage({ ...manage, listed: saved });
-                  haptic.tap();
-                }}
-              />
-              <ThemedText type="small" themeColor="textSecondary">
-                {listedLine(manage.listed)}
-              </ThemedText>
-            </Card>
-          ) : null}
           <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
             <ThemedText type="smallBold">Take this auction down</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
@@ -555,35 +534,41 @@ export default function AuctionDeskScreen() {
         </>
       ) : null}
 
+      {tab === 'share' ? (
+        <ShareTab
+          a={a}
+          code={code}
+          waiting={pending.length}
+          go={setTab}
+          listed={
+            manage?.listed ? (
+              <Card>
+                <ThemedText type="smallBold">{LISTED_COPY.label}</ThemedText>
+                <SwitchRow
+                  label={manage.listed.listed ? 'Public: on the Auctions page' : 'Private: link only'}
+                  value={manage.listed.listed}
+                  onChange={async (v) => {
+                    if (!secret) return;
+                    const saved = await setListed(code, secret, v);
+                    if (!saved) return Alert.alert('Not saved', LISTED_COPY.failed);
+                    setManage({ ...manage, listed: saved });
+                    haptic.tap();
+                  }}
+                />
+                <ThemedText type="small" themeColor="textSecondary">
+                  {listedLine(manage.listed)}
+                </ThemedText>
+              </Card>
+            ) : null
+          }
+        />
+      ) : null}
+
       {tab === 'teams' ? (
         <>
-          <Card>
-            <ThemedText type="smallBold">Links</ThemedText>
-            <View style={styles.row}>
-              <Button
-                label="Share follow link"
-                variant="secondary"
-                onPress={() =>
-                  Share.share({
-                    message: `Follow ${a.name} live: ${site(code)}`,
-                  }).catch(() => {})
-                }
-              />
-            </View>
-            {a.settings.registration ? (
-              <View style={styles.row}>
-                <Button
-                  label="Share registration link"
-                  variant="secondary"
-                  onPress={() =>
-                    Share.share({
-                      message: `Put your name in for ${a.name}: ${site(code, '/register')}`,
-                    }).catch(() => {})
-                  }
-                />
-              </View>
-            ) : null}
-          </Card>
+          <ThemedText type="small" themeColor="textSecondary">
+            The watch page, big screen and player registration links are on Share.
+          </ThemedText>
           {a.teams.map((x) => {
             const token = manage?.tokens[String(x.id)];
             const link = token ? site(code, `/bid#t=${token}`) : null;
@@ -670,6 +655,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     alignSelf: 'flex-start',
   },
+  kicker: { letterSpacing: 1.2, fontWeight: 800, fontSize: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   flex: { flex: 1 },
