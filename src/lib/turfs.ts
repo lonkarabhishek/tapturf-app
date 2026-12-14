@@ -84,6 +84,16 @@ const https = (x: string[]) => x.filter((u) => u.startsWith('https://'));
  * (one small row, the columns the website's turf page shows). The Call and
  * WhatsApp numbers are chosen by the website's own rules (lib/utils/contact.ts).
  */
+/** A turf link as the website writes it (/turf/<slug>): the turf's id, or null. An id is returned as it is. */
+export async function resolveTurfId(param: string): Promise<string | null> {
+  const p = decodeURIComponent(param).trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p)) return p.toLowerCase();
+  if (!/^[a-z0-9-]{2,160}$/.test(p)) return null;
+  const { data } = await supabase().from('turfs').select('id').eq('slug', p).limit(1);
+  const id = (data as { id: string }[] | null)?.[0]?.id;
+  return typeof id === 'string' ? id : null;
+}
+
 export async function fetchTurf(id: string): Promise<{ data: TurfDetail | null; error: string | null }> {
   const { data, error } = await supabase().from('turfs').select(DETAIL_COLUMNS).eq('id', id).maybeSingle();
   if (error) return { data: null, error: 'Could not load this turf. Pull down to try again.' };

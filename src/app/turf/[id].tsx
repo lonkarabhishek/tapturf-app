@@ -24,7 +24,7 @@ import { addDaysIST, fetchTurfGames, ownTitle, todayIST, type GameRow } from '@/
 import { haptic } from '@/lib/haptics';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { fetchExtras, fetchFreeHours, trendRank, type Review, type TurfExtras } from '@/lib/turfExtras';
-import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
+import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, resolveTurfId, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
@@ -76,7 +76,28 @@ function ago(iso: string): string {
   return m < 12 ? `${m} month${m === 1 ? '' : 's'} ago` : `${Math.floor(m / 12)} year${m >= 24 ? 's' : ''} ago`;
 }
 
+/** A website link (/turf/<slug>) is turned into the turf's id first, then the screen opens again with it. */
 export default function TurfScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const ok = typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (ok || typeof id !== 'string') return;
+    let live = true;
+    void resolveTurfId(id).then((real) => {
+      if (!live) return;
+      if (real) router.replace({ pathname: '/turf/[id]', params: { id: real } });
+      else setMissing(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id, ok]);
+  if (ok) return <TurfView />;
+  return missing ? <Notice title="Turf not found" body="This turf is not on TapTurf any more, or the link is not complete." /> : <Loading kind="turf" />;
+}
+
+function TurfView() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const card = rememberedTurf(id);
