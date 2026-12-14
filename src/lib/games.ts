@@ -138,6 +138,26 @@ function gameTurf(row: Record<string, unknown> | null): GameTurf | null {
 
 export type Player = { user_id: string; name: string | null; joined_at: string };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isGameId = (x: string) => UUID_RE.test(x);
+
+/**
+ * A game link as the website writes it (lib/utils/gamePath.ts): /game/<words>-<code>, where code is the
+ * first 8 hex characters of the id, or /game/<words>-<uuid>. The id, or null when no game matches.
+ * Two games sharing a code: the one whose words the link has is not knowable here, so the newest is taken.
+ */
+export async function resolveGameId(param: string): Promise<string | null> {
+  const p = decodeURIComponent(param).toLowerCase().trim();
+  if (isGameId(p)) return p;
+  const whole = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(p);
+  if (whole) return whole[1];
+  const code = /(?:^|-)([0-9a-f]{8})$/.exec(p)?.[1];
+  if (!code) return null;
+  const { data } = await supabase().from('games').select('id').gte('id', `${code}-0000-0000-0000-000000000000`).lte('id', `${code}-ffff-ffff-ffff-ffffffffffff`).order('created_at', { ascending: false }).limit(1);
+  const id = (data as { id: string }[] | null)?.[0]?.id;
+  return id && isGameId(id) ? id : null;
+}
+
 export async function fetchGame(id: string): Promise<{ game: GameDetail | null; players: Player[]; error: string | null }> {
   const db = supabase();
   const { data, error } = await db.from('games').select(DETAIL_COLUMNS).eq('id', id).maybeSingle();

@@ -1,7 +1,8 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
+import { BlockSheet } from '@/components/block-sheet';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { FactTiles, GameHero, PlacePanel, SpotsGrid, gameClock, useNow } from '@/components/game-parts';
@@ -15,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { addToGoogle, addToPhone, gameEvent } from '@/lib/calendar';
 import { useSession } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
-import { answerTag, fetchGame, myTag, ownTitle, removeUpdate, skillWords, type GameDetail, type Player } from '@/lib/games';
+import { answerTag, fetchGame, isGameId, myTag, ownTitle, removeUpdate, resolveGameId, skillWords, type GameDetail, type Player } from '@/lib/games';
 import { activityLog, activityView, activityWhen } from '@/shared/games/activity';
 import { cityLabel } from '@/lib/turfs';
 import { updatesList, updateWhen } from '@/shared/games/updates';
@@ -29,7 +30,31 @@ const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpp
  * (turf card, map, Directions, Call turf), the host's updates, and a
  * pinned bar to ask to join (sign-in first; the server decides).
  */
+/**
+ * A website link (/game/<words>-<code>) is turned into the game's id first, then the screen opens again with it,
+ * so everything below works with the real id.
+ */
 export default function GameScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const ok = typeof id === 'string' && isGameId(id);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (ok || typeof id !== 'string') return;
+    let live = true;
+    void resolveGameId(id).then((real) => {
+      if (!live) return;
+      if (real) router.replace({ pathname: '/game/[id]', params: { id: real } });
+      else setMissing(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id, ok]);
+  if (ok) return <GameView />;
+  return missing ? <Notice title="Game not found" body="This game is not on TapTurf any more, or the link is not complete." /> : <Loading kind="page" />;
+}
+
+function GameView() {
   const theme = useTheme();
   const { id, posted } = useLocalSearchParams<{ id: string; posted?: string }>();
   const session = useSession();
@@ -113,6 +138,7 @@ export default function GameScreen() {
     } else Alert.alert('Not saved', 'That did not go through. Try again.');
   };
   const [allActivity, setAllActivity] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const log = game ? activityLog({ game: game as never, hostFirst: (game.host_name ?? '').split(' ')[0] || 'the host', participants: players as never }) : [];
   const shownLog = activityView(log, allActivity);
   // Straight after posting, the share sheet opens once, as soon as the game has loaded.
@@ -268,6 +294,23 @@ export default function GameScreen() {
                 ) : null}
               </Card>
             ) : null}
+            {session && !isHost && game.creator_id ? (
+              <>
+                <Pressable onPress={() => setReporting(true)} accessibilityRole="button" hitSlop={8} style={styles.reportLink}>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.underline}>
+                    {`Block or report ${(game.host_name ?? 'the host').split(' ')[0]}`}
+                  </ThemedText>
+                </Pressable>
+                <BlockSheet
+                  who={{ id: game.creator_id }}
+                  name={(game.host_name ?? 'the host').split(' ')[0]}
+                  context="game"
+                  open={reporting}
+                  onClose={() => setReporting(false)}
+                  onBlocked={() => (router.canGoBack() ? router.back() : undefined)}
+                />
+              </>
+            ) : null}
           </>
         ) : null}
       </Screen>
@@ -277,6 +320,8 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
+  reportLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
+  underline: { textDecorationLine: 'underline' },
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: Spacing.two },
   updateFoot: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

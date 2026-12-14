@@ -1,0 +1,80 @@
+# TapTurf mobile product audit
+
+Started 14 Dec 2026 from the reviewer's brief (relayed with Abhishek's Allow). Updated after each batch.
+
+**Status words:** complete · needs work · partial · missing · blocked (needs a website or database change, a native build, or Abhishek) · deferred.
+**Evidence words, used honestly:** *implemented* (code written) · *build verified* (iOS and Android bundles export, tsc and lint clean) · *tested* (web run with stand-ins, or unit and database checks) · *device tested* (seen on a phone; only Abhishek can do this today).
+
+**Ground rules kept:** five tabs (Home, Games, Tools, Turfs, Me); cream and forest green; multisport; no fake data, ads, paywalls or auction-limit changes; the website stays the one source of truth (the app writes nothing to the database itself: every write goes through a tapturf.in route that checks the signed-in person). Ask first before production deploys, database changes, store submission, messages to real users, paid services or removing features. One website deploy a day.
+
+## Summary
+
+| Priority | Open items | Notes |
+|---|---|---|
+| P0 | 0 open, 2 waiting on tomorrow's deploy | Batch 1 done; block and report go live with the 15 Dec deploy |
+| P1 | 7 | Universal links need a website file and a native build; unread badge; onboarding; offline recovery review |
+| P2 | 9 | Most need new website routes and database work; propose before building |
+| P3 | 4 | Wrapped and the Founding Player badge need real data sources first |
+
+## P0: security, data integrity, crashes, store requirements
+
+| Feature | Status | Notes, bugs, concerns | Files | Tests | Evidence |
+|---|---|---|---|---|---|
+| Writes go through server routes | complete | The app makes no direct insert, update or delete on Supabase. Reads use the anon key under row level security. Four read RPCs: profile_get, turf_page, turf_availability, turf_takes_requests. The service key is never in the app. | src/lib/*.ts, src/config.ts | grep of every write | tested (code search) |
+| Owner and manager permissions | complete | Owner screens (edit turf, photos, slots, booking requests) call website routes and database functions that check the claim server side (private.slots_guard, booking_guard). Hiding the Manage tabs is only a convenience. | src/lib/owner.ts, src/lib/photos.ts | website test suites | tested (website suites) |
+| Account deletion | complete | Settings > Delete my account. The account is erased 7 days later unless kept. Asking now says the date, then signs out. | src/app/delete-account.tsx | web run | tested |
+| Block a user | blocked until 15 Dec deploy | App: profile and join requests, Blocked players list. Server: no join request or tag either way (trigger plus guarded function change). Not covered: names on auctions, tournaments and live scores. | src/lib/blocks.ts, src/components/block-sheet.tsx, website lib/account/blocks.ts, 20270112_user_blocks.sql | 44 database checks, account 156, web run | tested; not device tested |
+| Report a user | blocked until 15 Dec deploy | Five reasons, note, optional block; the site owner is told in the app. No admin screen yet (admin_user_reports exists). | same | same | tested |
+| Report from a game page | complete (batch 1) | "Block or report <host>" at the foot of a game page, for a signed-in player who isn't the host; uses the same sheet and routes (live with the 15 Dec deploy). | src/app/game/[id].tsx | web run | implemented, build verified, tested |
+| Reviews: report | complete | Reviews can be flagged (website /api/reviews/flag). | src/lib/reviews.ts | | tested earlier |
+| Crash screen | complete (batch 1) | Root ErrorBoundary: "Something went wrong", Try again, Go to Home; says matches on the phone are safe. | src/app/_layout.tsx | not triggered in a test | implemented, build verified |
+| Debug overlays in production | complete | No console logging, no LogBox or dev menu code in src. "Demo" auctions are a label on real rows, not fake data. | | grep | tested (code search) |
+| Permission wording | complete in build 9 | Location, photos and camera worded per use; no microphone. | app.json | | build verified; device test pending |
+| Privacy policy | complete | tapturf.in/privacy; blocking and reporting section added on the website branch (goes live 15 Dec). | website app/privacy | consent 88 | tested |
+| Sign in with Apple | complete | Next to Google; works on build 8 (Abhishek). | src/lib/auth.ts | | device tested (Abhishek) |
+| Website game links open the right game | complete (batch 1) | /game/<words>-<code> and /game/<words>-<uuid> are turned into the id (an id-range read, checked against production) and the screen reopens with it; a link that matches nothing says "Game not found". Two games sharing a code: the newest is taken (the website picks by words). | src/app/game/[id].tsx, src/lib/games.ts | web run, one read-only production query | implemented, build verified, tested |
+| Data integrity: no overbooking | complete | Game capacity, requests and tags are counted in the database (private.game_in); the app shows what it reads. | website | website games suite | tested |
+
+## P1
+
+| Feature | Status | Notes | Files |
+|---|---|---|---|
+| Deep links (tapturf://) | partial | Expo Router opens tapturf://turf/<id>, /u/<name>, /live/<code>, /tournament/<code>, /auction/<code>; games need the code fix above. | app.json scheme |
+| Universal links (https://www.tapturf.in/...) | blocked | Needs associatedDomains in app.json and an apple-app-site-association file on the website (a website change), Android intent filters with assetlinks.json, and a native build. To propose. | |
+| Notification centre | partial | Requests and alerts screen with mark all read; alerts open their game or auction. Missing: unread count badge on the tab. Push on/off and email switches exist. | src/app/inbox.tsx, src/components/me-inbox.tsx |
+| Contextual permission asks | complete | Location only from Turfs near you; photos only when adding one; notifications asked once after sign-in. | |
+| First-run onboarding | partial | Sign-in screen with Explore as a guest. No short "what you can do" step; brief says light, so the sign-in screen may be enough. To decide. | src/components/login-gate.tsx |
+| Guest access | complete | Tools, scorer, turfs, live scores without an account. | |
+| Loading, empty, error states | complete | Skeletons, a 4 second "Still loading" line, Notice with Try again. | src/components/skeleton.tsx, notice.tsx |
+| Dark mode contrast | needs work | Dark theme exists; not audited against contrast ratios since the redesign. | src/constants/theme.ts |
+| Accessibility | needs work | 217 accessibility labels; no audit of focus order or Dynamic Type at large sizes. | |
+| Offline tools | complete | Toss, umpire counter, team generator, NRR, expense split, scorecard maker work offline. | |
+| Live score recovery | partial | Scorer keeps the match on the phone and resumes; sending to the live link retries. Needs a review of what happens after a long offline spell. | src/lib/liveSend.ts |
+
+## P2 (most need website and database work: proposal first)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Game waitlist without overbooking | missing | New table and functions; hosts promote in order. Proposal needed. |
+| Recurring games and rehost | partial | Website has repeats (private.game_series); the app's Host a game has no repeat option and no "host again". Rehost is app-only (prefill from an old game). |
+| Looking-to-play availability | missing | New table with expiry, city or area only (no exact location), respecting blocks. Proposal needed. |
+| Expense split | complete | Tool exists, no payments. |
+| Private attendance | partial | "Did you play?" and Passport are the player's own; lineups are public by design. To review with Abhishek. |
+| Connections | partial | "Played with" (Turfers) exists; no follow or friend list. |
+| Owner Play/Manage checks | complete | Mode switch shown only to approved owners; server checks every owner action. |
+| In-app support and report forms | partial | Help and feedback opens email; reports for users and reviews exist. No in-app support form. |
+| What's New | missing | App-only: a short note after an update, from a list in the app. |
+
+## P3
+
+| Feature | Status | Notes |
+|---|---|---|
+| TapTurf Wrapped | missing | Must use real data only (Passport, stats). Needs a design and the year's numbers route. |
+| Achievements review | partial | 27 medals exist on the website and app; review wording and thresholds with Abhishek. |
+| Founding Player badge | blocked | Needs a verified waitlist source and a database flag. Proposal needed. |
+| Shortcuts and widgets | partial | Widgets (My next game, Quick tools) in build 8 and 9. Home-screen quick actions (long press icon) missing. |
+
+## Batches
+
+- **Batch 1 (14 Dec, done):** crash screen, report or block a game's host from the game page, website game links open in the app. App only, no database change. Published as "14 Dec · audit batch 1".
+- **Next:** unread badge, universal links proposal, then P2 proposals.

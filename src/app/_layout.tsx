@@ -1,15 +1,31 @@
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { LoginGate, needsGate } from '@/components/login-gate';
 import { Colors } from '@/constants/theme';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
+
+/** A screen that fails to draw shows this instead of a blank page: try again, or go Home. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16, backgroundColor: Colors.light.background }}>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: Colors.light.text, textAlign: 'center' }}>Something went wrong</Text>
+      <Text style={{ fontSize: 15, color: Colors.light.textSecondary, textAlign: 'center' }}>This screen could not open. Your matches and scores on this phone are safe.</Text>
+      <Pressable onPress={() => void retry()} accessibilityRole="button" style={{ backgroundColor: Colors.light.primary, borderRadius: 999, paddingHorizontal: 28, paddingVertical: 14 }}>
+        <Text style={{ color: '#F6F1E7', fontWeight: '700', fontSize: 16 }}>Try again</Text>
+      </Pressable>
+      <Pressable onPress={() => router.replace('/')} accessibilityRole="button" style={{ padding: 10 }}>
+        <Text style={{ color: Colors.light.text, textDecorationLine: 'underline' }}>Go to Home</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
