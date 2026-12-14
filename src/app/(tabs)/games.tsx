@@ -21,6 +21,7 @@ import { fetchOpenGames, gameCity, gamePoint, todayIST, type GameRow } from '@/l
 import { distanceKm, whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
+import { ReadyToPlay } from '@/components/ready-band';
 import { Icon } from '@/components/icons';
 
 type Place = { kind: 'all' } | { kind: 'near' } | { kind: 'city'; id: string };
@@ -221,6 +222,7 @@ export default function GamesScreen() {
           onChange={setView}
         />
         {view === 'discover' ? <AskButton title="Ask TapTurf: find a game to join" /> : null}
+        {view === 'discover' ? <ReadyToPlay cityId={place.kind === 'city' ? place.id : null} /> : null}
         {view === 'mine' ? <MyGames key={mineKey} /> : null}
         {view === 'discover' ? (
           <>

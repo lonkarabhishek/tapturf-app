@@ -28,6 +28,8 @@ export type ApiResult<T> =
       reason?: string;
       field?: string;
       problem?: string;
+      /** The refusal's own JSON, for routes that answer { r: ... } (Ready to Play, invites). */
+      data?: unknown;
     };
 
 const TIMEOUT_MS = 15_000;
@@ -70,6 +72,7 @@ export async function api<T>(path: string, init: RequestInit & { auth?: boolean;
         ...(typeof reason === 'string' ? { reason } : {}),
         ...(typeof field === 'string' ? { field } : {}),
         ...(typeof problem === 'string' ? { problem } : {}),
+        data: body,
       };
     }
     return { ok: true, status: res.status, body: body as T };

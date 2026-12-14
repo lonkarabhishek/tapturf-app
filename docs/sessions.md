@@ -1019,3 +1019,10 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - The auction's own page has "Send registration link" for the organiser (opens the desk on Share). Approving and saying no to registrations was already on Players, one by one or all at once.
 - Lock-screen live card: no logo picture; the line under the title starts with "TapTurf · ". Applies to every live card (score, umpire, auction, next game).
 - Checks: tsc, eslint (0 errors, 2 warnings as before), iOS and Android bundles, web run with a stand-in auction (approve sent for both waiting). Not device tested.
+
+### 14 Dec 2026, website parity: first fixes and Ready to Play
+
+- Compared the app against the website's feature inventory (docs/parity/). Fixed: auction registration from the app (the website takes registrations only from its own pages; the app now says it is tapturf.in), tool medals (tool uses logged while signed in), a "book" line on the turf page, and sign-out no longer signs the account out everywhere.
+- Ready to Play on the Games tab (the website's own feature, which is his "looking to play"): the real counts, "I'm ready to play", the sheet (city, up to 3 sports, days, times of day, up to 3 localities, the website's privacy line), "You're ready to play" with Change and Turn off. Rules and words copied from the website (src/shared/ready).
+- Next: host invites on the game page (Fill your open spots, Invite, the invited player's I'm in or Can't make it), invite alerts, regulars.
+- Checks: tsc, eslint, iOS and Android bundles, web run with stand-ins. Not device tested.
