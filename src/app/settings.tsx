@@ -19,6 +19,7 @@ import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchProfile, type Profile } from '@/lib/me';
 import { WEATHER_CREDIT, WEATHER_ON } from '@/lib/weather';
 import { profileUrl } from '@/lib/profile';
+import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, type IconName } from '@/components/icons';
 
 /**
@@ -29,6 +30,12 @@ import { Icon, type IconName } from '@/components/icons';
 
 const SITE = 'https://www.tapturf.in';
 const openSite = (path: string) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {});
+
+/** "+919876543210" as "+91 98765 43210". */
+const prettyPhone = (p: string) => {
+  const d = p.replace(/\D/g, '').slice(-10);
+  return d.length === 10 ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : p;
+};
 
 export default function SettingsScreen() {
   const session = useSession();
@@ -97,6 +104,22 @@ export default function SettingsScreen() {
             />
           ) : null}
           <Item icon="edit" title="Edit profile" body="Photo, name, username, who can tag you, emails" onPress={() => router.push('/edit-profile')} />
+          {profile ? (
+            <Item
+              icon="phone"
+              title={profile.phone ? 'Phone number' : 'Add phone number'}
+              body={profile.phone ? `${prettyPhone(profile.phone)} · only you see it` : profile.phoneSettable ? 'Log in with an OTP too, and let turfs and hosts know it is really you' : 'Not on this account'}
+              onPress={
+                !profile.phone && profile.phoneSettable
+                  ? () =>
+                      void openPhoneSheet('add').then((ok) => {
+                        if (ok) void fetchProfile().then((r) => r.ok && setProfile(r.data));
+                      })
+                  : undefined
+              }
+            />
+          ) : null}
+          {profile ? <Item icon="chat" title="Email" body={profile.email ?? profile.googleEmail ?? 'No email on this account yet'} /> : null}
         </Group>
       ) : null}
 

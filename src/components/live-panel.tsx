@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { appleAvailable, returnUrl, signInWithApple, signInWithGoogle, signOut, type SignInResult } from '@/lib/auth';
+import { openPhoneSheet } from '@/components/phone-sign-in';
 import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
 
 /**
@@ -17,14 +18,16 @@ import { liveLinkUrl, type useLiveLink } from '@/lib/liveSend';
 
 /** On an iPhone with Sign in with Apple ready: Apple or Google, the person's choice. Otherwise Google. */
 async function chooseSignIn(): Promise<SignInResult> {
-  if (!(await appleAvailable())) return signInWithGoogle();
-  const pick = await new Promise<'apple' | 'google' | null>((resolve) =>
-    Alert.alert('Sign in to TapTurf', 'New to TapTurf? Either one makes your account.', [
-      { text: 'Continue with Apple', onPress: () => resolve('apple') },
+  const apple = await appleAvailable();
+  const pick = await new Promise<'apple' | 'google' | 'phone' | null>((resolve) =>
+    Alert.alert('Sign in to TapTurf', 'New to TapTurf? Any of these makes your account. Signed up on tapturf.in with your number? Use phone.', [
+      ...(apple ? [{ text: 'Continue with Apple', onPress: () => resolve('apple') }] : []),
       { text: 'Continue with Google', onPress: () => resolve('google') },
+      { text: 'Continue with phone number', onPress: () => resolve('phone') },
       { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
     ]),
   );
+  if (pick === 'phone') return (await openPhoneSheet('signin')) ? { ok: true, created: false, name: null } : { cancelled: true };
   return pick === 'apple' ? signInWithApple() : pick === 'google' ? signInWithGoogle() : { cancelled: true };
 }
 

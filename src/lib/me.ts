@@ -27,6 +27,15 @@ export type Profile = {
   profile_image_url: string | null;
   verified: boolean | null;
   created_at: string;
+  /** The account's own number (+91...), shown to its owner only; null when none. */
+  phone: string | null;
+  /** The Google or Apple email of an account that signs in with it; a Google account added to a phone account is googleEmail. */
+  email: string | null;
+  googleEmail: string | null;
+  /** A Google or Apple account can add a number (POST /api/account/phone). */
+  phoneSettable: boolean;
+  /** A phone account can add Google. */
+  googleLinkable: boolean;
   /** Set while the account waits to be deleted: the day it will be erased (GET /api/account/me closing.due). */
   closing?: string | null;
   /** Others may find and tag this profile (the website's "Let others find and tag me"; true unless switched off). */
@@ -112,6 +121,11 @@ export function toProfile(raw: unknown): Profile | null {
     profile_image_url: typeof p.profile_image_url === 'string' && p.profile_image_url.startsWith('https://') ? p.profile_image_url : null,
     verified: typeof p.verified === 'boolean' ? p.verified : null,
     created_at: str(p.created_at, 40),
+    phone: typeof p.phone === 'string' && p.phone ? p.phone : null,
+    email: typeof p.email === 'string' && p.email ? p.email : null,
+    googleEmail: typeof p.google_email === 'string' && p.google_email ? p.google_email : null,
+    phoneSettable: p.phone_settable === true,
+    googleLinkable: p.google_linkable === true,
   };
 }
 

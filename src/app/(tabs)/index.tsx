@@ -33,6 +33,7 @@ import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from 
 import { GetStarted } from '@/components/get-started';
 import { useGetStarted } from '@/lib/started';
 import { useRecentLive, type RecentLive } from '@/lib/recentLive';
+import { CompleteProfile } from '@/components/complete-profile';
 import { Icon, type IconName } from '@/components/icons';
 
 /**
@@ -655,6 +656,7 @@ function PlayHome() {
       ) : null}
 
       {showStarted ? <GetStarted done={steps} onClose={started.close} /> : null}
+      {signedIn ? <CompleteProfile /> : null}
       {focus ? <FocusCard f={focus} /> : null}
       <QuickActions />
 

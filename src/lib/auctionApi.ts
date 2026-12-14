@@ -4,12 +4,12 @@
  * waitingImage (a browser blob URL) is left out.
  */
 import { API_BASE } from '@/config';
-import { supabase } from '@/lib/supabase';
 import type { ActResponse, Auction, AuctionError, BidResponse, CreateBody, CreateResponse, HistoryItem, Manage, MineItem, Op, Role, Stats } from '@/shared/auction/types';
 import { toAuction, toHistory, toManage, toMine } from '@/shared/auction/read';
 import { monthText, readQuota, type Quota } from '@/shared/auction/quota';
 import { readAuctionListed, type AuctionListed } from '@/shared/auction/browse';
 import { readOwnerTags, readTags, toPlays, type OwnerTags, type PlayerTags } from '@/shared/auction/tags';
+import { currentAuth } from '@/lib/auth';
 import { hostOf, type AuctionHost } from '@/shared/auction/host';
 
 /**
@@ -38,8 +38,7 @@ async function call<T>(path: string, init: RequestInit = {}, token?: string | nu
 /** This device's sign-in token, or null. Right after a page load the sign-in may not be known yet: it waits for it a moment. */
 /** The Google sign-in's access token (src/lib/auth.ts), or null when signed out. */
 async function token(): Promise<string | null> {
-  const { data } = await supabase().auth.getSession();
-  return data.session?.access_token ?? null;
+  return (await currentAuth())?.token ?? null;
 }
 
 export async function signedInNow(): Promise<boolean> {

@@ -1034,3 +1034,11 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Tournament trophies on profiles: not built. Awards are typed names, not accounts, and the website has no such read; proposal sent.
 - App requests now count on the website's own-page routes without a website change: the app says it is tapturf.in (Origin) on slot asks (/api/slot-ask, from the Ask for a slot sheet) and on live score and tournament views (/api/live|tournament/<code>/views; unique once per phone per link). Map views and "Did you get a slot?" are not in the app yet.
 - Turf page: "Turfs nearby" moved from under the owner card to the bottom of the page, under Host a game here (his ask). Same list as before.
+
+### 14 Dec 2026, phone sign-in ("Yes, all three")
+
+- Phone (OTP) sign-in as the website does it: Firebase Phone Auth on the website's Firebase project, Google's reCAPTCHA in a small in-app page (src/components/recaptcha-sheet.tsx), then POST /api/account/me with the Firebase token, so a number used on tapturf.in opens the same account. New numbers are asked for a name. "Continue with phone number" on the sign-in screen and in every Sign in prompt.
+- One sign-in model for the whole app: src/lib/auth.ts currentAuth() (Supabase session, else the phone sign-in and the account the website gave it), useSession() and onAuthChange() cover both; every place that read the Supabase session directly now asks currentAuth().
+- After a Google or Apple sign-in, asked once to add a phone number (OTP on a throwaway Firebase instance, POST /api/account/phone, the website's route); "No thanks" shows "Complete your profile" on Home (hide for a week). Settings shows the phone number (only to its owner) and the email, with Add phone number.
+- Email for phone accounts: the ask waits for the app's add-Google route on the website (task on a branch, for his review); until then nothing is offered that cannot be finished.
+- Checks: tsc, eslint, iOS (Firebase's React Native build is in the bundle), Android, web run of the sheet and Settings. NOT tested: a real OTP (needs a real number and Google's check on a phone). Risks: [Unverified] the Firebase web key may be restricted to tapturf.in, which would refuse the app; Firebase may need its reCAPTCHA settings to allow the page's origin (tapturf.firebaseapp.com, an authorised domain by default).

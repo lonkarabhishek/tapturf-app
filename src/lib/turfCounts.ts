@@ -1,5 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config';
-import { supabase } from '@/lib/supabase';
+import { currentAuth } from '@/lib/auth';
 
 /**
  * App turf views and Call / WhatsApp taps, counted exactly as the website counts them (the site owner, 14 Dec 2026,
@@ -28,10 +28,9 @@ export function countTurfView(turfId: string | null | undefined): void {
 /** source: where the tap happened, [a-z0-9_] up to 40 characters ("turf_bar", "slot_ask", "game_turf", "request_sheet"). */
 export function countContactTap(turfId: string | null | undefined, kind: 'call' | 'whatsapp', source: string): void {
   if (!turfId || !UUID.test(turfId) || !/^[a-z0-9_]{1,40}$/.test(source)) return;
-  void supabase()
-    .auth.getSession()
-    .then(({ data }) => {
-      const uid = data.session?.user.id ?? null;
+  void currentAuth()
+    .then((a) => {
+      const uid = a?.userId ?? null;
       rpc('log_turf_contact_click', { p_turf_id: turfId, p_kind: kind, p_source: source, p_signed_in: !!uid, p_user_id: uid });
     })
     .catch(() => {});

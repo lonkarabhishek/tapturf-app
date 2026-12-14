@@ -10,7 +10,9 @@ import { markWhatsNewSeen, whatsNewToShow, type WhatsNewEntry } from '@/lib/what
 import { Colors } from '@/constants/theme';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
-import { supabase } from '@/lib/supabase';
+import { PhoneSheetHost } from '@/components/phone-sign-in';
+import { askAfterSignIn } from '@/lib/profileAsks';
+import { currentAuth, onAuthChange } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -45,27 +47,29 @@ export default function RootLayout() {
     let asking = false;
     const onSignedIn = async () => {
       await resumePush();
-      if (asking || !(await pushNeverAsked())) return;
+      // The one-time asks for a missing phone number or email (src/lib/profileAsks.ts): after the notifications
+      // question when that is asked now, else once the sign-in settles. Never two questions at once.
+      if (asking || !(await pushNeverAsked())) {
+        setTimeout(() => void askAfterSignIn(), 2500);
+        return;
+      }
       asking = true;
       await markPushAsked();
       setTimeout(
         () =>
           Alert.alert('Turn on notifications?', 'Get a notification when someone asks to join your game, when you are let in, and when a game you are in changes.', [
-            { text: 'Not now', style: 'cancel' },
-            { text: 'Turn on', onPress: () => void turnPushOn() },
+            { text: 'Not now', style: 'cancel', onPress: () => setTimeout(() => void askAfterSignIn(), 800) },
+            { text: 'Turn on', onPress: () => void turnPushOn().finally(() => setTimeout(() => void askAfterSignIn(), 800)) },
           ]),
         1200,
       );
     };
-    void supabase()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (data.session) void onSignedIn();
-      });
-    const { data } = supabase().auth.onAuthStateChange((event) => {
+    void currentAuth().then((a) => {
+      if (a) void onSignedIn();
+    });
+    return onAuthChange((event) => {
       if (event === 'SIGNED_IN') void onSignedIn();
     });
-    return () => data.subscription.unsubscribe();
   }, []);
 
   // First start: the sign-in screen over the app until signed in or skipped. The splash stays up while this is read.
@@ -93,12 +97,11 @@ export default function RootLayout() {
 
   // Signing out brings the sign-in screen back, over the Home tab.
   useEffect(() => {
-    const { data } = supabase().auth.onAuthStateChange((event) => {
+    return onAuthChange((event) => {
       if (event !== 'SIGNED_OUT') return;
       if (router.canDismiss()) router.dismissAll();
       setGate(true);
     });
-    return () => data.subscription.unsubscribe();
   }, []);
 
   return (
@@ -160,6 +163,7 @@ export default function RootLayout() {
         <Stack.Screen name="turf-photos/[id]" options={{ title: 'Photos' }} />
       </Stack>
       {gate ? <LoginGate onDone={() => setGate(false)} /> : null}
+      <PhoneSheetHost />
       {gate === false ? <WhatsNewSheet entry={news} onClose={closeNews} /> : null}
     </ThemeProvider>
   );

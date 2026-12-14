@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { api } from '@/lib/api';
 import { fetchProfile } from '@/lib/me';
 import { readKey, writeKey } from '@/lib/store';
-import { supabase } from '@/lib/supabase';
+import { currentAuth } from '@/lib/auth';
 import { readAnswer, type AskAnswer } from '@/lib/askAnswer';
 
 /**
@@ -30,8 +30,7 @@ const ANON_KEY = 'tapturf_ask_anon_v1';
 let uidFor: { user: string; uid: string } | null = null;
 
 async function who(): Promise<{ uid: string } | { aid: string }> {
-  const { data } = await supabase().auth.getSession();
-  const user = data.session?.user.id;
+  const user = (await currentAuth())?.userId;
   if (user) {
     if (uidFor?.user === user) return { uid: uidFor.uid };
     const p = await fetchProfile();

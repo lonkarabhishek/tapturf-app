@@ -11,6 +11,8 @@ import { api, setTokenSource } from '@/lib/api';
 import { API_BASE } from '@/config';
 import { turnPushOff } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
+import { readKey, writeKey } from '@/lib/store';
+import { onPhoneUser, phoneSignOut, phoneToken } from '@/lib/phoneAuth';
 
 /**
  * Google sign-in, through the same Supabase project the website uses
@@ -23,8 +25,8 @@ import { supabase } from '@/lib/supabase';
  * Supabase sends the browser to tapturf.in instead and nothing comes
  * back here: the sign-in reports "notBack".
  *
- * Phone (OTP) sign-in is not here: the website's uses Firebase with a
- * reCAPTCHA, which needs a development build.
+ * Phone (OTP) sign-in is src/lib/phoneAuth.ts (Firebase, as on the website). Either way in, the rest of the app asks
+ * this file: currentAuth() for the token and account id, useSession() for the screen, onAuthChange() for events.
  */
 
 WebBrowser.maybeCompleteAuthSession();
@@ -133,12 +135,74 @@ export async function signOut() {
   void import('@/lib/widgets').then((w) => w.refreshWidgets(null)).catch(() => {});
   // Local: signing out of the app leaves the same account signed in on tapturf.in and other phones (the default revokes every session).
   await supabase().auth.signOut({ scope: 'local' });
+  await phoneSignOut();
+  await setPhoneProfile(null);
 }
 
 /** A fresh access token for the tapturf.in API, or null when signed out. */
 async function token(): Promise<string | null> {
+  return (await currentAuth())?.token ?? null;
+}
+
+// ── Phone sign-ins (src/lib/phoneAuth.ts) as sessions ──────────────────────────
+// A phone sign-in has no Supabase session. The TapTurf account the website gave it (POST /api/account/me) is kept
+// here, so the rest of the app sees one shape: { access_token, user: { id, ... } }.
+export type PhoneProfile = { id: string; name: string; phone: string | null };
+const PHONE_PROFILE_KEY = 'tapturf_phone_profile_v1';
+let phoneProfile: PhoneProfile | null | undefined;
+const listeners = new Set<(event: 'SIGNED_IN' | 'SIGNED_OUT') => void>();
+const emit = (e: 'SIGNED_IN' | 'SIGNED_OUT') => listeners.forEach((l) => l(e));
+
+async function readPhoneProfile(): Promise<PhoneProfile | null> {
+  if (phoneProfile !== undefined) return phoneProfile;
+  try {
+    const o = JSON.parse((await readKey(PHONE_PROFILE_KEY)) || 'null') as PhoneProfile | null;
+    phoneProfile = o && typeof o.id === 'string' ? o : null;
+  } catch {
+    phoneProfile = null;
+  }
+  return phoneProfile;
+}
+
+/** Kept after a phone sign-in (and cleared on sign-out). Tells every screen. */
+export async function setPhoneProfile(p: PhoneProfile | null): Promise<void> {
+  const was = await readPhoneProfile();
+  phoneProfile = p;
+  await writeKey(PHONE_PROFILE_KEY, p ? JSON.stringify(p) : '');
+  if (p && !was) emit('SIGNED_IN');
+  if (!p && was) emit('SIGNED_OUT');
+}
+
+/** Who is signed in now and the token to send: Google or Apple (Supabase), else a phone sign-in (Firebase). */
+export async function currentAuth(): Promise<{ token: string; userId: string; via: 'supabase' | 'phone' } | null> {
   const { data } = await supabase().auth.getSession();
-  return data.session?.access_token ?? null;
+  if (data.session) return { token: data.session.access_token, userId: data.session.user.id, via: 'supabase' };
+  const p = await readPhoneProfile();
+  if (!p) return null;
+  const t = await phoneToken();
+  return t ? { token: t, userId: p.id, via: 'phone' } : null;
+}
+
+/** Sign-in and sign-out, from either way in. */
+export function onAuthChange(cb: (event: 'SIGNED_IN' | 'SIGNED_OUT') => void): () => void {
+  listeners.add(cb);
+  const { data } = supabase().auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') cb(event);
+  });
+  return () => {
+    listeners.delete(cb);
+    data.subscription.unsubscribe();
+  };
+}
+
+function phoneSession(p: PhoneProfile): Session {
+  return {
+    access_token: '',
+    refresh_token: '',
+    expires_in: 3600,
+    token_type: 'bearer',
+    user: { id: p.id, aud: 'authenticated', app_metadata: { provider: 'phone' }, user_metadata: { full_name: p.name }, phone: p.phone ?? undefined, created_at: '' },
+  } as Session;
 }
 
 setTokenSource(token);
@@ -148,15 +212,27 @@ export function useSession(): Session | null | undefined {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    supabase()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (live) setSession(data.session);
-      });
-    const { data } = supabase().auth.onAuthStateChange((_event, s) => setSession(s));
+    const read = async () => {
+      const { data } = await supabase().auth.getSession();
+      if (data.session) return data.session;
+      const p = await readPhoneProfile();
+      return p ? phoneSession(p) : null;
+    };
+    void read().then((s) => {
+      if (live) setSession(s);
+    });
+    const { data } = supabase().auth.onAuthStateChange(() => void read().then((s) => live && setSession(s)));
+    const onPhone = () => void read().then((s) => live && setSession(s));
+    listeners.add(onPhone);
+    // Firebase's own sign-in ending (a token it can no longer refresh) signs the phone account out here too.
+    const stop = onPhoneUser((signedIn) => {
+      if (!signedIn && phoneProfile) void setPhoneProfile(null);
+    });
     return () => {
       live = false;
       data.subscription.unsubscribe();
+      listeners.delete(onPhone);
+      stop();
     };
   }, []);
   return session;

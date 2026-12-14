@@ -10,8 +10,8 @@ import { askSignIn } from '@/components/live-panel';
 import { LoginTurf } from '@/components/login-turf';
 import { Spacing } from '@/constants/theme';
 import { readKey, writeKey } from '@/lib/store';
-import { supabase } from '@/lib/supabase';
-import { appleAvailable, signInWithApple } from '@/lib/auth';
+import { openPhoneSheet } from '@/components/phone-sign-in';
+import { appleAvailable, currentAuth, signInWithApple } from '@/lib/auth';
 
 /** Set once the first-start screen is done: signed in, or skipped. */
 export const GATE_KEY = 'tapturf_first_start_done_v1';
@@ -24,8 +24,7 @@ const SITE = 'https://www.tapturf.in';
  */
 export async function needsGate(): Promise<boolean> {
   if ((await readKey(GATE_KEY)) === '1') return false;
-  const { data } = await supabase().auth.getSession();
-  if (data.session) {
+  if (await currentAuth()) {
     await writeKey(GATE_KEY, '1');
     return false;
   }
@@ -165,6 +164,18 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
                   <Text style={[styles.googleText, { color: ios ? CREAM : FOREST }]}>Continue with Google</Text>
                 </>
               )}
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                void openPhoneSheet('signin').then((ok) => {
+                  if (ok) void finish();
+                })
+              }
+              disabled={!!busy}
+              accessibilityRole="button"
+              accessibilityLabel="Continue with phone number"
+              style={({ pressed }) => [styles.google, styles.outline, pressed && styles.pressed]}>
+              <Text style={[styles.googleText, { color: CREAM }]}>Continue with phone number</Text>
             </Pressable>
             <Pressable onPress={() => void finish()} accessibilityRole="button" hitSlop={8} style={styles.guest}>
               <Text style={styles.guestText}>{'Explore as a guest  \u2192'}</Text>

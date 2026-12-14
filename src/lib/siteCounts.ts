@@ -1,5 +1,5 @@
 import { API_BASE } from '@/config';
-import { supabase } from '@/lib/supabase';
+import { currentAuth } from '@/lib/auth';
 import { readKey, writeKey } from '@/lib/store';
 
 /**
@@ -19,9 +19,8 @@ function post(path: string, body: unknown): void {
 
 /** The "Ask for a slot" sheet's ask, as the website stores it (turf, day, start, length, sport, players; no message). */
 export function countSlotAsk(a: { turf: string; date: string; hour: number; minute: number; minutes: number; sport: string | null; players: number | null }): void {
-  void supabase()
-    .auth.getSession()
-    .then(({ data }) => {
+  void currentAuth()
+    .then((auth) => {
       post('/api/slot-ask', {
         turf: a.turf,
         date: a.date,
@@ -30,7 +29,7 @@ export function countSlotAsk(a: { turf: string; date: string; hour: number; minu
         minutes: a.minutes,
         ...(a.sport ? { sport: a.sport } : {}),
         ...(a.players ? { players: a.players } : {}),
-        signed: !!data.session,
+        signed: !!auth,
       });
     })
     .catch(() => {});

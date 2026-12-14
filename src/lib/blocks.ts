@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { supabase } from '@/lib/supabase';
+import { currentAuth } from '@/lib/auth';
 
 /**
  * Blocking and reporting another player, through the website's routes as the
@@ -37,8 +37,7 @@ let cache: { uid: string; ids: Set<string> } | null = null;
 let failedAt = 0;
 
 async function uid(): Promise<string | null> {
-  const { data } = await supabase().auth.getSession();
-  return data.session?.user.id ?? null;
+  return (await currentAuth())?.userId ?? null;
 }
 
 function errorOf(status: number, error: string): string {

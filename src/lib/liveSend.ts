@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { API_BASE } from '@/config';
-import { supabase } from '@/lib/supabase';
 import { readKey, writeKey } from '@/lib/store';
+import { currentAuth } from '@/lib/auth';
 import { LIVE_CODE_RE, LIVE_RETRY_MS, LIVE_SEND_EVERY_MS, LIVE_SEND_TIMEOUT_MS, liveUrl } from '@/shared/live/types';
 
 /**
@@ -18,10 +18,7 @@ import { LIVE_CODE_RE, LIVE_RETRY_MS, LIVE_SEND_EVERY_MS, LIVE_SEND_TIMEOUT_MS, 
  */
 
 export type LiveLink = { matchId: string; code: string; secret: string; rev: number; sentRev: number; closed?: boolean };
-export type LiveState =
-  | { kind: 'off' }
-  | { kind: 'starting' }
-  | { kind: 'on'; link: LiveLink; synced: boolean; problem: string | null };
+export type LiveState = { kind: 'off' } | { kind: 'starting' } | { kind: 'on'; link: LiveLink; synced: boolean; problem: string | null };
 
 const LINK_KEY = 'tapturf_app_live_link_v1';
 /** One saved link per tool: cricket match ids start with m, boards with b. */
@@ -46,8 +43,7 @@ const PROBLEMS: Record<string, string> = {
 async function call(method: string, path: string, body: unknown, auth: boolean): Promise<{ status: number; body: Record<string, unknown> }> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
   if (auth) {
-    const { data } = await supabase().auth.getSession();
-    const t = data.session?.access_token;
+    const t = (await currentAuth())?.token;
     if (!t) return { status: 401, body: { error: 'login' } };
     headers.Authorization = `Bearer ${t}`;
   }
@@ -347,10 +343,6 @@ export function useLiveLink(match: { id: string } | null, urgentKey: string, sta
   /** Try the latest again, after signing in. */
   const retry = useCallback(() => schedule(true), [schedule]);
 
-  const state: LiveState = starting
-    ? { kind: 'starting' }
-    : link && match && link.matchId === match.id
-      ? { kind: 'on', link, synced: link.rev <= link.sentRev && !inFlight, problem }
-      : { kind: 'off' };
+  const state: LiveState = starting ? { kind: 'starting' } : link && match && link.matchId === match.id ? { kind: 'on', link, synced: link.rev <= link.sentRev && !inFlight, problem } : { kind: 'off' };
   return { state, problem, start, stop, forget, retry };
 }
