@@ -157,3 +157,37 @@ export async function callOff(gameId: string): Promise<{ ok: true } | { ok: fals
   const r = await api(`/api/games/${encodeURIComponent(gameId)}/cancel`, { method: 'POST', body: '{}', auth: true });
   return r.ok ? { ok: true } : { ok: false, error: why(r) };
 }
+
+// ── Repeats (the website's GET /api/game-series and POST /api/game-series/<id>/stop) ──
+
+export type MySeries = { id: string; sport: string; repeat: Repeat; startsOn: string; start: string; end: string; active: boolean; upcoming: number; unstarted: number; nextId: string | null };
+
+export async function fetchMySeries(): Promise<MySeries[] | null> {
+  const r = await api<{ ready?: boolean; series?: unknown[] }>('/api/game-series', { auth: true });
+  if (!r.ok || !r.body?.ready) return null;
+  return (r.body.series ?? [])
+    .map((x) => x as Record<string, unknown>)
+    .filter((x) => typeof x.id === 'string' && x.rule && x.ends && typeof x.starts_on === 'string')
+    .map((x) => {
+      const next = x.next as { id?: unknown } | null | undefined;
+      return {
+        id: x.id as string,
+        sport: typeof x.sport === 'string' ? x.sport : 'Game',
+        repeat: { rule: x.rule, ends: x.ends } as Repeat,
+        startsOn: x.starts_on as string,
+        start: typeof x.start_time === 'string' ? x.start_time : '',
+        end: typeof x.end_time === 'string' ? x.end_time : '',
+        active: x.active === true,
+        upcoming: typeof x.upcoming === 'number' ? x.upcoming : 0,
+        unstarted: typeof x.unstarted === 'number' ? x.unstarted : 0,
+        nextId: next && typeof next.id === 'string' ? next.id : null,
+      };
+    });
+}
+
+/** cancel: also call off its games that have not started (their players are told). */
+export async function stopSeries(id: string, cancel: boolean): Promise<{ ok: true; cancelled: number } | { ok: false; error: string }> {
+  const r = await api<{ cancelled?: number }>(`/api/game-series/${encodeURIComponent(id)}/stop`, { method: 'POST', auth: true, body: JSON.stringify({ cancel }) });
+  if (r.ok) return { ok: true, cancelled: typeof r.body?.cancelled === 'number' ? r.body.cancelled : 0 };
+  return { ok: false, error: why(r) };
+}

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert as RNAlert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
@@ -12,6 +12,8 @@ import { useSession } from '@/lib/auth';
 import { todayIST } from '@/lib/games';
 import { fetchGamesByIds, fetchIncoming, fetchMyGames, fetchMyRequests, gameOver, type MyGame } from '@/lib/me';
 import { Icon } from '@/components/icons';
+import { fetchMySeries, stopSeries, type MySeries } from '@/lib/host';
+import { repeatSummary } from '@/shared/games/repeat';
 
 /**
  * Games, My games: the games you host and play in that are still to come,
@@ -107,7 +109,7 @@ export function MyGames() {
           Sign in to see the games you host and play in, and the requests you sent.
         </ThemedText>
         <Pressable onPress={() => void askSignIn().then(() => read())} accessibilityRole="button" style={[styles.btn, { backgroundColor: theme.primary }]}>
-          <ThemedText style={styles.btnText}>Continue with Google</ThemedText>
+          <ThemedText style={styles.btnText}>Sign in</ThemedText>
         </Pressable>
       </View>
     );
@@ -132,6 +134,7 @@ export function MyGames() {
   }
   return (
     <View style={styles.wrap}>
+      <Repeats />
       {data.hosting.length ? (
         <Group title="You're hosting">
           {data.hosting.map((g) => {
@@ -158,8 +161,73 @@ export function MyGames() {
   );
 }
 
+/** The host's repeating games that still put games up, each with Stop (lib/host.ts, the website's repeats). */
+function Repeats() {
+  const theme = useTheme();
+  const [list, setList] = useState<MySeries[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const read = useCallback(async () => setList(await fetchMySeries()), []);
+  useEffect(() => {
+    const t = setTimeout(() => void read(), 0);
+    return () => clearTimeout(t);
+  }, [read]);
+  const running = (list ?? []).filter((s) => s.active);
+  if (!running.length) return null;
+
+  const stop = (s: MySeries) => {
+    const go = async (cancel: boolean) => {
+      setBusy(s.id);
+      const r = await stopSeries(s.id, cancel);
+      setBusy(null);
+      if (!r.ok) return RNAlert.alert('Not stopped', r.error);
+      RNAlert.alert('Repeat stopped', cancel && r.cancelled ? `${r.cancelled} ${r.cancelled === 1 ? 'game was' : 'games were'} called off; their players are told.` : 'No new games will go up. Games already up stay on.');
+      void read();
+    };
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.('Stop this repeat? No new games will go up.')) void go(false);
+      return;
+    }
+    RNAlert.alert('Stop this repeat?', 'No new games will go up.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Stop new games', onPress: () => void go(false) },
+      ...(s.unstarted ? [{ text: `Stop and call off ${s.unstarted}`, style: 'destructive' as const, onPress: () => void go(true) }] : []),
+    ]);
+  };
+
+  return (
+    <Group title="Repeating">
+      {running.map((s) => (
+        <View key={s.id} style={[styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <View style={styles.flex}>
+            <ThemedText type="smallBold">{s.sport}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {repeatSummary(s.repeat, s.startsOn, s.start, s.end)}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{`${s.upcoming} coming up`}</ThemedText>
+          </View>
+          <View style={styles.stopCol}>
+            {s.nextId ? (
+              <Pressable onPress={() => router.push({ pathname: '/game/[id]', params: { id: s.nextId as string } })} accessibilityRole="button" hitSlop={6}>
+                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                  Next game
+                </ThemedText>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => stop(s)} disabled={busy === s.id} accessibilityRole="button" hitSlop={6}>
+              <ThemedText type="smallBold" style={{ color: theme.danger, opacity: busy === s.id ? 0.5 : 1 }}>
+                Stop
+              </ThemedText>
+            </Pressable>
+          </View>
+        </View>
+      ))}
+    </Group>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.three },
+  stopCol: { alignItems: 'flex-end', gap: Spacing.two },
   group: { gap: Spacing.two },
   flex: { flex: 1, gap: 2 },
   center: { textAlign: 'center' },

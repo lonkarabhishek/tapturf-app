@@ -26,8 +26,25 @@ import { Icon, sportIconName, type IconName } from '@/components/icons';
  * and cost (defaults set, quick prices, a note only if wanted), then a
  * review card where any line can be changed. The same fields are sent as
  * before. Needs sign-in to post; the host is the first player. Params:
- * turfId, turfName (from a turf's page: the Where step is skipped).
+ * turfId, turfName (from a turf's page: the Where step is skipped); and from "Host again" on a past game:
+ * sport, players, price, skill, start (HH:MM) and mins, which fill those fields (the day is left to pick).
  */
+
+/** What "Host again" passed in, each kept only when it is one the form offers. */
+function hostAgain(p: { sport?: string; players?: string; price?: string; skill?: string; start?: string; mins?: string }) {
+  const n = (x?: string) => (x && /^\d{1,5}$/.test(x) ? Number(x) : null);
+  const sport = HOST_SPORTS.find((s) => s.name === p.sport)?.name ?? null;
+  const players = n(p.players);
+  const mins = n(p.mins);
+  return {
+    sport,
+    players: players && players >= 2 && players <= MAX_PLAYERS ? players : null,
+    price: n(p.price),
+    skill: (['all', 'beginner', 'intermediate', 'advanced'] as const).find((s) => s === p.skill) ?? null,
+    start: p.start && /^\d{2}:\d{2}$/.test(p.start) ? p.start : null,
+    mins: mins && DURATIONS.includes(mins) ? mins : null,
+  };
+}
 
 const SKILLS: { value: Skill; label: string; long: string }[] = [
   { value: 'all', label: 'Any', long: 'all levels' },
@@ -66,13 +83,14 @@ export default function HostGameScreen() {
   const theme = useTheme();
   const below = useBelowHeader();
   const session = useSession();
-  const params = useLocalSearchParams<{ turfId?: string; turfName?: string }>();
+  const params = useLocalSearchParams<{ turfId?: string; turfName?: string; sport?: string; players?: string; price?: string; skill?: string; start?: string; mins?: string }>();
+  const again = hostAgain(params);
   const today = todayIST();
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDaysIST(today, i)), [today]);
 
-  const [sport, setSport] = useState<string>('Football');
-  const [maxPlayers, setMaxPlayers] = useState(14);
-  const [skill, setSkill] = useState<Skill>('all');
+  const [sport, setSport] = useState<string>(again.sport ?? 'Football');
+  const [maxPlayers, setMaxPlayers] = useState(again.players ?? 14);
+  const [skill, setSkill] = useState<Skill>(again.skill ?? 'all');
   const [where, setWhere] = useState<'turf' | 'venue'>('turf');
   const [turf, setTurf] = useState<TurfPick | null>(params.turfId && params.turfName ? { id: String(params.turfId), name: String(params.turfName), area: null, city: null } : null);
   const [query, setQuery] = useState('');
@@ -80,15 +98,15 @@ export default function HostGameScreen() {
   const [near, setNear] = useState<(TurfPick & { away: number | null })[]>([]);
   const [venue, setVenue] = useState({ name: '', address: '', area: '', city: '' });
   const [date, setDate] = useState(today);
-  const [start, setStart] = useState<string | null>(null);
-  const [duration, setDuration] = useState(60);
+  const [start, setStart] = useState<string | null>(again.start ?? null);
+  const [duration, setDuration] = useState(again.mins ?? 60);
   // Repeat (the website's repeats): off, weekly or monthly; weekly days and every N weeks; monthly pick; ends.
   const [freq, setFreq] = useState<'off' | 'weekly' | 'monthly'>('off');
   const [weekDays, setWeekDays] = useState<number[] | null>(null);
   const [every, setEvery] = useState(1);
   const [monthPick, setMonthPick] = useState(0);
   const [endsAfter, setEndsAfter] = useState<number | null>(null);
-  const [price, setPrice] = useState('');
+  const [price, setPrice] = useState(again.price ? String(again.price) : '');
   const [notes, setNotes] = useState('');
   const [booked, setBooked] = useState(false);
   const [sending, setSending] = useState(false);
@@ -403,7 +421,12 @@ export default function HostGameScreen() {
               <>
                 <View style={styles.chips}>
                   {WEEK_ORDER.map((d) => (
-                    <Chip key={d} on={repeatDays.includes(d)} label={['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]} onPress={() => setWeekDays(repeatDays.includes(d) ? repeatDays.filter((x) => x !== d) : [...repeatDays, d])} />
+                    <Chip
+                      key={d}
+                      on={repeatDays.includes(d)}
+                      label={['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}
+                      onPress={() => setWeekDays(repeatDays.includes(d) ? repeatDays.filter((x) => x !== d) : [...repeatDays, d])}
+                    />
                   ))}
                 </View>
                 <View style={styles.chips}>

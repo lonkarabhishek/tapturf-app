@@ -30,6 +30,13 @@ const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpp
  * (turf card, map, Directions, Call turf), the host's updates, and a
  * pinned bar to ask to join (sign-in first; the server decides).
  */
+/** A game's length in minutes, from its start and end (HH:MM[:SS]); 60 when it can't be read. */
+function gameMinutes(start: string | null, end: string | null): number {
+  const m = (t: string | null) => (t && /^\d{2}:\d{2}/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : NaN);
+  const d = m(end) - m(start);
+  return Number.isFinite(d) && d > 0 ? d : 60;
+}
+
 /**
  * A website link (/game/<words>-<code>) is turned into the game's id first, then the screen opens again with it,
  * so everything below works with the real id.
@@ -268,6 +275,25 @@ function GameView() {
               <JoinPanel join={join} full={spotsLeft === 0} link={link} />
             )}
 
+            {isHost && (closed || clock?.over) ? (
+              <Button
+                label="Host again"
+                onPress={() =>
+                  router.push({
+                    pathname: '/game/new',
+                    params: {
+                      ...(game.turf_id && turf ? { turfId: game.turf_id, turfName: turf.name } : {}),
+                      sport: game.sport ?? '',
+                      players: String(game.max_players ?? ''),
+                      price: String(game.price_per_player ?? 0),
+                      skill: game.skill_level ?? 'all',
+                      start: (game.start_time ?? '').slice(0, 5),
+                      mins: String(gameMinutes(game.start_time, game.end_time)),
+                    },
+                  })
+                }
+              />
+            ) : null}
             <View style={styles.row}>
               {!closed && !clock?.over ? <Button label="Add to calendar" variant="secondary" onPress={addToCalendar} /> : null}
               <Button label="Share game" variant="secondary" onPress={shareGame} />
