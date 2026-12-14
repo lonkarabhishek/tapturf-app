@@ -1,4 +1,4 @@
-import { API_BASE } from "@/config";
+import { API_BASE } from '@/config';
 
 /**
  * The tapturf.in API, called the way the website calls it: JSON, and when
@@ -32,20 +32,15 @@ export type ApiResult<T> =
 
 const TIMEOUT_MS = 15_000;
 
-export async function api<T>(
-  path: string,
-  init: RequestInit & { auth?: boolean; timeoutMs?: number } = {},
-): Promise<ApiResult<T>> {
+export async function api<T>(path: string, init: RequestInit & { auth?: boolean; timeoutMs?: number } = {}): Promise<ApiResult<T>> {
   const { auth, headers, timeoutMs, ...rest } = init;
   const h = new Headers(headers);
-  h.set("Accept", "application/json");
-  if (rest.body && !h.has("Content-Type"))
-    h.set("Content-Type", "application/json");
+  h.set('Accept', 'application/json');
+  if (rest.body && !h.has('Content-Type')) h.set('Content-Type', 'application/json');
   if (auth) {
     const token = await getToken();
-    if (!token)
-      return { ok: false, status: 401, error: "Please sign in first." };
-    h.set("Authorization", `Bearer ${token}`);
+    if (!token) return { ok: false, status: 401, error: 'Please sign in first.' };
+    h.set('Authorization', `Bearer ${token}`);
   }
 
   const controller = new AbortController();
@@ -71,21 +66,19 @@ export async function api<T>(
       return {
         ok: false,
         status: res.status,
-        error: typeof msg === "string" ? msg : `Request failed (${res.status})`,
-        ...(typeof reason === "string" ? { reason } : {}),
-        ...(typeof field === "string" ? { field } : {}),
-        ...(typeof problem === "string" ? { problem } : {}),
+        error: typeof msg === 'string' ? msg : `Request failed (${res.status})`,
+        ...(typeof reason === 'string' ? { reason } : {}),
+        ...(typeof field === 'string' ? { field } : {}),
+        ...(typeof problem === 'string' ? { problem } : {}),
       };
     }
     return { ok: true, status: res.status, body: body as T };
   } catch (e) {
-    const aborted = e instanceof Error && e.name === "AbortError";
+    const aborted = e instanceof Error && e.name === 'AbortError';
     return {
       ok: false,
       status: 0,
-      error: aborted
-        ? "TapTurf took too long to answer."
-        : "No connection. Check your internet and try again.",
+      error: aborted ? 'TapTurf took too long to answer.' : 'No connection. Check your internet and try again.',
     };
   } finally {
     clearTimeout(timer);

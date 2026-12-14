@@ -1,19 +1,19 @@
-import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { BallSwitch } from "@/components/ball-switch";
-import { Button } from "@/components/button";
-import { TextField } from "@/components/inputs";
-import { Loading, Notice } from "@/components/notice";
-import { Screen } from "@/components/screen";
-import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
-import { useSession } from "@/lib/auth";
-import { fetchProfile, type Profile } from "@/lib/me";
+import { BallSwitch } from '@/components/ball-switch';
+import { Button } from '@/components/button';
+import { TextField } from '@/components/inputs';
+import { Loading, Notice } from '@/components/notice';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/lib/auth';
+import { fetchProfile, type Profile } from '@/lib/me';
 import {
   AVAILABILITY_TEXT,
   checkUsername,
@@ -31,7 +31,7 @@ import {
   type EmailPrefs,
   type PhotoState,
   type Saved,
-} from "@/lib/profileEdit";
+} from '@/lib/profileEdit';
 
 /**
  * Edit your profile in the app: photo, name, username, "Let others find
@@ -41,8 +41,7 @@ import {
  * rule again. The email address and the phone number are never shown.
  */
 
-const TAG_DETAIL =
-  "Friends who score live matches can tag you as a player. Off also hides your profile page, the “Managed by” line on turfs you run and your name on tournaments you started.";
+const TAG_DETAIL = 'Friends who score live matches can tag you as a player. Off also hides your profile page, the “Managed by” line on turfs you run and your name on tournaments you started.';
 
 export default function EditProfileScreen() {
   const session = useSession();
@@ -51,12 +50,10 @@ export default function EditProfileScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<PhotoState | null>(null);
   const [prefs, setPrefs] = useState<EmailPrefs | null>(null);
-  const [name, setName] = useState("");
-  const [username, setUsername] = useState("");
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [taggable, setTaggable] = useState(true);
-  const [avail, setAvail] = useState<{ u: string; a: Availability } | null>(
-    null,
-  );
+  const [avail, setAvail] = useState<{ u: string; a: Availability } | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ good: boolean; text: string } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -67,7 +64,7 @@ export default function EditProfileScreen() {
   const take = (p: Profile) => {
     setProfile(p);
     setName(p.name);
-    setUsername(p.username ?? "");
+    setUsername(p.username ?? '');
     setTaggable(p.taggable !== false);
   };
 
@@ -87,16 +84,13 @@ export default function EditProfileScreen() {
   }, [session]);
 
   const u = username.trim();
-  const current = profile?.username ?? "";
+  const current = profile?.username ?? '';
   const usernameChanged = !!u && u.toLowerCase() !== current;
-  const localProblem: Availability | null =
-    usernameChanged && !USERNAME_RE.test(u) ? "bad" : null;
-  const availability: Availability = !usernameChanged
-    ? "idle"
-    : (localProblem ?? (avail?.u === u ? avail.a : "checking"));
+  const localProblem: Availability | null = usernameChanged && !USERNAME_RE.test(u) ? 'bad' : null;
+  const availability: Availability = !usernameChanged ? 'idle' : (localProblem ?? (avail?.u === u ? avail.a : 'checking'));
 
   useEffect(() => {
-    if (availability !== "checking") return;
+    if (availability !== 'checking') return;
     let live = true;
     const t = setTimeout(async () => {
       const a = await checkUsername(u);
@@ -108,28 +102,15 @@ export default function EditProfileScreen() {
     };
   }, [availability, u]);
 
-  if (!session)
-    return (
-      <Notice
-        title="Sign in first"
-        body="Your profile is your TapTurf account. Sign in on the Me tab."
-      />
-    );
-  if (loadError)
-    return <Notice title="Couldn't open your profile" body={loadError} />;
+  if (!session) return <Notice title="Sign in first" body="Your profile is your TapTurf account. Sign in on the Me tab." />;
+  if (loadError) return <Notice title="Couldn't open your profile" body={loadError} />;
   if (!profile) return <Loading kind="page" />;
 
   const nameOk = name.trim().length >= 1;
   const nameChanged = name.trim() !== profile.name;
-  const tagChanged =
-    taggable !== (profile.taggable !== false) && (!!u || !!profile.username);
-  const usernameOk =
-    !usernameChanged || availability === "ok" || availability === "unknown";
-  const canSave =
-    !saving &&
-    nameOk &&
-    usernameOk &&
-    (nameChanged || usernameChanged || tagChanged);
+  const tagChanged = taggable !== (profile.taggable !== false) && (!!u || !!profile.username);
+  const usernameOk = !usernameChanged || availability === 'ok' || availability === 'unknown';
+  const canSave = !saving && nameOk && usernameOk && (nameChanged || usernameChanged || tagChanged);
 
   const save = async () => {
     setSaving(true);
@@ -142,15 +123,13 @@ export default function EditProfileScreen() {
     setSaving(false);
     if (r.ok) {
       take(r.profile);
-      setMsg({ good: true, text: "Saved. Your profile shows the change now." });
+      setMsg({ good: true, text: 'Saved. Your profile shows the change now.' });
     } else setMsg({ good: false, text: r.error });
   };
 
   const photoDone = (r: Saved) => {
     if (r.ok) {
-      setProfile((p) =>
-        p ? { ...p, profile_image_url: r.profile.profile_image_url } : p,
-      );
+      setProfile((p) => (p ? { ...p, profile_image_url: r.profile.profile_image_url } : p));
       setPhotoMsg(null);
     } else setPhotoMsg(r.error);
   };
@@ -160,13 +139,13 @@ export default function EditProfileScreen() {
     let picked: ImagePicker.ImagePickerResult;
     try {
       picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 1,
       });
     } catch {
-      setPhotoMsg("Could not open your photos. Try again.");
+      setPhotoMsg('Could not open your photos. Try again.');
       return;
     }
     const a = picked.canceled ? null : picked.assets?.[0];
@@ -188,18 +167,18 @@ export default function EditProfileScreen() {
     setEmailMsg(null);
     const r = await setEmailPref(key, on);
     setEmailBusy(null);
-    if (typeof r === "string") setEmailMsg(r);
+    if (typeof r === 'string') setEmailMsg(r);
     else setPrefs(r);
   };
 
   const pic = profile.profile_image_url;
   const initials =
     profile.name
-      .split(" ")
+      .split(' ')
       .filter(Boolean)
       .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("") || "?";
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || '?';
   const canUpload = !!photo?.upload && !!photo.ready;
 
   return (
@@ -211,70 +190,29 @@ export default function EditProfileScreen() {
             backgroundColor: theme.backgroundElement,
             borderColor: theme.border,
           },
-        ]}
-      >
+        ]}>
         <View style={styles.photoRow}>
           {pic ? (
-            <Image
-              source={{ uri: pic }}
-              style={styles.avatar}
-              contentFit="cover"
-              accessibilityLabel="Your profile photo"
-            />
+            <Image source={{ uri: pic }} style={styles.avatar} contentFit="cover" accessibilityLabel="Your profile photo" />
           ) : (
-            <View
-              style={[
-                styles.avatar,
-                styles.initials,
-                { backgroundColor: theme.backgroundSelected },
-              ]}
-            >
+            <View style={[styles.avatar, styles.initials, { backgroundColor: theme.backgroundSelected }]}>
               <ThemedText style={styles.initialsText}>{initials}</ThemedText>
             </View>
           )}
           <View style={styles.flex}>
             <ThemedText type="smallBold">Profile photo</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {canUpload
-                ? "Every photo is checked before it shows."
-                : photo
-                  ? "Uploading a photo isn't available right now."
-                  : "Shows on your profile, games and lineups."}
+              {canUpload ? 'Every photo is checked before it shows.' : photo ? "Uploading a photo isn't available right now." : 'Shows on your profile, games and lineups.'}
             </ThemedText>
           </View>
         </View>
         <View style={styles.buttons}>
-          {canUpload ? (
-            <Button
-              label={pic ? "Change photo" : "Choose a photo"}
-              onPress={() => void choosePhoto()}
-              loading={photoBusy}
-              disabled={photoBusy}
-            />
-          ) : null}
-          {photo?.google && photo.google !== pic ? (
-            <Button
-              label="Use my Google photo"
-              variant="secondary"
-              onPress={() => void run(pickGooglePhoto)}
-              disabled={photoBusy}
-            />
-          ) : null}
-          {pic ? (
-            <Button
-              label="Remove photo"
-              variant="secondary"
-              onPress={() => void run(removePhoto)}
-              disabled={photoBusy}
-            />
-          ) : null}
+          {canUpload ? <Button label={pic ? 'Change photo' : 'Choose a photo'} onPress={() => void choosePhoto()} loading={photoBusy} disabled={photoBusy} /> : null}
+          {photo?.google && photo.google !== pic ? <Button label="Use my Google photo" variant="secondary" onPress={() => void run(pickGooglePhoto)} disabled={photoBusy} /> : null}
+          {pic ? <Button label="Remove photo" variant="secondary" onPress={() => void run(removePhoto)} disabled={photoBusy} /> : null}
         </View>
         {photoMsg ? (
-          <ThemedText
-            type="small"
-            style={{ color: theme.danger }}
-            accessibilityRole="alert"
-          >
+          <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
             {photoMsg}
           </ThemedText>
         ) : null}
@@ -287,38 +225,23 @@ export default function EditProfileScreen() {
             backgroundColor: theme.backgroundElement,
             borderColor: theme.border,
           },
-        ]}
-      >
-        <TextField
-          label="Name"
-          value={name}
-          onChangeText={setName}
-          maxLength={60}
-          autoCapitalize="words"
-          error={!nameOk ? "Your name can't be empty." : null}
-          hint="Shows on your profile, games and scorecards."
-        />
+        ]}>
+        <TextField label="Name" value={name} onChangeText={setName} maxLength={60} autoCapitalize="words" error={!nameOk ? "Your name can't be empty." : null} hint="Shows on your profile, games and scorecards." />
         <TextField
           label="Username"
           value={username}
-          onChangeText={(t) => setUsername(t.replace(/\s/g, ""))}
+          onChangeText={(t) => setUsername(t.replace(/\s/g, ''))}
           maxLength={20}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="e.g. asha_rao"
-          error={
-            availability === "taken" ||
-            availability === "reserved" ||
-            availability === "bad"
-              ? AVAILABILITY_TEXT[availability]
-              : null
-          }
+          error={availability === 'taken' || availability === 'reserved' || availability === 'bad' ? AVAILABILITY_TEXT[availability] : null}
           hint={
-            availability === "ok" || availability === "checking"
+            availability === 'ok' || availability === 'checking'
               ? AVAILABILITY_TEXT[availability]
               : profile.username
                 ? `tapturf.in/u/${profile.username}. You can change it 3 times in 30 days.`
-                : "Pick one so friends can find and tag you."
+                : 'Pick one so friends can find and tag you.'
           }
         />
         <View style={styles.switchRow}>
@@ -328,25 +251,11 @@ export default function EditProfileScreen() {
               {TAG_DETAIL}
             </ThemedText>
           </View>
-          <BallSwitch
-            value={taggable}
-            onChange={setTaggable}
-            disabled={!u}
-            accessibilityLabel="Let others find and tag me"
-          />
+          <BallSwitch value={taggable} onChange={setTaggable} disabled={!u} accessibilityLabel="Let others find and tag me" />
         </View>
-        <Button
-          label="Save"
-          onPress={() => void save()}
-          disabled={!canSave}
-          loading={saving}
-        />
+        <Button label="Save" onPress={() => void save()} disabled={!canSave} loading={saving} />
         {msg ? (
-          <ThemedText
-            type="small"
-            style={{ color: msg.good ? theme.text : theme.danger }}
-            accessibilityRole={msg.good ? undefined : "alert"}
-          >
+          <ThemedText type="small" style={{ color: msg.good ? theme.text : theme.danger }} accessibilityRole={msg.good ? undefined : 'alert'}>
             {msg.text}
           </ThemedText>
         ) : null}
@@ -356,7 +265,7 @@ export default function EditProfileScreen() {
             variant="secondary"
             onPress={() =>
               router.push({
-                pathname: "/u/[username]",
+                pathname: '/u/[username]',
                 params: { username: profile.username as string },
               })
             }
@@ -372,20 +281,16 @@ export default function EditProfileScreen() {
               backgroundColor: theme.backgroundElement,
               borderColor: theme.border,
             },
-          ]}
-        >
+          ]}>
           <ThemedText type="smallBold">Emails</ThemedText>
           {prefs.has ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
-                We email the address Google confirmed for your account. Only you
-                see these settings.
+                We email the address Google confirmed for your account. Only you see these settings.
               </ThemedText>
               {prefs.suppressed ? (
                 <ThemedText type="small" style={{ color: theme.danger }}>
-                  Emails to your address bounced or were marked as spam, so we
-                  stopped sending them. If that&apos;s a mistake, write to
-                  info@tapturf.in.
+                  Emails to your address bounced or were marked as spam, so we stopped sending them. If that&apos;s a mistake, write to info@tapturf.in.
                 </ThemedText>
               ) : null}
               {EMAIL_SWITCHES.filter((s) => prefs[s.key] !== null).map((s) => (
@@ -396,20 +301,11 @@ export default function EditProfileScreen() {
                       {s.detail}
                     </ThemedText>
                   </View>
-                  <BallSwitch
-                    value={!!prefs[s.key]}
-                    onChange={(v) => void flip(s.key, v)}
-                    disabled={!!emailBusy}
-                    accessibilityLabel={s.label}
-                  />
+                  <BallSwitch value={!!prefs[s.key]} onChange={(v) => void flip(s.key, v)} disabled={!!emailBusy} accessibilityLabel={s.label} />
                 </View>
               ))}
               {emailMsg ? (
-                <ThemedText
-                  type="small"
-                  style={{ color: theme.danger }}
-                  accessibilityRole="alert"
-                >
+                <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
                   {emailMsg}
                 </ThemedText>
               ) : null}
@@ -419,8 +315,7 @@ export default function EditProfileScreen() {
             </>
           ) : (
             <ThemedText type="small" themeColor="textSecondary">
-              We email only an address Google has confirmed, and this account
-              has none yet.
+              We email only an address Google has confirmed, and this account has none yet.
             </ThemedText>
           )}
         </View>
@@ -437,14 +332,14 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
-  photoRow: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   avatar: { width: 72, height: 72, borderRadius: 36 },
-  initials: { alignItems: "center", justifyContent: "center" },
+  initials: { alignItems: 'center', justifyContent: 'center' },
   initialsText: { fontSize: 24, lineHeight: 30, fontWeight: 700 },
   buttons: { gap: Spacing.two },
   switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.three,
     minHeight: 56,
   },

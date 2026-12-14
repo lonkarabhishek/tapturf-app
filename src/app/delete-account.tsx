@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -47,8 +47,11 @@ export default function DeleteAccountScreen() {
     const r = await deletionAsk();
     if ('state' in r && r.state === 'waiting') {
       haptic.success();
-      await signOut();
       setDone(r.due);
+      // Signing out brings the sign-in screen back over everything, so say when it will be erased first.
+      const due = r.due;
+      if (Platform.OS === 'web') await signOut();
+      else Alert.alert(CLOSE_COPY.doneTitle, `${doneLine(due)} ${CLOSE_COPY.doneKeep}`, [{ text: 'OK', onPress: () => void signOut() }], { cancelable: false });
     } else {
       setError(errorLine('error' in r ? r.error : null));
     }
@@ -131,7 +134,16 @@ export default function DeleteAccountScreen() {
             </ThemedText>
           </Card>
           <Pressable onPress={() => setAgree((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: agree }} style={styles.agree}>
-            <View style={[styles.box, { borderColor: theme.text, backgroundColor: agree ? theme.danger : 'transparent' }]}>{agree ? <ThemedText style={styles.tick}>✓</ThemedText> : null}</View>
+            <View
+              style={[
+                styles.box,
+                {
+                  borderColor: theme.text,
+                  backgroundColor: agree ? theme.danger : 'transparent',
+                },
+              ]}>
+              {agree ? <ThemedText style={styles.tick}>✓</ThemedText> : null}
+            </View>
             <ThemedText type="small" style={styles.flex}>
               {CLOSE_COPY.agree}
             </ThemedText>
@@ -140,7 +152,11 @@ export default function DeleteAccountScreen() {
         </>
       )}
       {error ? (
-        <ThemedText type="small" style={{ color: error === CLOSE_COPY.kept ? theme.primary : theme.danger }}>
+        <ThemedText
+          type="small"
+          style={{
+            color: error === CLOSE_COPY.kept ? theme.primary : theme.danger,
+          }}>
           {error}
         </ThemedText>
       ) : null}
@@ -151,7 +167,19 @@ export default function DeleteAccountScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   step: { gap: 2, marginBottom: Spacing.two },
-  agree: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 48 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  agree: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 48,
+  },
+  box: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tick: { color: '#fff', fontWeight: '800', fontSize: 14, lineHeight: 18 },
 });

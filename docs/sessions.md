@@ -949,3 +949,9 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - The medal sheet's "pick a username on tapturf.in" and the welcome note now point to Edit profile.
 - Still on tapturf.in (needs a website change or Firebase phone OTP in the app): adding a phone number, WhatsApp sharing, an auction's logo and day, tournament management, claiming another turf.
 - Web test with stand-ins (no real tapturf.in writes): taken, bad and free usernames, save, switch, email switch, Google photo, remove photo, auction settings refusing a 0 base price then saving with the day and tournament kept. iOS and Android bundles build. Not checked on a phone.
+
+### 14 Dec · new sign-in screen, and signing out goes back to it
+- Abhishek: "once logged out, take the user to login page" and "make the log in sexier". The sign-in screen is now a night turf: dark pine with mowed stripes, the halfway line and a softly glowing centre circle, the logo, "YOUR GAME STARTS HERE" over a line that turns (find a turf, join a game, score it, run an auction), then Continue with Apple (white, iPhone) and Continue with Google, Skip for now, Terms and Privacy. Motion stops with Reduce Motion. Sign-in itself is unchanged.
+- Signing out (from Settings, the live panel or Me) now closes the open screens and shows the sign-in screen. Asking to delete the account first says when it will be erased, then signs out.
+- Also fixed: the last commit had run prettier without the project's flags; the files are back in the project's style.
+- Web check with stand-ins: the screen, Skip, and sign out bringing it back. iOS and Android bundles build. Not checked on a phone.
