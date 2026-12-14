@@ -974,3 +974,7 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 
 ### 14 Dec · the tab bar stays
 - Abhishek: "the liquid glass nav bar which gets hidden, no need to hide it". The iPhone's glass tab bar no longer shrinks when a page scrolls down (minimizeBehavior "never"); it is the same JavaScript setting, so it reaches build 9 as an update. iOS and Android bundles build. Not checked on a phone.
+
+### 14 Dec · sign-in screen as Abhishek's mock-up
+- Abhishek: "Can you make the login screen like this instead pls", with a mock-up. Rebuilt top to bottom as it: forest green and cream; "TapTurf" and "Explore" at the top; a rounded picture card of a floodlit five-a-side turf at night with net fencing, lines and both goals (components/login-turf.tsx, drawn in the app, because the mock-up's photo is labelled with another company's name); "BUILT FOR THE LOVE OF PLAY"; "Life's better on the turf."; "Find your game. Meet your people. Make every match count."; Continue with Apple (iPhone, Apple's own button); Continue with Google with Google's G (outlined on iPhone, cream where it is the only button); "Explore as a guest"; the Terms and Privacy Policy line. Sign-in itself unchanged. The picture card shrinks on small phones and the screen scrolls if it must.
+- Web check at 390 and 375 px. iOS and Android bundles build. Not checked on a phone.

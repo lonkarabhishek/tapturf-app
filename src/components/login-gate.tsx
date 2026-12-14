@@ -1,13 +1,13 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askSignIn } from '@/components/live-panel';
-import { LoginHero } from '@/components/login-hero';
+import { LoginTurf } from '@/components/login-turf';
 import { Spacing } from '@/constants/theme';
 import { readKey, writeKey } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
@@ -34,29 +34,40 @@ export async function needsGate(): Promise<boolean> {
 
 /**
  * The sign-in screen: shown on first start and again after signing out.
- * Nothing but signing in (which also makes a new TapTurf account) and Skip
- * for now, since the tools and the scorer work without an account. It sits
- * over the app, so a link the app was opened with is still there underneath.
+ * Nothing but signing in (which also makes a new TapTurf account) and
+ * exploring as a guest, since the tools and the scorer work without an
+ * account. It sits over the app, so a link the app was opened with is still
+ * there underneath once it is done.
  *
- * Laid out like the site owner's reference (14 Dec 2026), in TapTurf's own
- * colours: a full-bleed picture (a turf at night, components/login-hero.tsx)
- * fading into pine, the name in white at the top, and a frosted sheet at the
- * bottom with a two-line headline, one line under it and the ways in. The
- * frost is layered colour (no blur module, so no new native build). Motion
- * (the picture drifting in, the sheet rising) stops for Reduce Motion.
+ * As the site owner's mock-up (14 Dec 2026), in TapTurf's forest green and
+ * cream: the name and Explore at the top, a rounded picture of a floodlit
+ * turf at night (components/login-turf.tsx, drawn in the app: the mock-up's
+ * photo was someone else's), "BUILT FOR THE LOVE OF PLAY", the headline,
+ * one line, Continue with Apple (iPhone), Continue with Google, Explore as a
+ * guest, and the Terms. Motion (the card and the text rising in) stops for
+ * Reduce Motion.
  */
 
-const NIGHT = '#141E18';
+const FOREST = '#17241C';
 const CREAM = '#F6F1E7';
-const LILAC = '#B5A2DC';
-const PINE = '#2A3B30';
+const MUTED = '#9DB8A4';
+
+function GoogleG({ size = 20 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityElementsHidden importantForAccessibility="no">
+      <Path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <Path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <Path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <Path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </Svg>
+  );
+}
 
 export function LoginGate({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   const [apple, setApple] = useState(false);
   const [rise] = useState(() => new Animated.Value(0));
-  const [drift] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let live = true;
@@ -64,24 +75,14 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((still) => {
         if (!live) return;
-        if (still) {
-          rise.setValue(1);
-          drift.setValue(1);
-          return;
-        }
-        Animated.parallel([
-          Animated.timing(drift, { toValue: 1, duration: 1400, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-          Animated.timing(rise, { toValue: 1, duration: 800, delay: 250, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]).start();
+        if (still) return rise.setValue(1);
+        Animated.timing(rise, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       })
-      .catch(() => {
-        rise.setValue(1);
-        drift.setValue(1);
-      });
+      .catch(() => rise.setValue(1));
     return () => {
       live = false;
     };
-  }, [rise, drift]);
+  }, [rise]);
 
   const finish = async () => {
     await writeKey(GATE_KEY, '1');
@@ -110,109 +111,102 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
     }
   };
 
-  const heroH = Math.round(height * 0.72);
   const ios = Platform.OS === 'ios' && apple;
+  const cardW = width - Spacing.four * 2;
+  // The picture takes what the words and buttons leave, between 170 and 360 points tall.
+  const cardH = Math.max(170, Math.min(360, height - (ios ? 560 : 500)));
+  const up = (by: number) => ({ opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] });
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: NIGHT }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: FOREST }]}>
       <StatusBar style="light" />
-      <Animated.View
-        style={[styles.hero, { height: heroH, opacity: drift.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }), transform: [{ scale: drift.interpolate({ inputRange: [0, 1], outputRange: [1.08, 1] }) }] }]}
-        pointerEvents="none">
-        <LoginHero width={width} height={heroH} />
-      </Animated.View>
-
       <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
-        <View style={styles.top}>
-          <Text style={styles.brand} accessibilityRole="header">
-            TapTurf
-          </Text>
-        </View>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false} showsVerticalScrollIndicator={false}>
+          <View style={styles.top}>
+            <Text style={styles.brand} accessibilityRole="header">
+              TapTurf
+            </Text>
+            <Pressable onPress={() => void finish()} accessibilityRole="button" accessibilityLabel="Explore TapTurf without signing in" hitSlop={12}>
+              <Text style={styles.explore}>{'Explore \u2197'}</Text>
+            </Pressable>
+          </View>
 
-        <Animated.View style={[styles.sheet, { opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
-          <LinearGradient colors={['rgba(246,241,231,0.16)', 'rgba(246,241,231,0.05)']} style={StyleSheet.absoluteFill} />
-          <Text style={styles.headline}>{'Your turf.\nYour game.'}</Text>
-          <Text style={styles.body}>Find a turf near you, join a game tonight and score it ball by ball.</Text>
+          <Animated.View style={[styles.card, { height: cardH }, up(20)]}>
+            <LoginTurf width={cardW} height={cardH} />
+          </Animated.View>
 
-          {ios ? (
-            <AppleAuthentication.AppleAuthenticationButton
-              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-              cornerRadius={999}
-              style={styles.apple}
-              onPress={() => void withApple()}
-            />
-          ) : null}
+          <Animated.View style={[styles.words, up(30)]}>
+            <Text style={styles.kicker}>BUILT FOR THE LOVE OF PLAY</Text>
+            <Text style={styles.headline}>{"Life's better\non the turf."}</Text>
+            <Text style={styles.body}>Find your game. Meet your people. Make every match count.</Text>
+          </Animated.View>
 
-          <View style={ios ? styles.row : styles.column}>
+          <Animated.View style={[styles.buttons, up(40)]}>
+            {ios ? (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                cornerRadius={999}
+                style={styles.apple}
+                onPress={() => void withApple()}
+              />
+            ) : null}
             <Pressable
               onPress={() => void google()}
               disabled={!!busy}
               accessibilityRole="button"
               accessibilityLabel="Continue with Google"
-              style={({ pressed }) => [styles.pill, ios ? styles.glass : styles.solid, ios && styles.grow, (pressed || busy === 'google') && styles.pressed]}>
+              style={({ pressed }) => [styles.google, ios ? styles.outline : styles.solid, (pressed || busy === 'google') && styles.pressed]}>
               {busy === 'google' ? (
-                <ActivityIndicator color={ios ? CREAM : PINE} />
+                <ActivityIndicator color={ios ? CREAM : FOREST} />
               ) : (
                 <>
-                  <Text style={[styles.pillText, { color: ios ? CREAM : PINE }]}>{ios ? 'Google' : 'Continue with Google'}</Text>
-                  <View style={[styles.arrow, { backgroundColor: ios ? LILAC : PINE }]}>
-                    <Text style={[styles.arrowText, { color: ios ? PINE : CREAM }]}>{'\u2192'}</Text>
-                  </View>
+                  <GoogleG />
+                  <Text style={[styles.googleText, { color: ios ? CREAM : FOREST }]}>Continue with Google</Text>
                 </>
               )}
             </Pressable>
-            <Pressable onPress={() => void finish()} accessibilityRole="button" accessibilityLabel="Skip for now" style={({ pressed }) => [styles.pill, styles.glass, pressed && styles.pressed]}>
-              <Text style={[styles.pillText, { color: CREAM }]}>Skip for now</Text>
+            <Pressable onPress={() => void finish()} accessibilityRole="button" hitSlop={8} style={styles.guest}>
+              <Text style={styles.guestText}>{'Explore as a guest  \u2192'}</Text>
             </Pressable>
-          </View>
-
-          <Text style={styles.legal}>
-            New here? Signing in makes your free account. By continuing you agree to the{' '}
-            <Text style={styles.link} onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/terms`).catch(() => {})}>
-              Terms
-            </Text>{' '}
-            and{' '}
-            <Text style={styles.link} onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/privacy`).catch(() => {})}>
-              Privacy policy
+            <Text style={styles.legal}>
+              By continuing, you agree to our{' '}
+              <Text style={styles.link} onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/terms`).catch(() => {})}>
+                Terms
+              </Text>{' '}
+              and{' '}
+              <Text style={styles.link} onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/privacy`).catch(() => {})}>
+                Privacy Policy
+              </Text>
+              .
             </Text>
-            .
-          </Text>
-        </Animated.View>
+          </Animated.View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { position: 'absolute', top: 0, left: 0, right: 0 },
-  fill: { flex: 1, justifyContent: 'space-between' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  fill: { flex: 1 },
+  scroll: { flexGrow: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, justifyContent: 'space-between', gap: Spacing.four },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.two },
   brand: { color: CREAM, fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4 },
-  sheet: {
-    marginHorizontal: 12,
-    marginBottom: Spacing.two,
-    padding: Spacing.four,
-    gap: Spacing.three,
-    borderRadius: 32,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(42,59,48,0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(246,241,231,0.18)',
-  },
-  headline: { color: CREAM, fontSize: 38, lineHeight: 42, fontWeight: '800', letterSpacing: -1 },
-  body: { color: 'rgba(246,241,231,0.75)', fontSize: 16, lineHeight: 22, marginTop: -4 },
+  explore: { color: CREAM, fontSize: 15, fontWeight: '600', opacity: 0.85 },
+  card: { borderRadius: 28, overflow: 'hidden', backgroundColor: '#0A120D' },
+  words: { gap: Spacing.two },
+  kicker: { color: MUTED, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 2 },
+  headline: { color: CREAM, fontSize: 38, lineHeight: 43, fontWeight: '800', letterSpacing: -1 },
+  body: { color: 'rgba(246,241,231,0.72)', fontSize: 16, lineHeight: 22 },
+  buttons: { gap: 12 },
   apple: { width: '100%', height: 56 },
-  row: { flexDirection: 'row', gap: 10 },
-  column: { gap: 10 },
-  grow: { flex: 1.5 },
-  pill: { height: 56, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, gap: 10 },
-  solid: { backgroundColor: CREAM, justifyContent: 'space-between', paddingLeft: 22, paddingRight: 6 },
-  glass: { backgroundColor: 'rgba(246,241,231,0.14)', borderWidth: 1, borderColor: 'rgba(246,241,231,0.22)' },
-  pillText: { fontSize: 16, fontWeight: '700' },
-  arrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 20, fontWeight: '700', lineHeight: 24 },
+  google: { height: 56, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  outline: { borderWidth: 1.5, borderColor: 'rgba(246,241,231,0.4)' },
+  solid: { backgroundColor: CREAM },
+  googleText: { fontSize: 17, fontWeight: '600' },
   pressed: { opacity: 0.7 },
-  legal: { color: 'rgba(246,241,231,0.55)', fontSize: 12, lineHeight: 17, textAlign: 'center' },
-  link: { color: LILAC },
+  guest: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
+  guestText: { color: CREAM, fontSize: 15, fontWeight: '600' },
+  legal: { color: 'rgba(246,241,231,0.5)', fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  link: { color: CREAM, textDecorationLine: 'underline' },
 });
