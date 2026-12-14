@@ -23,6 +23,7 @@ import { tournamentSecret } from '@/lib/tournamentHost';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
 import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
 import { noteRecentLive } from '@/lib/recentLive';
+import { countPageView } from '@/lib/siteCounts';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 
 type Tab = 'home' | 'matches' | 'table';
@@ -132,6 +133,7 @@ export default function TournamentScreen() {
   const liveFix = res ? (res.fixtures.find((r) => r.state === 'live') ?? null) : null;
   const tName = data?.tournament.name ?? '';
   useEffect(() => {
+    if (validTournamentCode(code)) countPageView('tournament', code);
     if (tName && validTournamentCode(code)) noteRecentLive({ kind: 'tournament', code, title: tName, sub: 'Tournament' });
   }, [tName, code]);
   const cardState = useMemo(() => {

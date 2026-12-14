@@ -27,6 +27,7 @@ import { deriveBoard } from '@/shared/board/index';
 import type { Board, BoardView } from '@/shared/board/types';
 import { derive, type AwardLine, type MatchView, type Match } from '@/shared/cricket/scoring';
 import { noteRecentLive } from '@/lib/recentLive';
+import { countPageView } from '@/lib/siteCounts';
 import { freshness, nextPoll } from '@/shared/live/follow';
 
 /**
@@ -273,6 +274,10 @@ export default function FollowScreen() {
     return { title: line, subtitle: tour ? `${names} · ${tour.t.name}` : names };
   }, [view, tour]);
   useLiveCard(ok ? `live:${code}` : null, cardState, data?.status === 'live', `/live/${code}`);
+  // A view, counted as the website counts one (src/lib/siteCounts.ts).
+  useEffect(() => {
+    if (ok) countPageView('live', code);
+  }, [ok, code]);
   // Home's "last live" card (src/lib/recentLive.ts).
   const recentTitle = view?.cricket ? `${view.cricket.teams.a.name} v ${view.cricket.teams.b.name}` : view?.board ? `${view.board.teams.a.name} v ${view.board.teams.b.name}` : '';
   const recentSub = (view?.cricket?.headline ?? view?.board?.headline ?? (data?.status === 'done' ? 'Finished' : 'Live score')) || '';

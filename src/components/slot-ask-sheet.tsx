@@ -11,6 +11,7 @@ import { slotAskMessage } from '@/shared/slotAsk/message';
 import { clockLabel, shortDate } from '@/shared/slotAsk/slots';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
 import { countContactTap } from '@/lib/turfCounts';
+import { countSlotAsk } from '@/lib/siteCounts';
 import { haptic } from '@/lib/haptics';
 
 /**
@@ -105,6 +106,7 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
     onClose();
     haptic.success();
     countContactTap(turfId, 'whatsapp', 'slot_ask');
+    countSlotAsk({ turf: turfId, date, hour: Math.floor(m / 60), minute: m % 60, minutes, sport: sport?.toLowerCase() ?? null, players });
     void Linking.openURL(`https://wa.me/${whatsapp.digits}?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
