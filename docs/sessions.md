@@ -966,3 +966,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 ### 14 Dec · App Store drafts
 - docs/app-store-listing.md: name, subtitle, promotional text, description, keywords, App Privacy answers (each with why, and [Check] where only Abhishek can confirm), age rating, review notes for Apple. docs/screenshots: 5 drafts from the web build (sign-in, Home, Tools, Toss, Games); iPhone screenshots from build 8 are better.
 - Wording: Home's sign-in card and two hints said "the same Google account"; with Apple sign-in on, they now say "Sign in" and "the same account".
+
+### 14 Dec · build 9; the sign-in screen again, after Abhishek's reference
+- Build 1.0.0 (9) made in the cloud (no Mac needed: EAS had the app, widget and App Group signing from build 8) and sent to TestFlight automatically. It carries everything up to "14 Dec · sign-in wording"; later changes reach it as updates.
+- Abhishek: "I dont like the app screen still tho / Very bad rn bro / Something like this can we? / Dont copy the color, use our app colors / Sign-in screen only", with a fitness app concept. Redone in that layout and TapTurf's colours (pine, oatmeal, cream, lilac): a full-bleed picture of a turf at night under floodlights (stumps struck, a bail flying, a white ball with a lilac trail; drawn in the app, so no photo rights needed) fading into pine; "TapTurf" in white at the top left; a frosted sheet (layered colour, no blur module, so no new build) with "Your turf. Your game.", one line, Continue with Apple (iPhone), a Google pill with a round arrow, Skip for now, Terms and Privacy. Sign-in itself unchanged.
+- Web check at 390 and 375 px. iOS and Android bundles build. Not checked on a phone.
