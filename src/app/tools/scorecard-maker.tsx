@@ -1,5 +1,5 @@
 import * as Sharing from 'expo-sharing';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Platform, Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { describeResult } from '@/shared/cricket/nrr';
+import { logToolUse } from '@/lib/toolUse';
 import { parseOvers } from '@/shared/cricket/overs';
 
 /**
@@ -147,6 +148,11 @@ export default function ScorecardMakerScreen() {
 
   const card: Form = { ...f, result: ownResult ? f.result : suggested };
   const ready = card.aName.trim() !== '' && card.bName.trim() !== '' && card.aRuns !== '' && card.bRuns !== '';
+  // A card with both teams and both scores in: one finished use per visit (as the website's page load).
+  const [visit] = useState(() => String(Date.now()));
+  useEffect(() => {
+    if (ready) logToolUse('scorecard_maker', 'finished', { once: visit });
+  }, [ready, visit]);
   const asText = `${card.tournament ? `${card.tournament}\n` : ''}${card.aName} ${score(card.aRuns, card.aWkts, card.aOvers)}\n${card.bName} ${score(card.bRuns, card.bWkts, card.bOvers)}\n${card.result}\nMade with TapTurf.in`;
 
   const sharePicture = async () => {

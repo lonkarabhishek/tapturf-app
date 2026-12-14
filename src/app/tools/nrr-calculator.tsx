@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { calcNrr } from '@/shared/cricket/nrr';
+import { logToolUse } from '@/lib/toolUse';
 import { formatNrr, formatRate, parseOvers } from '@/shared/cricket/overs';
 
 const runsOk = (v: number | null) => v != null && Number.isInteger(v) && v >= 0 && v <= 2000;
@@ -30,6 +31,12 @@ export default function NrrCalculatorScreen() {
     if (!pf.ok || !pa.ok || !runsOk(rf) || !runsOk(ra)) return null;
     return calcNrr(rf!, pf.balls, ra!, pa.balls);
   }, [pf, pa, rf, ra]);
+
+  // A net run rate worked out: one finished use per visit to this screen.
+  const [visit] = useState(() => String(Date.now()));
+  useEffect(() => {
+    if (result) logToolUse('nrr_calculator', 'finished', { once: visit });
+  }, [result, visit]);
 
   const oversError = (v: string, p: ReturnType<typeof parseOvers>) => (v !== '' && !p.ok ? p.error : null);
   const runsError = (v: string) => (v !== '' && !runsOk(toRuns(v)) ? 'Runs are a whole number, 0 to 2000' : null);

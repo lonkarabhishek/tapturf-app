@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { splitTeams, type SplitMode } from '@/shared/tools/teams';
+import { logToolUse } from '@/lib/toolUse';
 import { haptic } from '@/lib/haptics';
 
 type Player = { name: string; rating: number };
@@ -55,6 +56,7 @@ export default function TeamGeneratorScreen() {
     );
     haptic.bump();
     setCopied(false);
+    logToolUse('team_generator', 'finished');
   };
 
   const body = teams ? teams.map((t, i) => `Team ${i + 1}: ${t.map((p) => p.name).join(', ')}`).join('\n') : '';

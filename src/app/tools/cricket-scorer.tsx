@@ -21,6 +21,7 @@ import { useSession } from '@/lib/auth';
 import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
 import { markStep } from '@/lib/started';
+import { logToolUse } from '@/lib/toolUse';
 import {
   allowedWicketKinds,
   apply,
@@ -87,6 +88,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
       }
     }
     markStep('score');
+    logToolUse('live_scorer', 'started', { once: m.id });
     onStart(m);
   };
   return (
@@ -409,6 +411,11 @@ export default function CricketScorerScreen() {
   const session = useSession();
   const signedInAs = session ? (session.user.email ?? session.user.user_metadata?.full_name ?? 'Google') : null;
   const liveLink = useLiveLink(match ?? null, view ? `${view.status}-${view.innings.length}` : '');
+  // A match scored to its end, once per match (with the live link's code when one is on: the On Air medal).
+  const liveCode = liveLink.state.kind === 'on' ? liveLink.state.link.code : null;
+  useEffect(() => {
+    if (match && view?.status === 'done') logToolUse('live_scorer', 'finished', { once: match.id, code: liveCode });
+  }, [match, view?.status, liveCode]);
 
   const save = (m: Match | null) => {
     if (!m) {

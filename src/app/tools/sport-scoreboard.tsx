@@ -18,6 +18,7 @@ import { useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
 import { applyBoard, boardShareText, checkBoard, deriveBoard, padFor, sanitizeBoard, SPORT_LIST, undoBoard } from '@/shared/board/index';
 import { clockLabel, guardMs, padParts, stamp, timeUp } from '@/shared/board/pad';
+import { logToolUse } from '@/lib/toolUse';
 import type { Board, PadAction, Side } from '@/shared/board/types';
 
 /** The board being scored, kept on this phone after every tap. */
@@ -113,6 +114,10 @@ export default function SportScoreboardScreen() {
   const session = useSession();
   const signedInAs = session ? (session.user.email ?? session.user.user_metadata?.full_name ?? 'Google') : null;
   const liveLink = useLiveLink(board ?? null, view?.status ?? '', forLive);
+  const liveCode = liveLink.state.kind === 'on' ? liveLink.state.link.code : null;
+  useEffect(() => {
+    if (board && view?.status === 'done') logToolUse('live_scoreboard', 'finished', { once: board.id, code: liveCode, detail: board.sport });
+  }, [board, view?.status, liveCode]);
 
   const save = (b: Board | null) => {
     // A cleared match takes its live link down with it.

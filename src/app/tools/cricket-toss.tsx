@@ -10,6 +10,7 @@ import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { flip, type Face } from '@/lib/toss';
 import { haptic } from '@/lib/haptics';
+import { logToolUse } from '@/lib/toolUse';
 import { readKey, writeKey } from '@/lib/store';
 
 /**
@@ -117,6 +118,7 @@ export default function CricketTossScreen() {
       setSamples(flight(face, face));
       setResult(face);
       setFlying(false);
+      logToolUse('toss', 'finished');
     });
   };
 
