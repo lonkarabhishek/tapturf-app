@@ -31,13 +31,13 @@ export default function TabsLayout() {
   });
   return (
     <>
-      {/* iPhone (iOS 26+): the bar shrinks while a page scrolls down and comes back on scroll up; Apple fixes its size otherwise.
+      {/* iPhone (iOS 26+): the bar always stays full size (the site owner, 14 Dec 2026: "no need to hide it").
           Android: slightly smaller labels (12 to 11). */}
       <NativeTabs
         backgroundColor={c.background}
         indicatorColor={dark ? 'rgba(239,232,218,0.10)' : c.backgroundSelected}
         tintColor={active}
-        minimizeBehavior="onScrollDown"
+        minimizeBehavior="never"
         labelStyle={Platform.OS === 'android' ? { default: { fontSize: 11 }, selected: { color: active, fontSize: 11 } } : { selected: { color: active } }}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
