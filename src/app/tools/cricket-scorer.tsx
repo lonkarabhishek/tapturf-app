@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chips, InningsCard, Row } from '@/components/cricket';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
+import { RosterField, type RosterPlayer } from '@/components/roster-field';
 import { OwnerTagField } from '@/components/owner-tag-field';
 import type { PlayerHit } from '@/lib/gameEdit';
 import { Screen } from '@/components/screen';
@@ -47,13 +48,6 @@ const KEEP_AWAKE_TAG = 'cricket-scorer';
 /** The time of a tap (called only from tap handlers). */
 const wallNow = () => Date.now();
 
-const names = (text: string) =>
-  text
-    .split(/\r?\n|,/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 15);
-
 function Setup({ onStart }: { onStart: (m: Match) => void }) {
   // From the toss's Match Mode ("Start scoring A vs B"): the two teams to start with.
   const from = useLocalSearchParams<{ teamA?: string; teamB?: string }>();
@@ -65,25 +59,34 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
   const [wideRun, setWideRun] = useState(true);
   const [freeHit, setFreeHit] = useState(true);
   const [lastMan, setLastMan] = useState(false);
-  const [namesA, setNamesA] = useState('');
-  const [namesB, setNamesB] = useState('');
+  const [rosterA, setRosterA] = useState<RosterPlayer[]>([]);
+  const [rosterB, setRosterB] = useState<RosterPlayer[]>([]);
+  const signedIn = !!useSession();
+  const taken = [...rosterA, ...rosterB].map((p) => p.tag?.u).filter((u): u is string => !!u);
   const a = teamA.trim() || 'Team A';
   const b = teamB.trim() || 'Team B';
-  const start = (first: 'a' | 'b') =>
-    onStart(
-      newMatch(
-        {
-          teamA: a,
-          teamB: b,
-          overs: overs ?? 6,
-          playersPerSide: players ?? 8,
-          battingFirst: first,
-          rules: { wideRuns: wideRun ? 1 : 0, noBallRuns: 1, freeHit, lastManStands: lastMan },
-          players: { a: names(namesA), b: names(namesB) },
-        },
-        { now: wallNow() },
-      ),
+  // The rosters come in as players added in order, each with its tag, so batting order and tags are kept.
+  const start = (first: 'a' | 'b') => {
+    let m = newMatch(
+      {
+        teamA: a,
+        teamB: b,
+        overs: overs ?? 6,
+        playersPerSide: players ?? 8,
+        battingFirst: first,
+        rules: { wideRuns: wideRun ? 1 : 0, noBallRuns: 1, freeHit, lastManStands: lastMan },
+        players: { a: [], b: [] },
+      },
+      { now: wallNow() },
     );
+    for (const [team, roster] of [['a', rosterA] as const, ['b', rosterB] as const]) {
+      for (const p of roster) {
+        const player = newPlayerId(m, team);
+        m = { ...m, events: [...m.events, { type: 'addPlayer', team, player, name: p.name, ...(p.tag ? { tag: { u: p.tag.u } } : {}) }] };
+      }
+    }
+    onStart(m);
+  };
   return (
     <>
       <TextField label="Team A" value={teamA} onChangeText={setTeamA} placeholder="Team A" autoCapitalize="words" />
@@ -97,8 +100,8 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
         <SwitchRow label="Free hit after a no-ball" value={freeHit} onChange={setFreeHit} />
         <SwitchRow label="Last man stands" value={lastMan} onChange={setLastMan} />
       </Card>
-      <TextField label={`${a} players (optional)`} value={namesA} onChangeText={setNamesA} multiline placeholder={'One per line, in batting order'} autoCapitalize="words" />
-      <TextField label={`${b} players (optional)`} value={namesB} onChangeText={setNamesB} multiline placeholder={'Names can be added as they come in too'} autoCapitalize="words" />
+      <RosterField label={`${a} players`} players={rosterA} onChange={setRosterA} max={players ?? 8} signedIn={signedIn} taken={taken} />
+      <RosterField label={`${b} players`} players={rosterB} onChange={setRosterB} max={players ?? 8} signedIn={signedIn} taken={taken} />
       <View style={styles.row}>
         <Button label="Start match" onPress={() => setAsking(true)} />
       </View>
