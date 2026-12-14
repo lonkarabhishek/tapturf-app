@@ -54,7 +54,12 @@
         }
       ],
       "expo-sharing",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
       "expo-notifications",
       "expo-apple-authentication",
       "@bacons/apple-targets",
