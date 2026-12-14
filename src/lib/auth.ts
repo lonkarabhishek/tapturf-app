@@ -76,7 +76,7 @@ export async function signInWithGoogle(): Promise<SignInResult> {
  * Google sign-ins alone today (the website's lib/account/identity.ts and the database's private._caller_key), and
  * Supabase's Apple provider must be switched on with this app's bundle id. Until both are done the button is hidden.
  */
-export const APPLE_SIGN_IN_READY = false;
+export const APPLE_SIGN_IN_READY = true;
 
 export async function appleAvailable(): Promise<boolean> {
   if (!APPLE_SIGN_IN_READY || Platform.OS !== 'ios') return false;
