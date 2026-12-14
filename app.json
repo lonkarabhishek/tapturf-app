@@ -57,7 +57,15 @@
       "expo-audio",
       "expo-notifications",
       "expo-apple-authentication",
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TapTurf uses your photos only when you choose one to add: a turf photo, a review photo, a player photo for an auction, or your profile picture.",
+          "cameraPermission": "TapTurf uses the camera only when you take a photo to add: a turf photo, a review photo, a player photo for an auction, or your profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
