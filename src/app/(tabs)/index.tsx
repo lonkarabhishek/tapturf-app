@@ -22,6 +22,8 @@ import { pickFocus, scoringFocus, type Focus } from '@/lib/focus';
 import { loadNearbyGames, type Nearby } from '@/lib/nearby';
 import { feedNearby, feedPlayer, refreshWidgets } from '@/lib/widgets';
 import { useLiveCard } from '@/lib/liveCard';
+import { useSky } from '@/lib/weather';
+import { WeatherLayer } from '@/components/weather-layer';
 import { POPULAR, useToolLists } from '@/lib/tools';
 import { loadMyCalendar, type CalEvent, type Kind } from '@/lib/calendar';
 import { addDaysIST, ownTitle, todayIST } from '@/lib/games';
@@ -457,6 +459,7 @@ function PlayHome() {
   const [mine, setMine] = useState<MineState>({ kind: 'none' });
   const [refreshing, setRefreshing] = useState(false);
   const [nearby, setNearby] = useState<Nearby | null>(null);
+  const sky = useSky();
   // The lock-screen countdown to the account's next game, within 3 hours of its start (src/lib/liveCard.ts).
   const soon = useMemo(() => {
     if (mine.kind !== 'ok') return null;
@@ -567,8 +570,9 @@ function PlayHome() {
         }
       }}>
       <ModeSwitch />
-      {/* Greeting */}
+      {/* Greeting, with the weather behind it when it can be told (lib/weather.ts) */}
       <View style={styles.hello}>
+        <WeatherLayer sky={sky} />
         <View style={styles.flex}>
           <ThemedText type="small" themeColor="textSecondary">
             {greeting()}

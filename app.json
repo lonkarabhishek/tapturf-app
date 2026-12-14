@@ -21,11 +21,7 @@
         "com.apple.security.application-groups": [
           "group.in.tapturf.app"
         ]
-      },
-      "associatedDomains": [
-        "applinks:www.tapturf.in",
-        "applinks:tapturf.in"
-      ]
+      }
     },
     "android": {
       "adaptiveIcon": {
