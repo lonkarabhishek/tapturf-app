@@ -155,7 +155,7 @@ export function RequestSheet({
             ) : (
               <>
                 <ThemedText type="small">{SHEET_COPY.signedOut}</ThemedText>
-                <Button label="Continue with Google" onPress={() => void askSignIn()} />
+                <Button label="Sign in" onPress={() => void askSignIn()} />
               </>
             )}
             <Button label={SHEET_COPY.cancel} variant="secondary" onPress={onClose} />

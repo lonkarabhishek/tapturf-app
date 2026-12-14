@@ -33,7 +33,15 @@ async function chooseSignIn(): Promise<SignInResult> {
 
 /** Ask for sign-in (Apple or Google on an iPhone, Google elsewhere), saying plainly why it did not work. True when signed in. */
 export async function askSignIn(): Promise<boolean> {
-  const r = await chooseSignIn();
+  return handleSignIn(await chooseSignIn());
+}
+
+/** Google straight away (the Me tab's own Google button), with the same answers. */
+export async function askGoogle(): Promise<boolean> {
+  return handleSignIn(await signInWithGoogle());
+}
+
+function handleSignIn(r: SignInResult): boolean {
   if ('ok' in r) {
     // A brand-new TapTurf account was just made for this Google account.
     if (r.created) Alert.alert(`Welcome to TapTurf${r.name ? `, ${r.name.split(' ')[0]}` : ''}`, 'Your account is ready. You can change your name, photo and username in Settings and profile, from the Me tab.');

@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { todayIST, type GameTurf } from '@/lib/games';
 import { countContactTap } from '@/lib/turfCounts';
+import { signedInOrAsk } from '@/lib/signedIn';
 import { call, cityLabel, directions } from '@/lib/turfs';
 
 /** The live score's stage colours, so the game page reads as the same app. */
@@ -365,8 +366,11 @@ export function PlacePanel({ turf, venue, venueLine, mapsLink, booked }: { turf:
               variant="secondary"
               onPress={() => {
                 haptic.tap();
-                countContactTap(turf.id, 'call', 'game_turf');
-                call(turf.call!).catch(() => {});
+                void signedInOrAsk().then((ok) => {
+                  if (!ok) return;
+                  countContactTap(turf.id, 'call', 'game_turf');
+                  call(turf.call!).catch(() => {});
+                });
               }}
             />
           ) : null}

@@ -2,11 +2,11 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { askSignIn } from '@/components/live-panel';
+import { askGoogle, askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { StatsBody } from '@/components/stats-body';
@@ -16,7 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
-import { signOut, useSession } from '@/lib/auth';
+import { appleAvailable, signInWithApple, signOut, useSession } from '@/lib/auth';
 import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type MyGame, type Played, type Profile } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
 import { fetchPassport, type PlaceStamp } from '@/lib/passport';
@@ -31,6 +31,8 @@ import { FavsSheet } from '@/components/my-turfs';
 import { MEDALS, bestFirst } from '@/shared/profile/medals';
 import { useMyTurfs } from '@/lib/myTurfs';
 import { canManage, ownerProblem, setMode, useOwner } from '@/lib/owner';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, sportIconName } from '@/components/icons';
 
 /**
@@ -278,6 +280,14 @@ const PERKS = ['Games you host and play in', 'Requests to answer, and alerts', '
 function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void appleAvailable().then((ok) => live && setApple(Platform.OS === 'ios' && ok));
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <Card>
       <View style={[styles.welcomeIcon, { backgroundColor: theme.backgroundSelected }]}>
@@ -303,23 +313,56 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
         </View>
       )}
       <View style={styles.buttons}>
-        <Button
-          label={signedInButRefused ? 'Sign in again' : 'Continue with Google'}
-          loading={busy}
-          onPress={async () => {
-            setBusy(true);
-            try {
-              if (signedInButRefused) await signOut();
-              await askSignIn();
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
+        {signedInButRefused ? (
+          <Button
+            label="Sign in again"
+            loading={busy}
+            onPress={async () => {
+              setBusy(true);
+              try {
+                await signOut();
+                await askSignIn();
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        ) : (
+          <>
+            {apple ? (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={theme.background === '#17211C' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={999}
+                style={styles.appleBtn}
+                onPress={() =>
+                  void signInWithApple().then((r) => {
+                    if ('error' in r) Alert.alert('Could not sign in', r.error);
+                  })
+                }
+              />
+            ) : null}
+            <Button
+              label="Continue with Google"
+              loading={busy}
+              onPress={async () => {
+                setBusy(true);
+                try {
+                  await askGoogle();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+            <Button label="Continue with phone number" variant="secondary" onPress={() => void openPhoneSheet('signin')} />
+          </>
+        )}
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        Phone sign-in comes later.
-      </ThemedText>
+      {!signedInButRefused ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+          Signed up on tapturf.in with your number? Use phone to get the same account.
+        </ThemedText>
+      ) : null}
     </Card>
   );
 }
@@ -702,6 +745,7 @@ function MatchesTab({ d }: { d: Data }) {
 }
 
 const styles = StyleSheet.create({
+  appleBtn: { height: 50, width: '100%' },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },

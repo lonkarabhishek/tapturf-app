@@ -113,7 +113,7 @@ export function ReviewSheet({ turfId, turfName, sports, onClose, onSaved }: { tu
               <ThemedText type="small" themeColor="textSecondary">
                 Sign in to review this turf. Your name shows with your review.
               </ThemedText>
-              <Button label="Continue with Google" onPress={() => void askSignIn()} />
+              <Button label="Sign in" onPress={() => void askSignIn()} />
             </>
           ) : mine === undefined ? (
             <ThemedText type="small">Loading...</ThemedText>

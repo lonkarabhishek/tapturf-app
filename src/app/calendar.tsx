@@ -235,7 +235,7 @@ export default function CalendarScreen() {
             Sign in to see your own games, requests and auctions here.
           </ThemedText>
           <Button
-            label="Continue with Google"
+            label="Sign in"
             loading={signingIn}
             onPress={async () => {
               setSigningIn(true);

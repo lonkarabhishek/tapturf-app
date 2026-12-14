@@ -192,7 +192,7 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
                     <ThemedText type="small">{m.error.text}</ThemedText>
                     {m.error.why === 'sign_in' || m.error.why === 'sign_in_live' ? (
                       <Pressable onPress={async () => (await askSignIn()) && void send(m.q)} accessibilityRole="button" style={[styles.inline, { backgroundColor: theme.primary }]}>
-                        <ThemedText style={styles.mineText}>Continue with Google</ThemedText>
+                        <ThemedText style={styles.mineText}>Sign in</ThemedText>
                       </Pressable>
                     ) : m.error.why === 'down' ? (
                       <Pressable onPress={() => void send(m.q)} accessibilityRole="button" style={[styles.inline, { borderColor: theme.border, borderWidth: 1 }]}>

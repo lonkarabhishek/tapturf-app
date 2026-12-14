@@ -12,6 +12,7 @@ import { clockLabel, shortDate } from '@/shared/slotAsk/slots';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
 import { countContactTap } from '@/lib/turfCounts';
 import { countSlotAsk } from '@/lib/siteCounts';
+import { signedInOrAsk } from '@/lib/signedIn';
 import { haptic } from '@/lib/haptics';
 
 /**
@@ -86,8 +87,9 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
     setPlayers(n < 2 ? null : Math.min(30, n));
   };
 
-  const send = () => {
+  const send = async () => {
     if (start == null) return;
+    if (!(await signedInOrAsk())) return;
     const after = start >= 1440;
     const date = after ? addDays(days[day], 1) : days[day];
     const m = start % 1440;
@@ -180,9 +182,10 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
           </View>
         </View>
 
-        <Button label={start == null ? C.pickTime : C.send} onPress={send} disabled={start == null} />
+        <Button label={start == null ? C.pickTime : C.send} onPress={() => void send()} disabled={start == null} />
         <Pressable
-          onPress={() => {
+          onPress={async () => {
+            if (!(await signedInOrAsk())) return;
             onClose();
             countContactTap(turfId, 'whatsapp', 'turf_bar');
             void Linking.openURL(`https://wa.me/${whatsapp.digits}?text=${encodeURIComponent(`Hi, I found ${turfName} on TapTurf and would like to ask about playing there.`)}`).catch(() => {});

@@ -90,7 +90,7 @@ export default function DeleteAccountScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             {CLOSE_COPY.outLead}
           </ThemedText>
-          <Button label="Continue with Google" onPress={() => void askSignIn()} />
+          <Button label="Sign in" onPress={() => void askSignIn()} />
         </Card>
       ) : !state ? (
         <Loading />

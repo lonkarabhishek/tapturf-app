@@ -30,6 +30,7 @@ import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
 import { markStep } from '@/lib/started';
 import { countContactTap, countTurfView } from '@/lib/turfCounts';
+import { signedInOrAsk } from '@/lib/signedIn';
 import { Icon, sportIconName } from '@/components/icons';
 
 /**
@@ -578,8 +579,11 @@ function TurfView() {
             ? action(
                 'Call',
                 () => {
-                  countContactTap(turf.id, 'call', 'turf_bar');
-                  call(turf.call!).catch(() => {});
+                  void signedInOrAsk().then((ok) => {
+                    if (!ok) return;
+                    countContactTap(turf.id, 'call', 'turf_bar');
+                    call(turf.call!).catch(() => {});
+                  });
                 },
                 true,
               )

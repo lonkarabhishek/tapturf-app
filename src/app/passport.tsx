@@ -67,7 +67,7 @@ export default function PassportScreen() {
       {state.kind === 'loading' ? <Loading kind="page" /> : null}
       {state.kind === 'error' ? (
         state.login ? (
-          <Notice title="Sign in to see this" body="Your games, Turfers and medals come from your TapTurf account. Continue with Google on the Me tab." actionLabel="Go to sign in" onRetry={() => router.push('/me')} />
+          <Notice title="Sign in to see this" body="Your games, Turfers and medals come from your TapTurf account. Sign in on the Me tab." actionLabel="Go to sign in" onRetry={() => router.push('/me')} />
         ) : (
           <Notice title="Could not load" body={state.error} onRetry={() => void load()} />
         )
