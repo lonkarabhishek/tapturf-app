@@ -12,7 +12,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { ownTitle } from '@/lib/games';
-import { ago, answerRequest, fetchAlerts, fetchGameNames, fetchIncoming, fetchMyGames, fetchMyRequests, gameOver, markAllRead, withdrawRequest, type Alert, type GameRequest, type MyGame } from '@/lib/me';
+import { ago, answerRequest, fetchAlerts, fetchGameNames, fetchIncoming, fetchMyGames, fetchMyRequests, gameOver, markAllRead, markRead, withdrawRequest, type Alert, type GameRequest, type MyGame } from '@/lib/me';
 import { Icon } from '@/components/icons';
 import { refreshUnread } from '@/lib/unread';
 
@@ -198,9 +198,16 @@ export function AlertsList({ d, reload }: { d: InboxData; reload: () => Promise<
           {d.alerts.map((a, i) => (
             <Pressable
               key={a.id}
-              disabled={!a.href}
-              onPress={() => (a.href ? router.push(a.href as never) : undefined)}
-              accessibilityRole={a.href ? 'link' : undefined}
+              onPress={() => {
+                if (!a.is_read) {
+                  markRead(a.id);
+                  a.is_read = true;
+                  refreshUnread();
+                }
+                if (a.href) router.push(a.href as never);
+              }}
+              accessibilityRole={a.href ? 'link' : 'button'}
+              accessibilityHint={a.is_read ? undefined : 'Marks it read'}
               style={[styles.alertRow, i < d.alerts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
               <View style={[styles.lineIcon, { backgroundColor: a.is_read ? theme.backgroundSelected : theme.primary }]}>
                 <Icon name="bell" size={18} color={a.is_read ? theme.text : Brand.onPrimary} />

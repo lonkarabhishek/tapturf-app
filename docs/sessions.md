@@ -1026,3 +1026,6 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Ready to Play on the Games tab (the website's own feature, which is his "looking to play"): the real counts, "I'm ready to play", the sheet (city, up to 3 sports, days, times of day, up to 3 localities, the website's privacy line), "You're ready to play" with Change and Turn off. Rules and words copied from the website (src/shared/ready).
 - Next: host invites on the game page (Fill your open spots, Invite, the invited player's I'm in or Can't make it), invite alerts, regulars.
 - Checks: tsc, eslint, iOS and Android bundles, web run with stand-ins. Not device tested.
+- Host invites on the game page: "Fill your N open spots" (Find players reads the lists only when tapped; ready players by first name and timings, players from earlier games; Invite; the website's refusal lines; who was invited and their answer). The invited player sees "You're invited" with I'm in and Can't make it.
+- Alerts: tapping one marks it read, and every type opens its page as the website's notificationLink does (game, auction, auction desk, tournament, live score, Passport, stats, profile, a booking's Me tab).
+- Not yet: regulars of a repeat, answer buttons on the alert rows themselves.

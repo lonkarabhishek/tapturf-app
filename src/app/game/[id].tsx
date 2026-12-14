@@ -20,6 +20,7 @@ import { answerTag, fetchGame, isGameId, myTag, ownTitle, removeUpdate, resolveG
 import { activityLog, activityView, activityWhen } from '@/shared/games/activity';
 import { cityLabel } from '@/lib/turfs';
 import { updatesList, updateWhen } from '@/shared/games/updates';
+import { FillCard, InvitedCard } from '@/components/invites';
 import { clockWords, dayWords } from '@/shared/games/when';
 
 const cap = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ')[0].toUpperCase() + s.replace(/_/g, ' ').slice(1) : '');
@@ -214,6 +215,9 @@ function GameView() {
                 <Button label="Share with players" onPress={shareGame} />
               </Card>
             ) : null}
+
+            {isHost && !closed && !clock?.over && spotsLeft !== 0 ? <FillCard gameId={id} spots={spotsLeft ?? 0} cityLabel={cityLabel(turf?.city ?? game.venue_city) || 'this city'} /> : null}
+            {session && !isHost && !closed && !clock?.over ? <InvitedCard gameId={id} onJoined={() => void refresh()} /> : null}
 
             <FactTiles
               items={[

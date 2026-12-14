@@ -215,8 +215,27 @@ function toAlert(raw: unknown): Alert | null {
   const auction = typeof m?.auction === 'string' && /^[a-z0-9]{12}$/.test(m.auction) ? m.auction : null;
   const gameRaw = m ? (m.gameId ?? m.game_id) : null;
   const game = typeof gameRaw === 'string' && /^[0-9a-f-]{36}$/i.test(gameRaw) ? gameRaw.toLowerCase() : null;
-  const href = auction ? `/auction/${auction}` : game ? `/game/${game}` : null;
-  return { id: o.id, title: str(o.title, 120), message: str(o.message, 400), is_read: o.is_read === true, created_at: str(o.created_at, 40), type: str(o.type, 40), href };
+  return { id: o.id, title: str(o.title, 120), message: str(o.message, 400), is_read: o.is_read === true, created_at: str(o.created_at, 40), type: str(o.type, 40), href: alertHref(str(o.type, 40), m, auction, game) };
+}
+
+/**
+ * Where an alert opens, following the website's notificationLink (inventory Part 6 #13), mapped to app screens.
+ * null: it only marks read. Codes and ids are checked; anything malformed opens nothing.
+ */
+function alertHref(type: string, m: Record<string, unknown> | null, auction: string | null, game: string | null): string | null {
+  const code = typeof m?.code === 'string' && /^[a-z0-9]{12}$/.test(m.code) ? m.code : null;
+  const turf = typeof m?.turfId === 'string' && /^[0-9a-f-]{36}$/i.test(m.turfId) ? m.turfId : null;
+  if (type === 'auction_now_listed' && auction) return `/auction/${auction}/manage`;
+  if (auction) return `/auction/${auction}`;
+  if (game) return `/game/${game}`;
+  if (type === 'game_tag_played_ask') return '/passport';
+  if (type === 'booking_confirmed' || type === 'booking_declined' || type === 'booking_cancelled') return '/me';
+  if (type === 'owner_claim_rejected' && turf) return `/turf/${turf}`;
+  if (type === 'username_assigned' || type === 'username_public' || type === 'tournament_host_shown') return '/edit-profile';
+  if (type === 'stats_added') return '/stats';
+  if (type === 'live_now_public' && code) return m?.kind === 'tournament' ? `/tournament/${code}` : `/live/${code}`;
+  if (code && (type.startsWith('tournament_') || type === 'tournament_note')) return `/tournament/${code}`;
+  return null;
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────
@@ -340,6 +359,12 @@ export async function answerRequest(id: string, accept: boolean): Promise<string
 export async function withdrawRequest(id: string): Promise<string | null> {
   const r = await api(`/api/game-requests/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true });
   return r.ok ? null : r.error;
+}
+
+/** One alert read (POST /api/notifications { read: id }), when it is tapped. Never waited on. */
+export function markRead(id: string): void {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  void api('/api/notifications', { method: 'POST', auth: true, body: JSON.stringify({ read: id }) }).catch(() => {});
 }
 
 export async function markAllRead(): Promise<string | null> {
