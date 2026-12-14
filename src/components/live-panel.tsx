@@ -116,7 +116,7 @@ export function LivePanel({ live, signedInAs, what }: { live: ReturnType<typeof 
   const url = liveLinkUrl(s.link.code);
   return (
     <Card>
-      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+      <ThemedText type="smallBold" style={{ color: theme.link }}>
         Live · {url.replace(/^https:\/\/(www\.)?/, '')}
       </ThemedText>
       <ThemedText type="small" style={{ color: s.problem ? theme.danger : theme.textSecondary }}>

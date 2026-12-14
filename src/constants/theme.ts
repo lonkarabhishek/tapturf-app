@@ -18,7 +18,8 @@ export const Brand = {
   onPrimary: '#F6F1E7',
   /** Text on lilac fills (white on lilac is too faint). */
   onAccent: '#1F2B23',
-  danger: '#D64545',
+  /** Darkened 14 Dec 2026 so red text reaches 4.5:1 on the cream backgrounds (was #D64545, 3.6:1). */
+  danger: '#B33535',
 } as const;
 
 export const Colors = {
@@ -27,9 +28,13 @@ export const Colors = {
     background: '#EFE8DA',
     backgroundElement: '#F8F4EC',
     backgroundSelected: '#DCD0B8',
-    textSecondary: '#5C675E',
+    textSecondary: '#525C54',
     border: '#D6CAB2',
     primary: Brand.pine,
+    /** Green text and icons (links, "In", selected words). Same as primary in light mode. */
+    link: Brand.pine,
+    /** Amber text for "waiting" (4.6:1 on cream). */
+    warning: '#8A5A12',
     accent: Brand.lilac,
     onAccent: Brand.onAccent,
     danger: Brand.danger,
@@ -50,10 +55,13 @@ export const Colors = {
     heading: '#FBF8F1',
     tileBorder: '#46584C',
     tileHighlight: 'rgba(255,255,255,0.22)',
-    primary: '#5A8A6A',
+    /** Contrast pass, 14 Dec 2026: primary is a fill (cream text on it 5.1:1); link is green text (6.8:1 on cards). */
+    primary: '#41704F',
+    link: '#8CC09C',
+    warning: '#E0A23B',
     accent: Brand.lilac,
     onAccent: Brand.onAccent,
-    danger: '#FF6B6B',
+    danger: '#FF8080',
   },
 } as const;
 

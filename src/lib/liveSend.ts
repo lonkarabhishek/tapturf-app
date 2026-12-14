@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { API_BASE } from '@/config';
 import { supabase } from '@/lib/supabase';
@@ -281,6 +282,21 @@ export function useLiveLink(match: { id: string } | null, urgentKey: string, sta
     },
     [],
   );
+
+  // Recovery review (14 Dec 2026): a phone that slept or left the app (no signal at the ground, a call) holds its
+  // timers, and the retry could be up to 30 s away. Back in the app with edits not yet sent: send now, with the
+  // back-off reset. Also after a sign-in that ran out: the session is refreshed on the way back, so try once more.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      const l = linkRef.current;
+      if (!l || l.closed || l.rev <= l.sentRev || busy.current) return;
+      fails.current = 0;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => sendRef.current(), 500);
+    });
+    return () => sub.remove();
+  }, []);
 
   /** Ask TapTurf for a link and send the match. login: the sign-in was refused. */
   const start = useCallback(async (): Promise<'ok' | 'login' | string> => {

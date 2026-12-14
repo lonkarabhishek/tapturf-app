@@ -35,7 +35,7 @@ export function HotList({ hot, title, hint, onSeeAll }: { hot: Hot[]; title?: st
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="See all trending turfs">
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                <ThemedText type="smallBold" style={{ color: theme.link }}>
                   See all ›
                 </ThemedText>
               </Pressable>

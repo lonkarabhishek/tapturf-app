@@ -45,7 +45,7 @@ function Row({ g, tag, tagColor }: { g: MyGame; tag?: string; tagColor?: string 
       accessibilityRole="button"
       style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && { opacity: 0.8 }]}>
       <View style={[styles.when, { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText style={[styles.day, { color: theme.primary }]} numberOfLines={1}>
+        <ThemedText style={[styles.day, { color: theme.link }]} numberOfLines={1}>
           {dayTitle(g.date, todayIST()).toUpperCase()}
         </ThemedText>
         <ThemedText style={styles.time}>{clock(g.start_time) ?? 'Any time'}</ThemedText>
@@ -146,7 +146,7 @@ export function MyGames() {
       {data.playing.length ? (
         <Group title="You're playing">
           {data.playing.map((g) => (
-            <Row key={g.id} g={g} tag="In" tagColor={theme.primary} />
+            <Row key={g.id} g={g} tag="In" tagColor={theme.link} />
           ))}
         </Group>
       ) : null}
@@ -208,7 +208,7 @@ function Repeats() {
           <View style={styles.stopCol}>
             {s.nextId ? (
               <Pressable onPress={() => router.push({ pathname: '/game/[id]', params: { id: s.nextId as string } })} accessibilityRole="button" hitSlop={6}>
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                <ThemedText type="smallBold" style={{ color: theme.link }}>
                   Next game
                 </ThemedText>
               </Pressable>

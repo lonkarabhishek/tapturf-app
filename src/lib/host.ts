@@ -1,6 +1,7 @@
 import { normalRepeat, type Repeat } from '@/shared/games/repeat';
 import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { markStep } from '@/lib/started';
 
 /**
  * Hosting a game, as the website's create flow does it (components/game/
@@ -111,6 +112,7 @@ export async function hostGame(g: HostGame, repeat?: Repeat | null): Promise<{ o
     : await api<{ r?: string; game?: { id?: unknown }; games?: { id?: unknown }[] }>('/api/games', { method: 'POST', body: JSON.stringify(body), auth: true });
   if (r.ok) {
     const id = repeat ? r.body?.games?.[0]?.id : r.body?.game?.id;
+    if (typeof id === 'string') markStep('game');
     return typeof id === 'string' ? { ok: true, id } : { ok: false, login: false, error: 'The game was made, but TapTurf did not say which. Check the Me tab.' };
   }
   if (r.status === 401) return { ok: false, login: true, error: 'Sign in again to host a game.' };

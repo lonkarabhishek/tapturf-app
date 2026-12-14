@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { readKey, writeKey } from '@/lib/store';
 import { SPORT_ENGINES, SPORT_LIST, newBoard } from '@/shared/board/index';
+import { markStep } from '@/lib/started';
 import type { AnyRules, Board, BoardSport, RulePreset } from '@/shared/board/types';
 
 /** The team names and rules used last for each sport, kept on this phone only. */
@@ -117,6 +118,7 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
     const next: Last = { ...last, [sport]: { teamA: a, teamB: b, rules } };
     void writeKey(LAST_KEY, JSON.stringify(next));
     haptic.success();
+    markStep('score');
     onStart(
       newBoard(
         sport,

@@ -420,7 +420,7 @@ export default function AuctionDeskScreen() {
                     </ThemedText>
                   </View>
                   <Pressable onPress={() => void run({ op: 'approve', ids: [w.id] })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Add ${w.name}`} style={styles.smallBtn}>
-                    <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                    <ThemedText type="smallBold" style={{ color: theme.link }}>
                       Add
                     </ThemedText>
                   </Pressable>

@@ -203,7 +203,7 @@ export default function SportScoreboardScreen() {
           </ThemedText>
         ) : null}
         {view.result ? (
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             {view.result.text}
           </ThemedText>
         ) : null}

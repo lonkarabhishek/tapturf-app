@@ -3,7 +3,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-import { LoginGate, needsGate } from '@/components/login-gate';
+import { GATE_KEY, LoginGate, needsGate } from '@/components/login-gate';
+import { WhatsNewSheet } from '@/components/whats-new';
+import { readKey } from '@/lib/store';
+import { markWhatsNewSeen, whatsNewToShow, type WhatsNewEntry } from '@/lib/whatsNew';
 import { Colors } from '@/constants/theme';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
@@ -67,6 +70,18 @@ export default function RootLayout() {
 
   // First start: the sign-in screen over the app until signed in or skipped. The splash stays up while this is read.
   const [gate, setGate] = useState<boolean | null>(null);
+  // What's New: read before the gate decides (a first start has no gate key yet), shown once the gate is gone.
+  const [news, setNews] = useState<WhatsNewEntry | null>(null);
+  useEffect(() => {
+    readKey(GATE_KEY)
+      .then((k) => whatsNewToShow(k !== '1'))
+      .then(setNews)
+      .catch(() => {});
+  }, []);
+  const closeNews = () => {
+    if (news) void markWhatsNewSeen(news.id);
+    setNews(null);
+  };
   useEffect(() => {
     needsGate()
       .catch(() => false)
@@ -138,12 +153,14 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: 'Settings and profile' }} />
         <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
         <Stack.Screen name="blocked" options={{ title: 'Blocked players' }} />
+        <Stack.Screen name="support" options={{ title: 'Help and feedback' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete your account' }} />
         <Stack.Screen name="turf-search" options={{ headerShown: false, title: 'Find a turf' }} />
         <Stack.Screen name="edit-turf/[id]" options={{ title: 'Edit your page' }} />
         <Stack.Screen name="turf-photos/[id]" options={{ title: 'Photos' }} />
       </Stack>
       {gate ? <LoginGate onDone={() => setGate(false)} /> : null}
+      {gate === false ? <WhatsNewSheet entry={news} onClose={closeNews} /> : null}
     </ThemeProvider>
   );
 }

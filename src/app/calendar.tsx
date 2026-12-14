@@ -272,7 +272,7 @@ export default function CalendarScreen() {
       {!events ? <Loading /> : null}
       {events && pastCount > 0 ? (
         <Pressable onPress={() => setEarlier((v) => !v)} accessibilityRole="button" style={({ pressed }) => [styles.earlier, { borderColor: theme.backgroundSelected }, pressed && { opacity: 0.7 }]}>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             {earlier ? 'Hide earlier' : `Show earlier (${pastCount} in the last 12 months)`}
           </ThemedText>
         </Pressable>

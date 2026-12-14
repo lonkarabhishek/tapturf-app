@@ -118,7 +118,7 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
         ) : null}
         {t.has_floodlights && !width ? <Icon name="bulb" size={16} color={theme.textSecondary} /> : null}
         {away ? (
-          <Text style={[styles.meta, { color: theme.primary }]} numberOfLines={1}>
+          <Text style={[styles.meta, { color: theme.link }]} numberOfLines={1}>
             {away}
           </Text>
         ) : null}

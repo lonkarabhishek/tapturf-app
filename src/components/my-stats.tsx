@@ -116,7 +116,7 @@ export function MyStatsCard({ head, style }: { head: React.ReactNode; style?: St
             </ThemedText>
           </View>
         ) : null}
-        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        <ThemedText type="smallBold" style={{ color: theme.link }}>
           See all in Me ›
         </ThemedText>
       </Pressable>

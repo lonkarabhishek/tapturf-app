@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { markStep } from '@/lib/started';
 
 /**
  * Asking to join a game, through the website's routes
@@ -39,7 +40,10 @@ export async function askToJoin(gameId: string, note: string): Promise<string | 
     auth: true,
     body: JSON.stringify({ note: n ? n.slice(0, 280) : null }),
   });
-  if (r.ok) return null;
+  if (r.ok) {
+    markStep('game');
+    return null;
+  }
   const words = reasonWords(r.reason);
   if (words) return words;
   return r.status === 401 ? 'TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.' : r.error;

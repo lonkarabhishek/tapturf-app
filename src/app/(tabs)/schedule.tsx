@@ -321,7 +321,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
     <View style={styles.gap}>
       <View style={[styles.status, { backgroundColor: theme.backgroundElement }]}>
         <View style={styles.flex}>
-          <ThemedText type="small" style={status.kind === 'live' ? { color: theme.primary, fontWeight: 700 } : status.kind === 'ending' || status.kind === 'hidden' ? styles.warn : undefined}>
+          <ThemedText type="small" style={status.kind === 'live' ? { color: theme.link, fontWeight: 700 } : status.kind === 'ending' || status.kind === 'hidden' ? styles.warn : undefined}>
             {status.line}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -333,11 +333,11 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
           disabled={pendingAny || confirm === 'busy'}
           accessibilityRole="button"
           style={({ pressed }) => [styles.allOk, { borderColor: theme.primary }, (pressed || pendingAny) && { opacity: 0.6 }]}>
-          {confirm === 'busy' ? <ActivityIndicator /> : <ThemedText style={[styles.allOkText, { color: theme.primary }]}>{confirm === 'done' ? '✓ Done' : status.button}</ThemedText>}
+          {confirm === 'busy' ? <ActivityIndicator /> : <ThemedText style={[styles.allOkText, { color: theme.link }]}>{confirm === 'done' ? '✓ Done' : status.button}</ThemedText>}
         </Pressable>
       </View>
       {saveErr ? (
-        <ThemedText type="small" style={styles.bad} accessibilityLiveRegion="polite">
+        <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
           {saveText(saveErr)}
         </ThemedText>
       ) : null}
@@ -361,7 +361,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
           </View>
           {undo && undo.date === day.date ? (
             <View style={styles.row}>
-              <ThemedText type="small" style={[styles.flex, { color: theme.primary }]}>
+              <ThemedText type="small" style={[styles.flex, { color: theme.link }]}>
                 Whole day marked {undo.status}.
               </ThemedText>
               <Pressable
@@ -372,7 +372,7 @@ function Days({ turfId, data, onReload }: { turfId: string; data: Data; onReload
                 }}
                 accessibilityRole="button"
                 hitSlop={8}>
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                <ThemedText type="smallBold" style={{ color: theme.link }}>
                   Undo
                 </ThemedText>
               </Pressable>
@@ -448,7 +448,6 @@ const styles = StyleSheet.create({
   allOk: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
   allOkText: { fontSize: 14, lineHeight: 18, fontWeight: 700 },
   warn: { color: '#B25E00', fontWeight: 700 },
-  bad: { color: '#E5484D' },
   dayHead: { flexDirection: 'row', alignItems: 'center' },
   dayTitle: { fontSize: 18, lineHeight: 24, fontWeight: 700 },
   list: { gap: 6 },

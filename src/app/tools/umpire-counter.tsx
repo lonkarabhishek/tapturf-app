@@ -183,7 +183,7 @@ export default function UmpireCounterScreen() {
       </View>
 
       <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button" hitSlop={12}>
-        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        <ThemedText type="smallBold" style={{ color: theme.link }}>
           {showMore ? 'Hide' : C.more}
         </ThemedText>
       </Pressable>
@@ -209,7 +209,7 @@ export default function UmpireCounterScreen() {
       <Card>
         <Pressable onPress={() => setShowRules((v) => !v)} accessibilityRole="button" style={styles.rowBetween}>
           <ThemedText type="smallBold">{C.rules}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.primary }}>
+          <ThemedText type="small" style={{ color: theme.link }}>
             {showRules ? 'Hide' : 'Change'}
           </ThemedText>
         </Pressable>
@@ -235,7 +235,7 @@ export default function UmpireCounterScreen() {
           <ThemedText type="smallBold">{C.activity}</ThemedText>
           {count.activity.length ? (
             <Pressable onPress={share} accessibilityRole="button" hitSlop={12}>
-              <ThemedText type="small" style={{ color: theme.primary }}>
+              <ThemedText type="small" style={{ color: theme.link }}>
                 {C.share}
               </ThemedText>
             </Pressable>

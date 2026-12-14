@@ -131,7 +131,7 @@ export function JoinPanel({ join, full, link }: { join: Join; full: boolean; lin
     const s = state.status;
     return (
       <Card>
-        <ThemedText type="smallBold" style={s === 'accepted' ? { color: theme.primary } : undefined}>
+        <ThemedText type="smallBold" style={s === 'accepted' ? { color: theme.link } : undefined}>
           {s === 'accepted' ? "You're in" : s === 'declined' ? 'The host said no this time' : 'Request sent'}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -243,7 +243,7 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
         <Button label="Post update" onPress={() => void send()} loading={busy === 'update'} disabled={!text.trim() || busy !== null} />
       </View>
       {said ? (
-        <ThemedText type="small" style={{ color: theme.primary }}>
+        <ThemedText type="small" style={{ color: theme.link }}>
           {said}
         </ThemedText>
       ) : null}

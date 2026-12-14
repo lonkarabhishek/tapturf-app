@@ -69,7 +69,7 @@ export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day
         <View style={[styles.timeBox, { backgroundColor: `${hue}${dark ? '38' : '2E'}` }]}>
           <Icon name={sportIconName(g.sport)} size={16} color={hue} />
           {day ? (
-            <ThemedText style={[styles.dayText, { color: theme.primary }]} numberOfLines={1}>
+            <ThemedText style={[styles.dayText, { color: theme.link }]} numberOfLines={1}>
               {day.toUpperCase()}
             </ThemedText>
           ) : null}
@@ -80,7 +80,7 @@ export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day
             </ThemedText>
           ) : null}
           {until ? (
-            <ThemedText style={[styles.leftText, { color: theme.primary }]} numberOfLines={2} accessibilityLabel={until.live ? 'Playing now' : `Starts ${until.text}`}>
+            <ThemedText style={[styles.leftText, { color: theme.link }]} numberOfLines={2} accessibilityLabel={until.live ? 'Playing now' : `Starts ${until.text}`}>
               {until.text}
             </ThemedText>
           ) : null}
@@ -109,7 +109,7 @@ export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day
             {[venue, area].filter(Boolean).join(', ')}
           </ThemedText>
           {away != null ? (
-            <ThemedText type="small" style={{ color: theme.primary, fontWeight: 700 }}>
+            <ThemedText type="small" style={{ color: theme.link, fontWeight: 700 }}>
               {km(away)}
             </ThemedText>
           ) : null}
@@ -118,7 +118,7 @@ export function GameCard({ g, away, day, now }: { g: GameRow; away?: number; day
               <View style={[styles.bar, { backgroundColor: theme.backgroundSelected }]}>
                 <View style={[styles.fill, { width: `${Math.min(100, (have / Math.max(1, max)) * 100)}%`, backgroundColor: left === 0 ? theme.textSecondary : theme.primary }]} />
               </View>
-              <ThemedText type="small" style={{ color: left === 0 ? theme.textSecondary : left! <= 2 ? theme.danger : theme.primary, fontWeight: 700 }}>
+              <ThemedText type="small" style={{ color: left === 0 ? theme.textSecondary : left! <= 2 ? theme.danger : theme.link, fontWeight: 700 }}>
                 {left === 0 ? 'Full' : `${left} ${left === 1 ? 'spot' : 'spots'} left`}
               </ThemedText>
             </View>

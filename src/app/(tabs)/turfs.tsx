@@ -124,7 +124,7 @@ export default function TurfsScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Showing turfs {placeName(source)}
           </ThemedText>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             Change
           </ThemedText>
         </Pressable>

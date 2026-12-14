@@ -233,7 +233,7 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
       {/* Top: what is in view, and the layers. */}
       <View style={[styles.top, { top: topInset + Spacing.two }]} pointerEvents="box-none">
         <View style={[styles.countPill, { backgroundColor: theme.background }]}>
-          {turfs === null ? <ActivityIndicator size="small" color={theme.primary} /> : null}
+          {turfs === null ? <ActivityIndicator size="small" color={theme.link} /> : null}
           <ThemedText type="smallBold">
             {turfs === null ? 'Loading turfs…' : turfs === 'error' ? 'Could not load turfs' : inView ? `${countText(inView)} ${inView === 1 ? 'turf' : 'turfs'} here` : 'No turfs in this area'}
           </ThemedText>
@@ -241,7 +241,7 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
         <View style={styles.layers}>
           <LayerChip label="Popular" on={popular} onPress={() => void toggleLayer('popular')} />
           <LayerChip label="Trending" on={trending} onPress={() => void toggleLayer('trending')} />
-          {layerBusy ? <ActivityIndicator size="small" color={theme.primary} /> : null}
+          {layerBusy ? <ActivityIndicator size="small" color={theme.link} /> : null}
         </View>
         {popular && heat?.length ? (
           <View style={[styles.legend, { backgroundColor: theme.background }]}>
@@ -280,7 +280,7 @@ export function TurfMap({ center, focus, sport, search = '', cap = null, bottomI
             }}
             style={[styles.legend, { backgroundColor: theme.background }]}
             accessibilityRole="button">
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            <ThemedText type="smallBold" style={{ color: theme.link }}>
               Try again
             </ThemedText>
           </Pressable>
@@ -448,7 +448,7 @@ function TurfCardSheet({ t, rank, level, onClose }: { t: MapTurf; rank: number |
         </Pressable>
       </View>
       {problem ? (
-        <ThemedText type="small" style={{ color: '#E5484D' }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
           {problem}
         </ThemedText>
       ) : null}

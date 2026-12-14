@@ -287,7 +287,7 @@ export default function NewTournamentScreen() {
         ))}
         {!fixed && teams.length < Math.min(MAX_TEAMS, maxTeams) ? (
           <Pressable onPress={() => setTeams([...teams, { name: '', short: '' }])} accessibilityRole="button" style={styles.add}>
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            <ThemedText type="smallBold" style={{ color: theme.link }}>
               ＋ Add a team
             </ThemedText>
           </Pressable>
@@ -607,7 +607,7 @@ function Assist({ form, userId, onApply, onBusy, disabled }: { form: Draft; user
         style={[styles.input, styles.assistBox, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
       />
       <Button label={busy ? 'Working on it...' : ASSIST_COPY.button} onPress={() => void run()} disabled={busy || disabled || text.trim().length < ASSIST_TEXT_MIN} loading={busy} variant="secondary" />
-      {busy ? <ActivityIndicator color={theme.primary} /> : null}
+      {busy ? <ActivityIndicator color={theme.link} /> : null}
       {error ? (
         <ThemedText type="small" style={{ color: theme.danger }}>
           {error}

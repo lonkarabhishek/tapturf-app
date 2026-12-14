@@ -16,7 +16,7 @@ export function ResumedNote({ text }: { text: string }) {
   const theme = useTheme();
   return (
     <View style={[styles.box, { backgroundColor: theme.backgroundSelected }]} accessibilityRole="text">
-      <Icon name="undo" size={18} color={theme.primary} />
+      <Icon name="undo" size={18} color={theme.link} />
       <View style={styles.flex}>
         <ThemedText type="smallBold">Picked up where you left off</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">

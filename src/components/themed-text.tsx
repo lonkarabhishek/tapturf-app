@@ -8,10 +8,27 @@ export type ThemedTextProps = TextProps & {
   themeColor?: ThemeColor;
 };
 
+/**
+ * Accessibility pass (14 Dec 2026): text follows the phone's text size, but big display text (titles, scores) grows
+ * less so a screen keeps its shape at the largest sizes: 2x for body text, 1.5x from 20 pt, 1.25x from 28 pt.
+ * Titles and subtitles are headings for VoiceOver and TalkBack. A caller's own value wins.
+ */
+export function fontCap(size: number) {
+  return size >= 28 ? 1.25 : size >= 20 ? 1.5 : 2;
+}
+
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  const size = StyleSheet.flatten([styles[type], style])?.fontSize ?? 16;
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  return (
+    <Text
+      accessibilityRole={type === 'title' || type === 'subtitle' ? 'header' : undefined}
+      maxFontSizeMultiplier={fontCap(typeof size === 'number' ? size : 16)}
+      style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]}
+      {...rest}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

@@ -1001,3 +1001,12 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Database: 20270112_user_blocks.sql applied (private.game_tags_add md5 was 994da5fd... before, 04742bcf... after, as the file expects; 8 functions and the request trigger are there) and then 20270113_game_waitlist.sql (6 functions, 2 triggers).
 - App: WEATHER_ON is now true (the privacy page's #weather line is live). Build string "14 Dec · weather, block, waitlist live".
 - Not device tested: blocking, reporting and the waitlist against the live server; weather on a real phone.
+
+### 14 Dec 2026, P1/P2 batch ("Start P1/P2 now")
+
+- First run: Home's Get started card (three real steps, ticked when they happen). What's New sheet after updates. Help and feedback form (opens the email app; an in-app send needs a website route and his yes).
+- Dark mode and contrast: measured every theme colour pair; new `link` and `warning` tokens; dark primary, light danger and secondary text changed; fixed red error lines and LIVE pills.
+- Accessibility: headings for VoiceOver and TalkBack, text size caps by size (2x, 1.5x, 1.25x).
+- Live score: sends unsent edits as soon as the app is back in front.
+- Checks: tsc, eslint (0 errors, 2 warnings as before), iOS and Android bundles, web run in light and dark. Not device tested.
+- Left out on purpose: Looking to play (waiting for his answer).

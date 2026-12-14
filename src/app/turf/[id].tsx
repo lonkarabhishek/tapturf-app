@@ -28,6 +28,7 @@ import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, resolveTurfId, 
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
+import { markStep } from '@/lib/started';
 import { Icon, sportIconName } from '@/components/icons';
 
 /**
@@ -98,6 +99,7 @@ export default function TurfScreen() {
 }
 
 function TurfView() {
+  useEffect(() => markStep('turf'), []);
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const card = rememberedTurf(id);
@@ -261,21 +263,21 @@ function TurfView() {
         options={{
           title: solid ? name : '',
           headerTransparent: true,
-          headerTintColor: solid ? theme.primary : '#fff',
+          headerTintColor: solid ? theme.link : '#fff',
           headerShadowVisible: false,
           headerBackground: () => (
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background, opacity: headerBg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]} />
           ),
           headerRight: () => (
             <View style={styles.headRight}>
-              {roundBtn('Share this turf', <Icon name="share" size={19} color={solid ? theme.primary : '#fff'} />, () => {
+              {roundBtn('Share this turf', <Icon name="share" size={19} color={solid ? theme.link : '#fff'} />, () => {
                 haptic.select();
                 void Share.share({ message: `${name} on TapTurf: ${pageUrl}` }).catch(() => {});
               })}
               {tile
                 ? roundBtn(
                     fav ? `${name} is in your favourites. Tap to take it out` : `Add ${name} to your favourites`,
-                    <Icon name="heart" size={20} filled={fav} color={fav ? '#E5484D' : solid ? theme.primary : '#fff'} />,
+                    <Icon name="heart" size={20} filled={fav} color={fav ? '#E5484D' : solid ? theme.link : '#fff'} />,
                     () => {
                       haptic.select();
                       void toggleFav(tile);
@@ -486,7 +488,7 @@ function TurfView() {
                             {gameWhen(g)}
                           </ThemedText>
                         </View>
-                        <ThemedText type="small" style={{ color: theme.primary, fontWeight: 800 }}>
+                        <ThemedText type="small" style={{ color: theme.link, fontWeight: 800 }}>
                           {g.max_players ? `${Math.max(0, g.max_players - (g.current_players ?? 0))} spots ›` : 'Open ›'}
                         </ThemedText>
                       </Pressable>
@@ -509,7 +511,7 @@ function TurfView() {
                     <View style={styles.amenities}>
                       {turf.amenities.map((a) => (
                         <View key={a} style={[styles.amenity, { backgroundColor: theme.backgroundElement }]}>
-                          <Icon name="check" size={16} color={theme.primary} />
+                          <Icon name="check" size={16} color={theme.link} />
                           <ThemedText type="small" numberOfLines={2} style={styles.flex}>
                             {a}
                           </ThemedText>
@@ -726,7 +728,7 @@ function PlayersSay({ extras, sports, pageUrl, turfId, turfName, onSaved }: { ex
       </View>
       {said ? (
         <ThemedText type="small">
-          <Text style={{ fontWeight: 800, color: theme.primary }}>{Math.round((yes / said) * 100)}%</Text> of players who answered would play here again
+          <Text style={{ fontWeight: 800, color: theme.link }}>{Math.round((yes / said) * 100)}%</Text> of players who answered would play here again
         </ThemedText>
       ) : null}
       {r.aspects.length ? (
@@ -756,13 +758,13 @@ function PlayersSay({ extras, sports, pageUrl, turfId, turfName, onSaved }: { ex
       ))}
       {r.reviews.length > 3 ? (
         <Pressable onPress={() => setAll(!all)} accessibilityRole="button" hitSlop={6}>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             {all ? 'Show fewer' : `Show all ${r.reviews.length} reviews`}
           </ThemedText>
         </Pressable>
       ) : null}
       <Pressable onPress={write} accessibilityRole="button" hitSlop={6}>
-        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        <ThemedText type="smallBold" style={{ color: theme.link }}>
           Played here? Write a review ›
         </ThemedText>
       </Pressable>

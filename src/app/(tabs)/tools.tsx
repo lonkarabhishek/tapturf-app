@@ -84,7 +84,9 @@ export default function ToolsScreen() {
             TOOL_GROUPS.map((g) => (
               <View key={g.title} style={styles.section}>
                 <View>
-                  <ThemedText style={[styles.h, { color: theme.heading }]}>{g.title}</ThemedText>
+                  <ThemedText accessibilityRole="header" style={[styles.h, { color: theme.heading }]}>
+                    {g.title}
+                  </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {g.blurb}
                   </ThemedText>

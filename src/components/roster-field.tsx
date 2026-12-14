@@ -52,7 +52,7 @@ export function RosterField({ label, players, onChange, max, signedIn, taken }: 
                 {p.name}
               </ThemedText>
               {p.tag ? (
-                <ThemedText type="small" style={{ color: theme.primary }}>
+                <ThemedText type="small" style={{ color: theme.link }}>
                   {`@${p.tag.u}`}
                 </ThemedText>
               ) : null}

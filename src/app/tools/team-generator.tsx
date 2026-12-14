@@ -138,7 +138,7 @@ export default function TeamGeneratorScreen() {
       {teams
         ? teams.map((t, i) => (
             <Card key={i}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              <ThemedText type="smallBold" style={{ color: theme.link }}>
                 Team {i + 1} · {t.length}
               </ThemedText>
               <ThemedText type="small">{t.map((p) => p.name).join(', ')}</ThemedText>

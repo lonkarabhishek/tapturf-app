@@ -45,7 +45,7 @@ export function PointsTable({ res, t, limit, mark, onMore, title }: { res: Resol
         <View style={styles.between}>
           <ThemedText type="smallBold">{title ?? 'Points table'}</ThemedText>
           {onMore ? (
-            <ThemedText type="small" style={{ color: theme.primary }}>
+            <ThemedText type="small" style={{ color: theme.link }}>
               Full table ›
             </ThemedText>
           ) : null}

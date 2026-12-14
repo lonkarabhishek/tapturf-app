@@ -502,7 +502,7 @@ function Editor({ turf, saved, onSaved, onEdit }: { turf: OwnerTurf; saved: bool
 
       {dirty || state !== 'idle' ? (
         <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
-          <ThemedText type="small" style={[styles.barText, state === 'error' && { color: '#E5484D' }, state === 'saved' && { color: theme.primary, fontWeight: 700 }]} accessibilityLiveRegion="polite">
+          <ThemedText type="small" style={[styles.barText, state === 'error' && { color: theme.danger }, state === 'saved' && { color: theme.link, fontWeight: 700 }]} accessibilityLiveRegion="polite">
             {state === 'saved' ? '✓ Saved. Live on tapturf.in within a minute.' : state === 'error' ? msg : `${count} unsaved ${count === 1 ? 'change' : 'changes'}`}
           </ThemedText>
           <View style={styles.barButtons}>

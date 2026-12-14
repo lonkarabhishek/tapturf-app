@@ -165,7 +165,7 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
                   {medal ? `${tag.medals} ${tag.medals === 1 ? 'medal' : 'medals'} on TapTurf · @${tag.u}` : 'On TapTurf'}
                 </ThemedText>
               </View>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              <ThemedText type="smallBold" style={{ color: theme.link }}>
                 Profile ›
               </ThemedText>
             </Pressable>

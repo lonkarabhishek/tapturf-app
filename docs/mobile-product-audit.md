@@ -43,13 +43,13 @@ Started 14 Dec 2026 from the reviewer's brief (relayed with Abhishek's Allow). U
 | Universal links (https://www.tapturf.in/...) | partial (Abhishek said yes, 14 Dec) | Website: /.well-known/apple-app-site-association on branch claude/user-blocks (served as JSON, checked on a local server; goes live with the 15 Dec deploy). App: associatedDomains www.tapturf.in and tapturf.in in app.json (needs build 10), and website turf links by slug now open the right turf (checked against real data, read-only). Android app links wait for the first Android build (its signing fingerprint). | app.json, src/app/turf/[id].tsx, src/lib/turfs.ts, website lib/appLinks/aasa.ts |
 | Notification centre | partial | Requests and alerts screen with mark all read; alerts open their game or auction. Batch 2: the Me tab shows a number (unread alerts plus requests waiting for an answer), read at start, on return to the app, every 2 minutes and whenever the inbox reloads. Push on/off and email switches exist (Settings, Edit profile). Implemented, build verified, tested (web run). | src/app/inbox.tsx, src/components/me-inbox.tsx, src/lib/unread.ts |
 | Contextual permission asks | complete | Location only from Turfs near you; photos only when adding one; notifications asked once after sign-in. | |
-| First-run onboarding | partial | Sign-in screen with Explore as a guest. No short "what you can do" step; brief says light, so the sign-in screen may be enough. To decide. | src/components/login-gate.tsx |
+| First-run onboarding | complete (14 Dec) | Sign-in screen with Explore as a guest, then Home's "Get started" card: find a turf, join or host a game, score a match, each ticked only when it really happens (a turf page opened, a request sent or a game hosted or one on the account, a match started); hidden once done, closed, or for an account with 3 or more games. Implemented, build verified, tested (web run, light and dark). Not device tested. | src/components/get-started.tsx, src/lib/started.ts |
 | Guest access | complete | Tools, scorer, turfs, live scores without an account. | |
 | Loading, empty, error states | complete | Skeletons, a 4 second "Still loading" line, Notice with Try again. | src/components/skeleton.tsx, notice.tsx |
-| Dark mode contrast | needs work | Dark theme exists; not audited against contrast ratios since the redesign. | src/constants/theme.ts |
-| Accessibility | needs work | 217 accessibility labels; no audit of focus order or Dynamic Type at large sizes. | |
+| Dark mode contrast | complete (14 Dec) | Measured every theme text colour on every background. Fixed: green text in dark mode was 3.5:1 (new `link` token, 6.8:1; 82 uses moved), dark green buttons with cream text 3.5:1 (now 5.1:1), red text in light mode 3.6:1 (now 5.0:1), secondary text on selected chips 3.9:1 (now 4.6:1), amber "waiting" 3.0:1 (new `warning` token), LIVE pills with white text 4.4:1 (now 6.0:1), error lines with a fixed red (now the theme's). Some fixed decorative colours (chart bars, medal art, ball chips) were not changed. Implemented, build verified, tested (web run). | src/constants/theme.ts |
+| Accessibility | partial (14 Dec) | Every button without visible words has a label (checked by a script over all screens). Page titles, section titles and sheet titles are now headings for VoiceOver and TalkBack. Text follows the phone's text size up to 2x for body text, 1.5x from 20 pt and 1.25x from 28 pt so scores and titles keep their shape (ThemedText; the 375 places using plain Text are not capped). Not device tested with VoiceOver or the largest text sizes. | src/components/themed-text.tsx |
 | Offline tools | complete | Toss, umpire counter, team generator, NRR, expense split, scorecard maker work offline. | |
-| Live score recovery | partial | Scorer keeps the match on the phone and resumes; sending to the live link retries. Needs a review of what happens after a long offline spell. | src/lib/liveSend.ts |
+| Live score recovery | complete (14 Dec) | Reviewed: every send carries the whole match, so nothing is lost offline; unsent edits are saved with the link and sent when the match is opened again; retries back off 2 s to 30 s; a closed link stops and says so. Fixed: coming back to the app now sends unsent edits at once (it could wait up to 30 s) and tries again after a sign-in ran out. Not device tested offline. | src/lib/liveSend.ts |
 
 ## P2 (most need website and database work: proposal first)
 
@@ -62,8 +62,8 @@ Started 14 Dec 2026 from the reviewer's brief (relayed with Abhishek's Allow). U
 | Private attendance | partial | "Did you play?" and Passport are the player's own; lineups are public by design. To review with Abhishek. |
 | Connections | partial | "Played with" (Turfers) exists; no follow or friend list. |
 | Owner Play/Manage checks | complete | Mode switch shown only to approved owners; server checks every owner action. |
-| In-app support and report forms | partial | Help and feedback opens email; reports for users and reviews exist. No in-app support form. |
-| What's New | missing | App-only: a short note after an update, from a list in the app. |
+| In-app support and report forms | partial (14 Dec) | Settings, Help and feedback opens a form: topic, message (10 to 1000 characters), optional app details; Write the email opens the email app filled in to info@tapturf.in, or copies it if there is none. Sending from the app itself needs a website route (proposal: POST /api/support, kept like listing requests) and his yes. |
+| What's New | complete (14 Dec) | A sheet once per entry after an update (src/lib/whatsNew.ts), never on a first install. Implemented, build verified, tested (web run: shows once, not after reload, not on a new install). |
 
 ## P3
 

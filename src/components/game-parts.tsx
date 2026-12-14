@@ -109,7 +109,7 @@ export function GameHero({ sport, title, host, level, photo, clock, status }: He
           <ThemedText style={styles.sportPillText}>{sportName}</ThemedText>
         </View>
         {status === 'cancelled' ? (
-          <View style={[styles.clockPill, { backgroundColor: '#D64545' }]}>
+          <View style={[styles.clockPill, { backgroundColor: '#B33535' }]}>
             <ThemedText style={styles.clockText}>Called off</ThemedText>
           </View>
         ) : clock ? (

@@ -52,7 +52,7 @@ export function MyBookings({ reload }: { reload: number }) {
         </ThemedText>
       ) : null}
       {list.map((r) => {
-        const tone = r.status === 'confirmed' ? theme.primary : r.status === 'waiting' ? '#B7791F' : theme.textSecondary;
+        const tone = r.status === 'confirmed' ? theme.link : r.status === 'waiting' ? theme.warning : theme.textSecondary;
         return (
           <View key={r.id} style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
             <Pressable onPress={() => router.push({ pathname: '/turf/[id]', params: { id: r.turf_slug ?? r.turf_id } })} accessibilityRole="link" style={styles.top}>

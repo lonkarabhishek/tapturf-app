@@ -143,7 +143,7 @@ export function MedalSheet({ medal, username, onClose }: { medal: MedalInfo | nu
               </ThemedText>
             ) : null}
             {problem ? (
-              <ThemedText type="small" style={styles.problem}>
+              <ThemedText type="small" themeColor="danger" style={styles.problem}>
                 {problem}
               </ThemedText>
             ) : null}
@@ -168,6 +168,6 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.four,
   },
   fill: { height: 8, borderRadius: 4 },
-  problem: { textAlign: 'center', color: '#E5484D' },
+  problem: { textAlign: 'center' },
   actions: { gap: Spacing.two, marginTop: Spacing.two },
 });

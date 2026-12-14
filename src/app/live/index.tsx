@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   kicker: { flex: 1, ...Type.label },
   team: { ...Type.cardTitle },
   line: { marginTop: 4, fontWeight: 600 },
-  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#D64545', borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#B33535', borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
   livePillText: { color: '#FFFFFF', fontSize: 11, lineHeight: 15, fontWeight: 800 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginVertical: 4 },

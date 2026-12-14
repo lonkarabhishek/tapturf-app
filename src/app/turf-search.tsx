@@ -377,7 +377,7 @@ function Choice({ label, sub, on, onPress }: { label: string; sub?: string; on: 
           </ThemedText>
         ) : null}
       </View>
-      {on ? <ThemedText style={{ color: theme.primary, fontWeight: 800 }}>✓</ThemedText> : null}
+      {on ? <ThemedText style={{ color: theme.link, fontWeight: 800 }}>✓</ThemedText> : null}
     </Pressable>
   );
 }

@@ -13,7 +13,7 @@ import { haptic } from '@/lib/haptics';
 import { useMode } from '@/lib/owner';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing, Type } from '@/constants/theme';
+import { Brand, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { dayTitle, GameCard } from '@/components/game-card';
@@ -30,6 +30,8 @@ import { addDaysIST, ownTitle, todayIST } from '@/lib/games';
 import { loadAwards, type AwardItem } from '@/lib/home';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from '@/lib/me';
+import { GetStarted } from '@/components/get-started';
+import { useGetStarted } from '@/lib/started';
 import { Icon, type IconName } from '@/components/icons';
 
 /**
@@ -120,7 +122,9 @@ function SectionHead({ title, right, onRight }: { title: string; right?: string;
   const theme = useTheme();
   return (
     <View style={styles.head}>
-      <ThemedText style={[styles.h2, { color: theme.heading }]}>{title}</ThemedText>
+      <ThemedText accessibilityRole="header" style={[styles.h2, { color: theme.heading }]}>
+        {title}
+      </ThemedText>
       {right ? (
         <Pressable onPress={onRight} disabled={!onRight} hitSlop={12} accessibilityRole={onRight ? 'button' : undefined}>
           <ThemedText type="smallBold" style={{ color: onRight ? theme.primary : theme.textSecondary }}>
@@ -293,7 +297,7 @@ function LiveTile({ m }: { m: LiveMatch }) {
       accessibilityLabel={`Live: ${m.teamA} vs ${m.teamB}`}
       style={({ pressed }) => [styles.liveTile, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
       <View style={styles.row}>
-        <View style={[styles.liveBadge, { backgroundColor: theme.danger }]}>
+        <View style={[styles.liveBadge, { backgroundColor: Brand.danger }]}>
           <ThemedText style={styles.liveBadgeText}>LIVE</ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.flex}>
@@ -460,6 +464,7 @@ function PlayHome() {
   const [refreshing, setRefreshing] = useState(false);
   const [nearby, setNearby] = useState<Nearby | null>(null);
   const sky = useSky();
+  const started = useGetStarted();
   // The lock-screen countdown to the account's next game, within 3 hours of its start (src/lib/liveCard.ts).
   const soon = useMemo(() => {
     if (mine.kind !== 'ok') return null;
@@ -551,6 +556,12 @@ function PlayHome() {
   const focus = d ? d.focus : localFocus;
   const focusId = focus ? focus.key.slice(focus.key.indexOf('-') + 1) : null;
   const nextShown = d ? d.next.filter((e) => !focusId || !Object.values(e.href.params).includes(focusId)) : [];
+  // Get started: for someone new, until the three steps are done or the card is closed. Signed in, it waits for the
+  // account's numbers (no flash), counts a game the account already has, and stays away from regular players.
+  const st = started.state;
+  const gameDone = !!st?.game || (d?.played?.games ?? 0) > 0 || !!d?.next.some((e) => e.kind === 'game');
+  const steps = { turf: !!st?.turf, game: gameDone, score: !!st?.score };
+  const showStarted = !!st && !st.closed && !(steps.turf && steps.game && steps.score) && (!signedIn || (!!d && (d.played?.games ?? 0) < 3));
 
   return (
     <Screen
@@ -606,6 +617,7 @@ function PlayHome() {
         </View>
       ) : null}
 
+      {showStarted ? <GetStarted done={steps} onClose={started.close} /> : null}
       {focus ? <FocusCard f={focus} /> : null}
       <QuickActions />
 

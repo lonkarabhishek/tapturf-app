@@ -364,7 +364,9 @@ function Section({ title, right, children }: { title: string; right?: string; ch
   return (
     <View style={styles.section}>
       <View style={styles.head}>
-        <ThemedText style={[Type.section, { color: theme.heading }]}>{title}</ThemedText>
+        <ThemedText accessibilityRole="header" style={[Type.section, { color: theme.heading }]}>
+          {title}
+        </ThemedText>
         {right ? (
           <ThemedText type="small" themeColor="textSecondary">
             {right}
@@ -400,7 +402,7 @@ function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8}>
-      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+      <ThemedText type="smallBold" style={{ color: theme.link }}>
         {label}
       </ThemedText>
     </Pressable>

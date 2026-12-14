@@ -162,7 +162,7 @@ export default function ExpenseSplitterScreen() {
             </ThemedText>
             {settled.transfers.length ? (
               transferLines(split, settled).map((l) => (
-                <ThemedText key={l} type="small" style={{ color: theme.primary }}>
+                <ThemedText key={l} type="small" style={{ color: theme.link }}>
                   {l}
                 </ThemedText>
               ))

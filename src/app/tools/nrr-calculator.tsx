@@ -64,7 +64,7 @@ export default function NrrCalculatorScreen() {
         </View>
       </Card>
 
-      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+      <ThemedText type="smallBold" style={{ color: theme.link }}>
         Your team
       </ThemedText>
       <TextField label="Runs scored" value={runsFor} onChangeText={(v) => setRunsFor(digits(v))} keyboardType="number-pad" placeholder="63" error={runsError(runsFor)} />

@@ -314,7 +314,7 @@ function GameView() {
                 })}
                 {shownLog.more > 0 || allActivity ? (
                   <Pressable onPress={() => setAllActivity((v) => !v)} accessibilityRole="button" hitSlop={6}>
-                    <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                    <ThemedText type="smallBold" style={{ color: theme.link }}>
                       {allActivity ? 'Show fewer' : `Show all (${shownLog.more} more)`}
                     </ThemedText>
                   </Pressable>

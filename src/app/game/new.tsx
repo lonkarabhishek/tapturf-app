@@ -334,13 +334,13 @@ export default function HostGameScreen() {
                       A school ground, a society court, any place
                     </ThemedText>
                   </View>
-                  <ThemedText style={{ color: theme.primary, fontWeight: 700 }}>›</ThemedText>
+                  <ThemedText style={{ color: theme.link, fontWeight: 700 }}>›</ThemedText>
                 </Pressable>
               </>
             ) : (
               <>
                 <Pressable onPress={() => setWhere('turf')} accessibilityRole="button" hitSlop={8}>
-                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                  <ThemedText type="smallBold" style={{ color: theme.link }}>
                     ‹ Pick a TapTurf turf instead
                   </ThemedText>
                 </Pressable>
@@ -488,7 +488,7 @@ export default function HostGameScreen() {
               <TextField label="Notes (optional)" placeholder="Bring white and dark tees, bibs provided…" value={notes} onChangeText={setNotes} multiline maxLength={NOTES_MAX} hint={`${notes.length}/${NOTES_MAX}`} />
             ) : (
               <Pressable onPress={() => setShowNotes(true)} accessibilityRole="button" hitSlop={8}>
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                <ThemedText type="smallBold" style={{ color: theme.link }}>
                   ＋ Add a note for players
                 </ThemedText>
               </Pressable>
@@ -585,7 +585,7 @@ function TurfRow({ t, away, on, onPress }: { t: TurfPick; away?: number | null; 
           {[t.area, t.city ? t.city.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : null, away != null ? km(away) : null].filter(Boolean).join(' · ') || 'TapTurf turf'}
         </ThemedText>
       </View>
-      <ThemedText style={{ color: theme.primary, fontWeight: 800 }}>{on ? '✓' : '›'}</ThemedText>
+      <ThemedText style={{ color: theme.link, fontWeight: 800 }}>{on ? '✓' : '›'}</ThemedText>
     </Pressable>
   );
 }
@@ -598,7 +598,7 @@ function ReviewLine({ icon, text, onPress }: { icon: IconName; text: string; onP
       <ThemedText style={styles.flex} numberOfLines={3}>
         {text}
       </ThemedText>
-      <ThemedText type="small" style={{ color: theme.primary, fontWeight: 700 }}>
+      <ThemedText type="small" style={{ color: theme.link, fontWeight: 700 }}>
         Change
       </ThemedText>
     </Pressable>

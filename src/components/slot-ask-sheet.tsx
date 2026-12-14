@@ -185,7 +185,7 @@ export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp, 
           accessibilityRole="button"
           hitSlop={8}
           style={styles.just}>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             {C.justMessage}
           </ThemedText>
         </Pressable>

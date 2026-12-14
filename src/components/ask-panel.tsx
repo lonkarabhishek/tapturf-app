@@ -224,7 +224,7 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
                     onPress={() => void send(c)}
                     accessibilityRole="button"
                     style={({ pressed }) => [styles.chip, { borderColor: theme.border, backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
-                    <Icon name="sparkle" size={12} color={theme.primary} />
+                    <Icon name="sparkle" size={12} color={theme.link} />
                     <ThemedText type="small">{c}</ThemedText>
                   </Pressable>
                 ))}
@@ -288,7 +288,7 @@ function Thinking({ ctx, q }: { ctx?: AskContext; q: string }) {
   }, [steps.length]);
   return (
     <View style={[styles.thinking, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityLiveRegion="polite">
-      <Icon name="sparkle" size={16} color={theme.primary} />
+      <Icon name="sparkle" size={16} color={theme.link} />
       <ThemedText type="small" themeColor="textSecondary">{`${steps[i]}${'.'.repeat(dots)}`}</ThemedText>
     </View>
   );
@@ -378,7 +378,7 @@ function Answer({
         ) : null}
         {a.answer?.link ? (
           <Pressable onPress={() => onHref(a.answer!.link!.href)} accessibilityRole="link">
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>{`${a.answer.link.label} ↗`}</ThemedText>
+            <ThemedText type="smallBold" style={{ color: theme.link }}>{`${a.answer.link.label} ↗`}</ThemedText>
           </Pressable>
         ) : null}
       </View>
@@ -471,7 +471,7 @@ function Answer({
                   {[g.date, g.start?.slice(0, 5), g.venue].filter(Boolean).join(' · ')}
                 </ThemedText>
               </View>
-              <ThemedText style={{ color: theme.primary }}>›</ThemedText>
+              <ThemedText style={{ color: theme.link }}>›</ThemedText>
             </Pressable>
           ))}
         </View>
@@ -488,7 +488,7 @@ function Answer({
               {a.tool.tagline}
             </ThemedText>
           </View>
-          <ThemedText style={{ color: theme.primary }}>›</ThemedText>
+          <ThemedText style={{ color: theme.link }}>›</ThemedText>
         </Pressable>
       ) : null}
     </View>

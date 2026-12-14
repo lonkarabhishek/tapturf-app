@@ -148,7 +148,7 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
                 title={gameName(r.game_id)}
                 body={`Sent ${ago(Date.parse(r.created_at), d.readAt)}`}
                 tag={r.status === 'pending' ? 'Waiting' : cap(r.status)}
-                tagColor={r.status === 'accepted' ? theme.primary : undefined}
+                tagColor={r.status === 'accepted' ? theme.link : undefined}
                 href={`/game/${r.game_id}`}
               />
               {r.status === 'pending' ? (

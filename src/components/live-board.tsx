@@ -214,7 +214,7 @@ export function BallByBall({ lines, count = 12 }: { lines: CommentaryLine[]; cou
     <Card>
       <View style={styles.between}>
         <ThemedText style={[styles.cardKicker, { color: theme.textSecondary }]}>BALL BY BALL</ThemedText>
-        <ThemedText style={[styles.cardKicker, { color: theme.primary }]}>{`LATEST ${balls.length} BALLS`}</ThemedText>
+        <ThemedText style={[styles.cardKicker, { color: theme.link }]}>{`LATEST ${balls.length} BALLS`}</ThemedText>
       </View>
       {balls.map((l, i) => (
         <View key={l.key} style={[styles.bbbRow, i < balls.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>

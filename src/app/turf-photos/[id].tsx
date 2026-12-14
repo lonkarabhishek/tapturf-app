@@ -234,7 +234,7 @@ export default function TurfPhotosScreen() {
                   <ThemedText type="small" numberOfLines={1}>
                     {u.name}
                   </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary" style={u.state === 'failed' && styles.bad}>
+                  <ThemedText type="small" themeColor={u.state === 'failed' ? 'danger' : 'textSecondary'}>
                     {stateText(u)}
                   </ThemedText>
                 </View>
@@ -244,12 +244,12 @@ export default function TurfPhotosScreen() {
           </View>
         ) : null}
         {result?.good ? (
-          <ThemedText type="small" style={{ color: theme.primary, fontWeight: 700 }} accessibilityLiveRegion="polite">
+          <ThemedText type="small" style={{ color: theme.link, fontWeight: 700 }} accessibilityLiveRegion="polite">
             {result.good}
           </ThemedText>
         ) : null}
         {result?.bad ? (
-          <ThemedText type="small" style={styles.bad} accessibilityLiveRegion="polite">
+          <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
             {result.bad}
           </ThemedText>
         ) : null}
@@ -321,7 +321,7 @@ export default function TurfPhotosScreen() {
                   {m.note || 'This photo did not pass TapTurf’s check, so players don’t see it.'}
                 </ThemedText>
                 <Pressable onPress={() => remove(m)} accessibilityRole="button" hitSlop={8}>
-                  <ThemedText type="small" style={styles.bad}>
+                  <ThemedText type="small" themeColor="danger">
                     Remove
                   </ThemedText>
                 </Pressable>
@@ -360,7 +360,7 @@ export default function TurfPhotosScreen() {
               </ThemedText>
             ) : null}
             {sheetMsg ? (
-              <ThemedText type="small" style={styles.bad} accessibilityLiveRegion="polite">
+              <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
                 {sheetMsg}
               </ThemedText>
             ) : null}
@@ -389,7 +389,6 @@ const styles = StyleSheet.create({
   upRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   upThumb: { width: 48, height: 48, borderRadius: 8 },
   heldRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  bad: { color: '#E5484D' },
   sheet: { gap: Spacing.three },
   big: { width: '100%', aspectRatio: 4 / 3, borderRadius: 12 },
 });

@@ -20,6 +20,7 @@ import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
+import { markStep } from '@/lib/started';
 import {
   allowedWicketKinds,
   apply,
@@ -85,6 +86,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
         m = { ...m, events: [...m.events, { type: 'addPlayer', team, player, name: p.name, ...(p.tag ? { tag: { u: p.tag.u } } : {}) }] };
       }
     }
+    markStep('score');
     onStart(m);
   };
   return (
@@ -483,7 +485,7 @@ export default function CricketScorerScreen() {
           <ThemedText type="smallBold" style={styles.flex}>
             {cur.battingName} bat first
           </ThemedText>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             Change
           </ThemedText>
         </Pressable>

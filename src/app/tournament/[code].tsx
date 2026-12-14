@@ -190,7 +190,7 @@ export default function TournamentScreen() {
           title: 'Tournament',
           headerRight: () => (
             <Pressable onPress={shareIt} accessibilityRole="button" accessibilityLabel="Share this tournament" hitSlop={12} style={styles.headBtn}>
-              <Icon name="share" size={20} color={theme.primary} />
+              <Icon name="share" size={20} color={theme.link} />
             </Pressable>
           ),
         }}

@@ -422,7 +422,7 @@ export default function EditGameScreen() {
                               {[t.area, t.city].filter(Boolean).join(', ')}
                             </ThemedText>
                           </View>
-                          {on ? <Icon name="check" size={18} color={theme.primary} /> : null}
+                          {on ? <Icon name="check" size={18} color={theme.link} /> : null}
                         </Pressable>
                       );
                     })}
@@ -512,7 +512,7 @@ export default function EditGameScreen() {
             </View>
             {d.untag.length ? (
               <Pressable onPress={() => set({ untag: [] })} hitSlop={8}>
-                <ThemedText type="small" style={{ color: theme.primary }}>{`${d.untag.length} untagged on save. Undo`}</ThemedText>
+                <ThemedText type="small" style={{ color: theme.link }}>{`${d.untag.length} untagged on save. Undo`}</ThemedText>
               </Pressable>
             ) : null}
             <View style={styles.nameRow}>
@@ -541,7 +541,7 @@ export default function EditGameScreen() {
                     <ThemedText type="smallBold">{h.name}</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">{`@${h.u}`}</ThemedText>
                   </View>
-                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                  <ThemedText type="smallBold" style={{ color: theme.link }}>
                     Tag
                   </ThemedText>
                 </Pressable>
@@ -586,7 +586,9 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
   const theme = useTheme();
   return (
     <View style={styles.section}>
-      <ThemedText style={[styles.h, { color: theme.heading }]}>{title}</ThemedText>
+      <ThemedText accessibilityRole="header" style={[styles.h, { color: theme.heading }]}>
+        {title}
+      </ThemedText>
       {sub ? (
         <ThemedText type="small" themeColor="textSecondary">
           {sub}

@@ -199,8 +199,8 @@ function Btn({ label, onPress, primary, danger, disabled }: { label: string; onP
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.btn, primary ? { backgroundColor: theme.primary } : { borderColor: danger ? '#E5484D' : theme.border, borderWidth: 1 }, pressed && { opacity: 0.75 }]}>
-      <ThemedText type="smallBold" style={{ color: primary ? '#fff' : danger ? '#E5484D' : theme.text }}>
+      style={({ pressed }) => [styles.btn, primary ? { backgroundColor: theme.primary } : { borderColor: danger ? theme.danger : theme.border, borderWidth: 1 }, pressed && { opacity: 0.75 }]}>
+      <ThemedText type="smallBold" style={{ color: primary ? '#fff' : danger ? theme.danger : theme.text }}>
         {label}
       </ThemedText>
     </Pressable>

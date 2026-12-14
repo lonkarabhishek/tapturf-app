@@ -166,7 +166,7 @@ export function OwnerHome() {
                 {[place(v), v.status === 'admin' ? 'TapTurf team' : 'Owner'].filter(Boolean).join(' · ')}
               </ThemedText>
             </View>
-            {v.id === id ? <ThemedText style={{ color: theme.primary, fontWeight: '800' }}>✓</ThemedText> : null}
+            {v.id === id ? <ThemedText style={{ color: theme.link, fontWeight: '800' }}>✓</ThemedText> : null}
           </Pressable>
         ))}
       </Sheet>
@@ -266,7 +266,7 @@ function Attention({ v, d, bookings }: { v: Venue; d: Dashboard; bookings: Booki
               {i.body}
             </ThemedText>
           </View>
-          <ThemedText type="smallBold" style={i.hot ? styles.white : { color: theme.primary }}>
+          <ThemedText type="smallBold" style={i.hot ? styles.white : { color: theme.link }}>
             {`${i.action} ›`}
           </ThemedText>
         </Pressable>
@@ -286,7 +286,7 @@ function Stat({ label, now, prev }: { label: string; now: number; prev?: number 
         {label}
       </ThemedText>
       {change ? (
-        <ThemedText type="small" style={{ color: up ? theme.primary : '#E5484D', fontWeight: '700' }}>
+        <ThemedText type="small" style={{ color: up ? theme.link : theme.danger, fontWeight: '700' }}>
           {change}
         </ThemedText>
       ) : null}

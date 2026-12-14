@@ -86,7 +86,7 @@ export default function VenuesScreen() {
       ) : null}
       {!venues.length && !owner?.pending.length ? <Notice title="No turfs yet" /> : null}
       <Pressable onPress={() => void WebBrowser.openBrowserAsync('https://www.tapturf.in/my').catch(() => {})} accessibilityRole="link" hitSlop={8} style={styles.claim}>
-        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        <ThemedText type="smallBold" style={{ color: theme.link }}>
           Claim another turf on tapturf.in ↗
         </ThemedText>
       </Pressable>

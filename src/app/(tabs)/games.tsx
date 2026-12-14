@@ -43,7 +43,7 @@ function EmptyGames({ title, body }: { title: string; body: string }) {
         <ThemedText style={styles.hostText}>Host a game</ThemedText>
       </Pressable>
       <Pressable onPress={() => router.navigate('/turfs')} accessibilityRole="button" hitSlop={8}>
-        <ThemedText type="smallBold" style={{ color: theme.primary }}>
+        <ThemedText type="smallBold" style={{ color: theme.link }}>
           Find a turf near you ›
         </ThemedText>
       </Pressable>
@@ -318,7 +318,7 @@ export default function GamesScreen() {
                   {"Allow location in your phone's settings to see games near you, or pick a city."}
                 </ThemedText>
                 <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
-                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                  <ThemedText type="smallBold" style={{ color: theme.link }}>
                     Open settings ›
                   </ThemedText>
                 </Pressable>

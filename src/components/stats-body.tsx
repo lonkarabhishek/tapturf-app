@@ -82,7 +82,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
               {STATS_COPY.how}
             </ThemedText>
             <Pressable onPress={() => router.push('/tools/cricket-scorer')} accessibilityRole="button" hitSlop={8}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              <ThemedText type="smallBold" style={{ color: theme.link }}>
                 Score a match ›
               </ThemedText>
             </Pressable>
@@ -117,7 +117,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
           })}
           {rows.length > 8 && !all ? (
             <Pressable onPress={() => setAll(true)} accessibilityRole="button" hitSlop={8}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              <ThemedText type="smallBold" style={{ color: theme.link }}>
                 {STATS_COPY.showAll(rows.length)}
               </ThemedText>
             </Pressable>
@@ -139,7 +139,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
           <Tiles title={STATS_COPY.fielding} tiles={imp.fielding} />
           {s.imported.link ? (
             <Pressable onPress={() => void Linking.openURL(s.imported!.link!).catch(() => {})} accessibilityRole="link" hitSlop={8}>
-              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              <ThemedText type="smallBold" style={{ color: theme.link }}>
                 See them on CricHeroes ↗
               </ThemedText>
             </Pressable>
@@ -179,7 +179,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
           />
         ) : null}
         <Pressable onPress={() => router.push('/passport')} accessibilityRole="button" hitSlop={8}>
-          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+          <ThemedText type="smallBold" style={{ color: theme.link }}>
             Your passport: turfs, cities, people ›
           </ThemedText>
         </Pressable>

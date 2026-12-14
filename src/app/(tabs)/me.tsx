@@ -238,7 +238,7 @@ function SavedTurfs() {
         ))}
         {favs.length > 3 ? (
           <Pressable onPress={() => setAll(true)} accessibilityRole="button" style={({ pressed }) => [styles.seeAll, { borderColor: theme.border }, pressed && styles.pressed]}>
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>{`See all ${favs.length}`}</ThemedText>
+            <ThemedText type="smallBold" style={{ color: theme.link }}>{`See all ${favs.length}`}</ThemedText>
           </Pressable>
         ) : null}
       </View>
@@ -294,7 +294,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
         <View style={styles.perks}>
           {PERKS.map((p) => (
             <View key={p} style={styles.perk}>
-              <ThemedText style={{ color: theme.primary }}>✓</ThemedText>
+              <ThemedText style={{ color: theme.link }}>✓</ThemedText>
               <ThemedText type="small" style={styles.flex}>
                 {p}
               </ThemedText>

@@ -97,11 +97,15 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
         <View style={styles.inner}>
           {title && titleRight ? (
             <View style={styles.titleRow}>
-              <ThemedText style={[styles.title, styles.flex]}>{title}</ThemedText>
+              <ThemedText accessibilityRole="header" style={[styles.title, styles.flex]}>
+                {title}
+              </ThemedText>
               {titleRight}
             </View>
           ) : title ? (
-            <ThemedText style={styles.title}>{title}</ThemedText>
+            <ThemedText accessibilityRole="header" style={styles.title}>
+              {title}
+            </ThemedText>
           ) : null}
           {subtitle ? (
             <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>

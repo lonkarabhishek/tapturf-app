@@ -155,7 +155,7 @@ export default function DeleteAccountScreen() {
         <ThemedText
           type="small"
           style={{
-            color: error === CLOSE_COPY.kept ? theme.primary : theme.danger,
+            color: error === CLOSE_COPY.kept ? theme.link : theme.danger,
           }}>
           {error}
         </ThemedText>
