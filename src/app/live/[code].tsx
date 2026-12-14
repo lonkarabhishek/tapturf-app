@@ -1,5 +1,6 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useLiveCard } from '@/lib/liveCard';
+import { feedLiveMatch } from '@/lib/widgets';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 
@@ -271,6 +272,15 @@ export default function FollowScreen() {
     return { title: line, subtitle: tour ? `${names} · ${tour.t.name}` : names };
   }, [view, tour]);
   useLiveCard(ok ? `live:${code}` : null, cardState, data?.status === 'live', `/live/${code}`);
+  // The Live score widget (src/lib/widgets.ts): the match last followed, with the line, the overs or the chase, and the last balls.
+  useEffect(() => {
+    if (!ok || !cardState || !view) return;
+    const c = view.cricket;
+    const cur = c?.current;
+    const balls = c ? c.innings.flatMap((i) => i.byOver.flatMap((o) => o.balls.map((b) => b.chip))).slice(-6) : [];
+    const detail = c ? (c.chase && c.status === 'live' ? c.chase.text : cur ? `${cur.battingName} ${cur.score} (${cur.overs} ov)` : '') : '';
+    feedLiveMatch({ code, title: cardState.subtitle || 'Live score', line: cardState.title, detail, balls, live: data?.status === 'live' });
+  }, [ok, code, cardState, view, data?.status]);
 
   const fresh = data && data.updatedAt !== null && (data.status === 'live' || data.status === 'done') ? freshness(data.status, Math.max(0, data.fetchedAt - data.updatedAt)) : null;
 

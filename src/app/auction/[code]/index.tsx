@@ -24,6 +24,7 @@ import { deskSecret, ownerToken, saveOwner } from '@/lib/auctionStore';
 import { myTeamLink } from '@/lib/auctionApi';
 import { useSession } from '@/lib/auth';
 import { useLiveCard } from '@/lib/liveCard';
+import { feedAuction } from '@/lib/widgets';
 import { fetchHome } from '@/lib/me';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction, useAuctionFeel } from '@/lib/useAuction';
@@ -117,6 +118,24 @@ export default function AuctionWatchScreen() {
     return { title: a.name, subtitle: last && lastTeam && a.last?.amount != null ? `Sold: ${last.name} to ${lastTeam.name} for ${money(a.last.amount, unit)}` : 'Next player coming up' };
   }, [a]);
   useLiveCard(ok ? `auction:${code}` : null, cardState, a?.status === 'live', `/auction/${code}`);
+  // The Live auction widget (src/lib/widgets.ts): the auction last followed.
+  useEffect(() => {
+    if (!ok || !a) return;
+    const unit = a.settings.unit;
+    const p = a.lot ? a.players.find((x) => x.id === a.lot!.player) : null;
+    const lead = a.lot?.team != null ? a.teams.find((t) => t.id === a.lot!.team) : null;
+    feedAuction({
+      code,
+      name: a.name,
+      status: a.status === 'done' ? 'Finished' : a.paused ? 'Paused' : a.status === 'live' ? 'Live' : 'Coming up',
+      player: p?.name ?? null,
+      bid: a.lot?.bid != null ? money(a.lot.bid, unit) : p ? `Base ${money(p.base, unit)}` : null,
+      leader: lead?.name ?? null,
+      sold: a.players.filter((x) => x.status === 'sold').length,
+      total: a.players.length,
+      endsAt: a.lot?.endsAt ?? null,
+    });
+  }, [ok, code, a]);
 
   if (!ok || gone) {
     return (

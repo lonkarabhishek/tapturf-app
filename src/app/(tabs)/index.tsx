@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { askSignIn } from '@/components/live-panel';
@@ -20,10 +20,11 @@ import { dayTitle, GameCard } from '@/components/game-card';
 import { ToolTiles } from '@/components/tool-tiles';
 import { pickFocus, scoringFocus, type Focus } from '@/lib/focus';
 import { loadNearbyGames, type Nearby } from '@/lib/nearby';
-import { refreshWidgets } from '@/lib/widgets';
+import { feedNearby, feedPlayer, refreshWidgets } from '@/lib/widgets';
+import { useLiveCard } from '@/lib/liveCard';
 import { POPULAR, useToolLists } from '@/lib/tools';
 import { loadMyCalendar, type CalEvent, type Kind } from '@/lib/calendar';
-import { addDaysIST, todayIST } from '@/lib/games';
+import { addDaysIST, ownTitle, todayIST } from '@/lib/games';
 import { loadAwards, type AwardItem } from '@/lib/home';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from '@/lib/me';
@@ -456,6 +457,19 @@ function PlayHome() {
   const [mine, setMine] = useState<MineState>({ kind: 'none' });
   const [refreshing, setRefreshing] = useState(false);
   const [nearby, setNearby] = useState<Nearby | null>(null);
+  // The lock-screen countdown to the account's next game, within 3 hours of its start (src/lib/liveCard.ts).
+  const soon = useMemo(() => {
+    if (mine.kind !== 'ok') return null;
+    const t = mine.data.readAt;
+    const e = mine.data.next.find((x) => x.kind === 'game' && x.start != null && x.start > t && x.start - t < 3 * 3_600_000);
+    if (!e || e.start == null) return null;
+    const id = e.href.params.id;
+    const at = new Date(e.start + 5.5 * 3_600_000).toISOString().slice(11, 16);
+    const [h, mm] = at.split(':').map(Number);
+    const clock = `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
+    return { key: `next:${e.key}`, href: id ? `/game/${id}` : '/games', state: { title: e.title, subtitle: [`Starts ${clock}`, e.place].filter(Boolean).join(' · '), endsAt: e.start } };
+  }, [mine]);
+  useLiveCard(soon?.key ?? null, soon?.state ?? null, !!soon, soon?.href ?? '/games');
   const [localFocus, setLocalFocus] = useState<Focus | null>(null);
   const busy = useRef(false);
   const liveRef = useRef<LiveBrowse | null>(null);
@@ -480,14 +494,29 @@ function PlayHome() {
     const m = await loadMine(liveRef.current);
     setMine(m);
     const id = m.kind === 'ok' ? m.data.profile.id : null;
-    // The iPhone widgets' next game (src/lib/widgets.ts).
+    // The iPhone widgets (src/lib/widgets.ts): next game and this week, the player card and streak.
     void refreshWidgets(id);
+    if (m.kind === 'ok' && m.data.played) {
+      const pl = m.data.played;
+      feedPlayer({ name: m.data.profile.name, username: m.data.profile.username, games: pl.games, people: pl.people, medals: pl.medals.length, streak: pl.streak });
+    }
     return id;
   }, [session]);
   // "Games you can join" leaves out games this account hosts or is already in, so it waits for the account's id.
   const readNearby = useCallback(async (myId: string | null) => {
     try {
-      setNearby(await loadNearbyGames(3, myId));
+      const n = await loadNearbyGames(3, myId);
+      setNearby(n);
+      feedNearby(
+        n.where,
+        n.games.map(({ g }) => ({
+          id: g.id,
+          title: ownTitle(g.title, g.sport) || g.sport || 'Game',
+          startsAt: Date.parse(`${g.date}T${(g.start_time ?? '00:00').slice(0, 5)}:00+05:30`),
+          venue: g.turf?.name ?? g.venue_name ?? '',
+          left: Math.max(0, (g.max_players ?? 0) - (g.current_players ?? 0)),
+        })),
+      );
     } catch {
       /* keep what is shown */
     }

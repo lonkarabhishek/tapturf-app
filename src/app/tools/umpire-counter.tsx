@@ -1,4 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useLiveCard } from '@/lib/liveCard';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
@@ -80,6 +81,13 @@ export default function UmpireCounterScreen() {
   }, [prefs.awake]);
 
   const count = useMemo(() => (state ? countOf(state) : null), [state]);
+  // The lock-screen live card while counting (src/lib/liveCard.ts): the over and ball, wickets and extras.
+  const umpireCard = useMemo(() => {
+    if (!state || !count || !count.deliveries) return null;
+    const pl = placeWords(count, state.rules);
+    return { title: `${pl.over} · ${pl.ball}`, subtitle: `Innings ${count.innings} · ${count.overs} ov · ${count.wickets} wkt · ${extrasWords(count)}` };
+  }, [state, count]);
+  useLiveCard('umpire', umpireCard, !!umpireCard, '/tools/umpire-counter');
 
   if (!state || !count) return <Screen>{null}</Screen>;
 

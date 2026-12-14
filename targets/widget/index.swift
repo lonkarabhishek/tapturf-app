@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// TapTurf widgets: My next game (home and lock screen) and Quick tools (home screen).
+// TapTurf widgets: My next game (home and lock screen) and Quick tools (home screen); the rest are in more.swift.
 // The app writes the next game as JSON into the shared App Group (src/lib/widgets.ts, key "nextGame").
 
 let appGroup = "group.in.tapturf.app"
@@ -219,5 +219,21 @@ struct TapTurfWidgets: WidgetBundle {
     NextGameWidget()
     QuickToolsWidget()
     LiveActivityWidget()
+    MoreWidgets().body
+  }
+}
+
+// A bundle holds at most 10 widgets, so the newer ones (more.swift) are their own group inside it.
+struct MoreWidgets: WidgetBundle {
+  var body: some Widget {
+    PickedToolsWidget()
+    LiveScoreWidget()
+    AuctionWidget()
+    StreakWidget()
+    PlayerCardWidget()
+    NearbyWidget()
+    WeekWidget()
+    TossWidget()
+    OwnerWidget()
   }
 }

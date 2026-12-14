@@ -988,3 +988,4 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Batch 4: My games shows running repeats with Next game and Stop; a past hosted game has Host again (form filled in). Web run; iOS and Android bundles build.
 - Universal links (Abhishek: yes): the website file is on claude/user-blocks for tomorrow's deploy; app.json has associatedDomains (build 10); /turf/<slug> links open the right turf (real read-only check). iOS and Android bundles build.
 - Waitlist (Abhishek: yes): website file and routes on claude/user-blocks (not applied, 31 database checks, games 120); app shows Join the waitlist, place and Leave on a full game; a full game no longer says Joining is closed. Web run; iOS and Android bundles build.
+- Widgets (Abhishek: add the reviewer's widgets): 9 new widgets and 2 new lock-screen live cards (docs/widgets.md); app side published as an update; the Swift needs build 10. iOS and Android bundles build; web smoke run.

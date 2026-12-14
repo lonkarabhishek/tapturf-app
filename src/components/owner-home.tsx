@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
+import { feedOwner } from '@/lib/widgets';
 import { fetchBookings, fetchDashboard, fetchSlotAsks, refreshOwner, setVenue, sum, useMode, type Bookings, type Dashboard, type SlotAsks, type Venue } from '@/lib/owner';
 import { Icon, type IconName } from '@/components/icons';
 
@@ -45,13 +46,15 @@ export function OwnerHome() {
     if (!id) return;
     const own = venue?.status === 'active';
     const [d, asks, b] = await Promise.all([fetchDashboard(id, days).catch(() => ({ error: 'failed' })), fetchSlotAsks(id, days), own ? fetchBookings(id) : Promise.resolve(null)]);
+    // The My turf widget (src/lib/widgets.ts): only for this account's own approved claim, never the admin's look.
+    if (own && !('error' in d)) feedOwner({ turf: venue?.name ?? 'Your turf', days, views: sum(d.series, 'views'), calls: sum(d.series, 'calls'), whatsapp: sum(d.series, 'whatsapp') });
     setOne({
       dash: 'error' in d ? null : d,
       error: 'error' in d ? d.error : null,
       asks,
       bookings: b && 'ok' in b ? b : null,
     });
-  }, [id, days, venue?.status]);
+  }, [id, days, venue?.status, venue?.name]);
 
   useFocusEffect(
     useCallback(() => {
