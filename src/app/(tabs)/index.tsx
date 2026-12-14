@@ -558,9 +558,9 @@ function PlayHome() {
       {!signedIn && session !== undefined ? (
         <LinearGradient colors={['#4E7A5E', '#2A3B30', '#16211A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.invite}>
           <ThemedText style={styles.inviteTitle}>Your games, streak and awards, here</ThemedText>
-          <ThemedText style={styles.inviteSub}>Sign in with the Google account you use on tapturf.in.</ThemedText>
+          <ThemedText style={styles.inviteSub}>Sign in, or make a free account in one tap. Use the same account as on tapturf.in.</ThemedText>
           <Pressable onPress={() => void askSignIn()} accessibilityRole="button" style={({ pressed }) => [styles.inviteBtn, pressed && styles.pressed]}>
-            <ThemedText style={styles.inviteBtnText}>Continue with Google</ThemedText>
+            <ThemedText style={styles.inviteBtnText}>Sign in</ThemedText>
           </Pressable>
         </LinearGradient>
       ) : null}

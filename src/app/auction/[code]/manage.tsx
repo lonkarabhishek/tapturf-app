@@ -225,7 +225,7 @@ export default function AuctionDeskScreen() {
         <Stack.Screen options={{ title: 'Run auction' }} />
         <Card>
           <ThemedText type="smallBold">This phone does not run this auction yet</ThemedText>
-          <ThemedText type="small">An auction is run from the phone or computer that created it. If you created it, sign in with the same Google account to run it from this phone too.</ThemedText>
+          <ThemedText type="small">An auction is run from the phone or computer that created it. If you created it, sign in with the same account to run it from this phone too.</ThemedText>
         </Card>
         <View style={styles.row}>
           <Button label="Sign in and run it here" onPress={takeOver} />

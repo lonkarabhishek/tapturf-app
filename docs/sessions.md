@@ -962,3 +962,7 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Website branch claude/user-blocks (pushed, not merged, not deployed): database file 20270112_user_blocks.sql (NOT applied), routes /api/account/blocks and /api/account/report, a check before a join request, a privacy page section. The database enforces a block both ways: no join request (a trigger) and no tag (the tagging function made again with one line, guarded by its production fingerprint). Reports go to the site owner's own accounts as an in-app notice. Checks: database 44, account 156, consent 88, tournament 280, games 119 all pass.
 - Until the website is deployed and the file applied, the app says "Blocking and reporting arrive with the next TapTurf website update" and hides nothing.
 - Web test with stand-ins: the request's Block or report, a report with block, the request gone, the Blocked players list and Unblock. iOS and Android bundles build. Not checked on a phone.
+
+### 14 Dec · App Store drafts
+- docs/app-store-listing.md: name, subtitle, promotional text, description, keywords, App Privacy answers (each with why, and [Check] where only Abhishek can confirm), age rating, review notes for Apple. docs/screenshots: 5 drafts from the web build (sign-in, Home, Tools, Toss, Games); iPhone screenshots from build 8 are better.
+- Wording: Home's sign-in card and two hints said "the same Google account"; with Apple sign-in on, they now say "Sign in" and "the same account".

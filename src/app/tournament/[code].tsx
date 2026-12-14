@@ -208,7 +208,7 @@ export default function TournamentScreen() {
         <Card>
           <ThemedText type="smallBold">{host === 'host' ? 'You organise this tournament' : `You help run this tournament (${host})`}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            The app shows the table and fixtures. Results and fixture changes are entered on tapturf.in for now, signed in with the same Google account.
+            The app shows the table and fixtures. Results and fixture changes are entered on tapturf.in for now, signed in with the same account.
           </ThemedText>
           <Button label="Manage on tapturf.in" variant="secondary" onPress={() => void WebBrowser.openBrowserAsync(url).catch(() => {})} />
         </Card>
