@@ -1033,3 +1033,4 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - App turf views and Call / WhatsApp taps now count, through the same public database functions the website's browser calls (log_turf_view, log_turf_contact_click; checked read-only that both exist and take the public key). His yes, 14 Dec.
 - Tournament trophies on profiles: not built. Awards are typed names, not accounts, and the website has no such read; proposal sent.
 - App requests now count on the website's own-page routes without a website change: the app says it is tapturf.in (Origin) on slot asks (/api/slot-ask, from the Ask for a slot sheet) and on live score and tournament views (/api/live|tournament/<code>/views; unique once per phone per link). Map views and "Did you get a slot?" are not in the app yet.
+- Turf page: "Turfs nearby" moved from under the owner card to the bottom of the page, under Host a game here (his ask). Same list as before.

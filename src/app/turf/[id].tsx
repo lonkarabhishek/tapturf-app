@@ -385,26 +385,6 @@ function TurfView() {
               </LinearGradient>
             ) : null}
 
-            {!nearby.length && nearState === 'loading' && lat != null && lng != null ? (
-              <View style={styles.nearTop}>
-                <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
-                <View style={[styles.nearRow, styles.nearSkel]}>
-                  <Bone w={260} h={200} r={18} />
-                  <Bone w={260} h={200} r={18} />
-                </View>
-              </View>
-            ) : null}
-            {nearby.length ? (
-              <View style={styles.nearTop}>
-                <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.nearRow} snapToInterval={260 + Spacing.three} decelerationRate="fast">
-                  {nearby.map((t) => (
-                    <TurfCard key={t.id} t={t} width={260} />
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
-
             {sports.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow}>
                 {sports.map((x) => (
@@ -566,6 +546,27 @@ function TurfView() {
 
                 {!turf.call && !turf.whatsapp ? <Notice title="No phone number yet" body="TapTurf does not have a number for this turf. Directions still work." /> : null}
               </>
+            ) : null}
+
+            {/* Turfs nearby at the foot of the page (the site owner, 14 Dec 2026: "put turfs nearby at the bottom of the turf page"). */}
+            {!nearby.length && nearState === 'loading' && lat != null && lng != null ? (
+              <View style={styles.nearTop}>
+                <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
+                <View style={[styles.nearRow, styles.nearSkel]}>
+                  <Bone w={260} h={200} r={18} />
+                  <Bone w={260} h={200} r={18} />
+                </View>
+              </View>
+            ) : null}
+            {nearby.length ? (
+              <View style={styles.nearTop}>
+                <ThemedText style={[styles.sectionTitle, styles.padH]}>Turfs nearby</ThemedText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.nearRow} snapToInterval={260 + Spacing.three} decelerationRate="fast">
+                  {nearby.map((t) => (
+                    <TurfCard key={t.id} t={t} width={260} />
+                  ))}
+                </ScrollView>
+              </View>
             ) : null}
           </View>
         </View>
