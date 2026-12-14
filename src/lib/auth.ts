@@ -131,7 +131,8 @@ export async function signOut() {
   await turnPushOff(true).catch(() => {});
   // The widgets forget the account's next game.
   void import('@/lib/widgets').then((w) => w.refreshWidgets(null)).catch(() => {});
-  await supabase().auth.signOut();
+  // Local: signing out of the app leaves the same account signed in on tapturf.in and other phones (the default revokes every session).
+  await supabase().auth.signOut({ scope: 'local' });
 }
 
 /** A fresh access token for the tapturf.in API, or null when signed out. */

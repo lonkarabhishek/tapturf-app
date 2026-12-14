@@ -26,7 +26,7 @@ async function call<T>(path: string, init: RequestInit = {}, token?: string | nu
     const res = await fetch(`${API_BASE}${path}`, {
       ...init,
       cache: 'no-store',
-      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(init.headers as Record<string, string> | undefined), ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
     const body = (await res.json().catch(() => null)) as T | null;
     return { status: res.status, body: body && typeof body === 'object' ? body : { error: 'unavailable' } };
@@ -155,7 +155,9 @@ export async function readAuctionTags(code: string): Promise<{ players: PlayerTa
   return { players: readTags(b.tags), owners: readOwnerTags(b.owners), plays: toPlays(b.plays), host: 'host' in b ? hostOf(b.host) : undefined };
 }
 export async function register(code: string, body: RegisterBody): Promise<{ ok: true } | { error: AuctionError; field?: string }> {
-  const r = await call<{ ok?: boolean }>(`/api/auction/${code}/register`, { method: 'POST', body: JSON.stringify(body) }, await token());
+  // The website takes a registration only from its own pages (lib/live/views.ts viewFromPage: no Sec-Fetch-Site from a
+  // phone, so it reads Origin). The app is TapTurf's own, so it says so; sign-in is still required and checked there.
+  const r = await call<{ ok?: boolean }>(`/api/auction/${code}/register`, { method: 'POST', body: JSON.stringify(body), headers: { Origin: 'https://www.tapturf.in' } }, await token());
   const b = r.body as { ok?: unknown; error?: unknown; field?: unknown };
   return b.ok === true ? { ok: true } : { error: (typeof b.error === 'string' ? b.error : 'unavailable') as AuctionError, ...(typeof b.field === 'string' ? { field: b.field } : {}) };
 }

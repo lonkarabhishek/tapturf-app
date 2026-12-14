@@ -438,7 +438,7 @@ function TurfView() {
                         ? 'The owner marked these hours free in the last 24 hours. Tap one to send a request; the turf confirms it.'
                         : turf.whatsapp
                           ? 'The owner marked these hours free in the last 24 hours. Tap one to ask for it.'
-                          : 'The owner marked these hours free in the last 24 hours. Call to book them.'
+                          : 'The owner marked these hours free in the last 24 hours. Call the turf to ask for one.'
                     }>
                     <View style={styles.slots}>
                       {free.free.slice(0, 12).map((sl) => (
