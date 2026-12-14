@@ -955,3 +955,10 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Signing out (from Settings, the live panel or Me) now closes the open screens and shows the sign-in screen. Asking to delete the account first says when it will be erased, then signs out.
 - Also fixed: the last commit had run prettier without the project's flags; the files are back in the project's style.
 - Web check with stand-ins: the screen, Skip, and sign out bringing it back. iOS and Android bundles build. Not checked on a phone.
+
+### 14 Dec · block and report a player (works once the website update is deployed)
+- Abhishek said yes to adding a way to block another player before the App Store review (Apple asks for it where players can reach each other).
+- App: "Block or report" on a player's profile and on each join request waiting for you. Block asks once; Report picks a reason (abusive, spam, fake, unsafe, something else), takes an optional note and blocks too unless switched off. Settings has Blocked players, with Unblock. Games hosted by someone you block, and their join requests, are left out of the app's lists. A refused request says "You can't ask to join this game."
+- Website branch claude/user-blocks (pushed, not merged, not deployed): database file 20270112_user_blocks.sql (NOT applied), routes /api/account/blocks and /api/account/report, a check before a join request, a privacy page section. The database enforces a block both ways: no join request (a trigger) and no tag (the tagging function made again with one line, guarded by its production fingerprint). Reports go to the site owner's own accounts as an in-app notice. Checks: database 44, account 156, consent 88, tournament 280, games 119 all pass.
+- Until the website is deployed and the file applied, the app says "Blocking and reporting arrive with the next TapTurf website update" and hides nothing.
+- Web test with stand-ins: the request's Block or report, a report with block, the request gone, the Blocked players list and Unblock. iOS and Android bundles build. Not checked on a phone.

@@ -29,6 +29,7 @@ const REASON: Record<string, string> = {
   full: 'This game is full.',
   joined: "You're already in this game.",
   pending: 'You already have a pending request.',
+  blocked: "You can't ask to join this game.",
 };
 
 export async function askToJoin(gameId: string, note: string): Promise<string | null> {

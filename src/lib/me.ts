@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { blockedIds } from '@/lib/blocks';
 import { ensureAccount } from '@/lib/auth';
 import { toClosing } from '@/shared/account/close';
 import { todayIST } from '@/lib/games';
@@ -83,6 +84,8 @@ export type GameRequest = {
   game_id: string;
   status: 'pending' | 'accepted' | 'declined' | 'withdrawn';
   requester_name: string;
+  /** Who asked (the website's request rows carry it): for Block. */
+  user_id?: string | null;
   note?: string;
   created_at: string;
 };
@@ -194,7 +197,15 @@ function toRequest(raw: unknown): GameRequest | null {
   const o = obj(raw);
   if (!o || typeof o.id !== 'string' || typeof o.game_id !== 'string') return null;
   const status = o.status === 'accepted' || o.status === 'declined' || o.status === 'withdrawn' ? o.status : 'pending';
-  return { id: o.id, game_id: o.game_id, status, requester_name: str(o.requester_name, 60) || 'A player', note: str(o.note, 200) || undefined, created_at: str(o.created_at, 40) };
+  return {
+    id: o.id,
+    game_id: o.game_id,
+    status,
+    user_id: typeof o.user_id === 'string' ? o.user_id : null,
+    requester_name: str(o.requester_name, 60) || 'A player',
+    note: str(o.note, 200) || undefined,
+    created_at: str(o.created_at, 40),
+  };
 }
 
 function toAlert(raw: unknown): Alert | null {
@@ -240,12 +251,18 @@ export const fetchMyRequests = () =>
       .map(toRequest)
       .filter((x): x is GameRequest => !!x),
   );
-export const fetchIncoming = () =>
-  read('/api/game-requests?incoming=1', (b) =>
-    list(obj(b)?.requests)
-      .map(toRequest)
-      .filter((x): x is GameRequest => !!x),
-  );
+/** Requests waiting on me, without those from people I block (lib/blocks.ts). */
+export async function fetchIncoming(): Promise<Read<GameRequest[]>> {
+  const [r, blocked] = await Promise.all([
+    read('/api/game-requests?incoming=1', (b) =>
+      list(obj(b)?.requests)
+        .map(toRequest)
+        .filter((x): x is GameRequest => !!x),
+    ),
+    blockedIds(),
+  ]);
+  return r.ok ? { ok: true, data: r.data.filter((x) => !x.user_id || !blocked.has(x.user_id)) } : r;
+}
 export const fetchAlerts = () =>
   read('/api/notifications?limit=50', (b) => {
     const o = obj(b);

@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { blockedIds } from '@/lib/blocks';
 import { supabase } from '@/lib/supabase';
 import { pitchFirst, rememberedTurf } from '@/lib/turfs';
 import { CITIES } from '@/shared/cities';
@@ -51,7 +52,9 @@ export async function fetchOpenGames(): Promise<{ data: GameRow[]; error: string
     .limit(200);
   if (error || !data) return { data: [], error: error?.message ?? 'Could not load games.' };
 
-  const rows = data as unknown as GameRow[];
+  // Games hosted by someone I block are left out (lib/blocks.ts).
+  const blocked = await blockedIds();
+  const rows = (data as unknown as GameRow[]).filter((g) => !g.creator_id || !blocked.has(g.creator_id));
   const turfIds = [...new Set(rows.map((g) => g.turf_id).filter((x): x is string => !!x))];
   if (turfIds.length) {
     // The turf's place too: the city filter and the distance from the phone.
@@ -261,7 +264,8 @@ export async function fetchTurfGames(turfId: string): Promise<GameRow[]> {
     .order('date', { ascending: true })
     .order('start_time', { ascending: true })
     .limit(10);
-  return error || !data ? [] : (data as unknown as GameRow[]);
+  const blocked = await blockedIds();
+  return error || !data ? [] : (data as unknown as GameRow[]).filter((g) => !g.creator_id || !blocked.has(g.creator_id));
 }
 
 // ── The player's side of a tag, and removing a host update (website lib/games/client.ts) ──

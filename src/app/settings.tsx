@@ -153,6 +153,7 @@ export default function SettingsScreen() {
 
       {session ? (
         <Group>
+          <Item icon="shield" title="Blocked players" body="People you blocked, and Unblock" onPress={() => router.push('/blocked')} />
           <Item icon="close" title="Delete my account" body="Removes your account and what is kept with it. You get 7 days to change your mind." danger onPress={() => router.push('/delete-account')} />
           <Item
             icon="exit"

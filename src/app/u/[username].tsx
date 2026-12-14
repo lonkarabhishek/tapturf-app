@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 
+import { BlockSheet } from '@/components/block-sheet';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icons';
@@ -14,6 +15,8 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/lib/auth';
+import { fetchProfile } from '@/lib/me';
 import { shortDay } from '@/lib/passport';
 import { fetchProfileExtras, fetchPublicProfile, joined, profileUrl, type ProfileExtras, type PublicProfile } from '@/lib/profile';
 import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/career';
@@ -51,6 +54,18 @@ export default function ProfileScreen() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [allMedals, setAllMedals] = useState(false);
+  // Block or report: for someone signed in looking at another player's profile.
+  const session = useSession();
+  const [mine, setMine] = useState<string | null | undefined>(undefined);
+  const [blockOpen, setBlockOpen] = useState(false);
+  useEffect(() => {
+    if (!session) return;
+    let on = true;
+    void fetchProfile().then((r) => on && setMine(r.ok ? r.data.username : null));
+    return () => {
+      on = false;
+    };
+  }, [session]);
 
   const load = useCallback(async () => {
     const r = await fetchPublicProfile(username);
@@ -269,6 +284,16 @@ export default function ProfileScreen() {
       <View style={styles.buttons}>
         <Button label="Share profile" variant="secondary" onPress={() => Share.share({ message: `${p.name} on TapTurf: ${profileUrl(p.u)}` }).catch(() => {})} />
       </View>
+      {session && mine !== undefined && mine !== p.u ? (
+        <>
+          <Pressable onPress={() => setBlockOpen(true)} accessibilityRole="button" hitSlop={8} style={styles.blockLink}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.underline}>
+              {`Block or report ${first}`}
+            </ThemedText>
+          </Pressable>
+          <BlockSheet who={{ username: p.u }} name={first} context="profile" open={blockOpen} onClose={() => setBlockOpen(false)} onBlocked={() => (router.canGoBack() ? router.back() : undefined)} />
+        </>
+      ) : null}
     </Screen>
   );
 }
@@ -385,6 +410,8 @@ function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
 const shadow = { textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
 
 const styles = StyleSheet.create({
+  blockLink: { alignSelf: 'center', padding: Spacing.two, minHeight: 44, justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
   hero: { borderRadius: 24, paddingVertical: Spacing.five, paddingHorizontal: Spacing.four, alignItems: 'center', gap: 4 },
   ring: { padding: 4, borderRadius: 64, backgroundColor: 'rgba(255,255,255,0.35)', marginBottom: Spacing.two },
   photo: { width: 112, height: 112, borderRadius: 56 },

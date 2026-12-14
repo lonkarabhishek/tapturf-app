@@ -121,6 +121,7 @@ export default function RootLayout() {
         <Stack.Screen name="inbox" options={{ title: 'Requests and alerts' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings and profile' }} />
         <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
+        <Stack.Screen name="blocked" options={{ title: 'Blocked players' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete your account' }} />
         <Stack.Screen name="turf-search" options={{ headerShown: false, title: 'Find a turf' }} />
         <Stack.Screen name="edit-turf/[id]" options={{ title: 'Edit your page' }} />

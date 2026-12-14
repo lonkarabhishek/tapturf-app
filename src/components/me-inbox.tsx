@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert as RNAlert, Pressable, StyleSheet, View } from 'react-native';
 
+import { BlockSheet } from '@/components/block-sheet';
 import { Button } from '@/components/button';
 import { Empty, Line, LIVE_RED, Section, ask, cap, dayWords, partStyles } from '@/components/me-parts';
 import { Notice } from '@/components/notice';
@@ -61,6 +62,7 @@ export function inboxCounts(d: InboxData): { requests: number; alerts: number } 
 export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promise<void> }) {
   const theme = useTheme();
   const [busy, setBusy] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState<GameRequest | null>(null);
   const games = useMemo(() => new Map(d.games.map((g) => [g.id, g])), [d.games]);
   const waiting = d.incoming.filter((r) => r.status === 'pending' && games.get(r.game_id) && !gameOver(games.get(r.game_id)!));
   const mine = d.mine.filter((r) => r.status !== 'withdrawn');
@@ -84,6 +86,7 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
   return (
     <>
       {d.requestsError ? <Notice title="Requests could not be read" body={d.requestsError} /> : null}
+      {blocking?.user_id ? <BlockSheet who={{ id: blocking.user_id }} name={blocking.requester_name} context="request" open onClose={() => setBlocking(null)} onBlocked={() => void reload()} /> : null}
       <Section title="Waiting for your answer">
         {waiting.length ? (
           waiting.map((r) => (
@@ -103,6 +106,13 @@ export function RequestsList({ d, reload }: { d: InboxData; reload: () => Promis
                 <View style={[styles.bubble, { backgroundColor: theme.backgroundSelected }]}>
                   <ThemedText type="small">{r.note}</ThemedText>
                 </View>
+              ) : null}
+              {r.user_id ? (
+                <Pressable onPress={() => setBlocking(r)} accessibilityRole="button" hitSlop={8} style={styles.blockLink}>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.underline}>
+                    Block or report
+                  </ThemedText>
+                </Pressable>
               ) : null}
               <View style={styles.buttons}>
                 <View style={styles.flex}>
@@ -217,6 +227,8 @@ export function AlertsList({ d, reload }: { d: InboxData; reload: () => Promise<
 }
 
 const styles = StyleSheet.create({
+  blockLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
   ...partStyles,
   group: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   more: { alignSelf: 'center', paddingVertical: Spacing.two, minHeight: 44, justifyContent: 'center' },
