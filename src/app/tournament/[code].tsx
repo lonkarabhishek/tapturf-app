@@ -22,6 +22,7 @@ import { NO_LEADERS, type AwardLeaders } from '@/shared/tournament/awards';
 import { tournamentSecret } from '@/lib/tournamentHost';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
 import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
+import { noteRecentLive } from '@/lib/recentLive';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 
 type Tab = 'home' | 'matches' | 'table';
@@ -130,6 +131,9 @@ export default function TournamentScreen() {
   // The lock-screen live card (src/lib/liveCard.ts): its live match's score line.
   const liveFix = res ? (res.fixtures.find((r) => r.state === 'live') ?? null) : null;
   const tName = data?.tournament.name ?? '';
+  useEffect(() => {
+    if (tName && validTournamentCode(code)) noteRecentLive({ kind: 'tournament', code, title: tName, sub: 'Tournament' });
+  }, [tName, code]);
   const cardState = useMemo(() => {
     if (!liveFix) return null;
     const names = `${liveFix.homeName ?? liveFix.homeLabel} v ${liveFix.awayName ?? liveFix.awayLabel}`;

@@ -12,6 +12,7 @@ import { useSession } from '@/lib/auth';
 import { sendBooking } from '@/lib/bookings';
 import { haptic } from '@/lib/haptics';
 import type { SlotDay } from '@/shared/availability/slots';
+import { countContactTap } from '@/lib/turfCounts';
 import { hourChoices, limitText, NOTE_MAX, requestWhatsAppText, SHEET_COPY, whenText, type SheetOutcome } from '@/shared/booking/requests';
 
 /**
@@ -76,7 +77,10 @@ export function RequestSheet({
               <Button
                 label={SHEET_COPY.tellWhatsApp}
                 variant="secondary"
-                onPress={() => void Linking.openURL(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(requestWhatsAppText({ turfName, when }))}`).catch(() => {})}
+                onPress={() => {
+                  countContactTap(turfId, 'whatsapp', 'request_sheet');
+                  void Linking.openURL(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(requestWhatsAppText({ turfName, when }))}`).catch(() => {});
+                }}
               />
             ) : null}
             <Button

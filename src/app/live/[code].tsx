@@ -26,6 +26,7 @@ import { fetchFollowed, isLiveBoard, validCode, type Followed } from '@/lib/foll
 import { deriveBoard } from '@/shared/board/index';
 import type { Board, BoardView } from '@/shared/board/types';
 import { derive, type AwardLine, type MatchView, type Match } from '@/shared/cricket/scoring';
+import { noteRecentLive } from '@/lib/recentLive';
 import { freshness, nextPoll } from '@/shared/live/follow';
 
 /**
@@ -272,6 +273,12 @@ export default function FollowScreen() {
     return { title: line, subtitle: tour ? `${names} · ${tour.t.name}` : names };
   }, [view, tour]);
   useLiveCard(ok ? `live:${code}` : null, cardState, data?.status === 'live', `/live/${code}`);
+  // Home's "last live" card (src/lib/recentLive.ts).
+  const recentTitle = view?.cricket ? `${view.cricket.teams.a.name} v ${view.cricket.teams.b.name}` : view?.board ? `${view.board.teams.a.name} v ${view.board.teams.b.name}` : '';
+  const recentSub = (view?.cricket?.headline ?? view?.board?.headline ?? (data?.status === 'done' ? 'Finished' : 'Live score')) || '';
+  useEffect(() => {
+    if (ok && recentTitle) noteRecentLive({ kind: 'live', code, title: recentTitle, sub: recentSub });
+  }, [ok, code, recentTitle, recentSub]);
   // The Live score widget (src/lib/widgets.ts): the match last followed, with the line, the overs or the chase, and the last balls.
   useEffect(() => {
     if (!ok || !cardState || !view) return;

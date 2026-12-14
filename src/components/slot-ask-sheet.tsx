@@ -10,6 +10,7 @@ import { ASK_COPY as C } from '@/shared/slotAsk/copy';
 import { slotAskMessage } from '@/shared/slotAsk/message';
 import { clockLabel, shortDate } from '@/shared/slotAsk/slots';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
+import { countContactTap } from '@/lib/turfCounts';
 import { haptic } from '@/lib/haptics';
 
 /**
@@ -34,9 +35,9 @@ const TEAM = /football|futsal|cricket|hockey|basketball|volleyball|throwball|han
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
 /** `pick`: a free hour tapped on the turf page (its date and start in minutes), chosen when the sheet opens. */
-type Props = { open: boolean; onClose: () => void; turfName: string; slug: string | null; sports: string[]; whatsapp: NormalizedIndianPhone; pick?: { date: string; start: number } | null };
+type Props = { open: boolean; onClose: () => void; turfId: string; turfName: string; slug: string | null; sports: string[]; whatsapp: NormalizedIndianPhone; pick?: { date: string; start: number } | null };
 
-export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp, pick }: Props) {
+export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, whatsapp, pick }: Props) {
   const theme = useTheme();
   // Read once when the sheet is made: today's times still to come.
   const [now] = useState(() => Date.now());
@@ -103,6 +104,7 @@ export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp, 
     });
     onClose();
     haptic.success();
+    countContactTap(turfId, 'whatsapp', 'slot_ask');
     void Linking.openURL(`https://wa.me/${whatsapp.digits}?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
@@ -180,6 +182,7 @@ export function SlotAskSheet({ open, onClose, turfName, slug, sports, whatsapp, 
         <Pressable
           onPress={() => {
             onClose();
+            countContactTap(turfId, 'whatsapp', 'turf_bar');
             void Linking.openURL(`https://wa.me/${whatsapp.digits}?text=${encodeURIComponent(`Hi, I found ${turfName} on TapTurf and would like to ask about playing there.`)}`).catch(() => {});
           }}
           accessibilityRole="button"

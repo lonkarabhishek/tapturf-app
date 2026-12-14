@@ -29,6 +29,7 @@ import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
 import { markStep } from '@/lib/started';
+import { countContactTap, countTurfView } from '@/lib/turfCounts';
 import { Icon, sportIconName } from '@/components/icons';
 
 /**
@@ -150,6 +151,8 @@ function TurfView() {
   const lat = turf?.lat ?? card?.lat ?? cityPoint?.lat ?? null;
   const lng = turf?.lng ?? card?.lng ?? cityPoint?.lng ?? null;
   const turfUuid = turf?.id ?? null;
+  // Counted as the website counts a turf page view (src/lib/turfCounts.ts).
+  useEffect(() => countTurfView(turfUuid), [turfUuid]);
   const hoursKey = turf ? JSON.stringify([turf.opening_hours, turf.start_time, turf.end_time, turf.is_24x7, turf.closed_days]) : '';
   useEffect(() => {
     let live = true;
@@ -570,7 +573,16 @@ function TurfView() {
 
       <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
         <View style={styles.barInner}>
-          {turf?.call ? action('Call', () => call(turf.call!).catch(() => {}), true) : null}
+          {turf?.call
+            ? action(
+                'Call',
+                () => {
+                  countContactTap(turf.id, 'call', 'turf_bar');
+                  call(turf.call!).catch(() => {});
+                },
+                true,
+              )
+            : null}
           {turf?.whatsapp ? action('WhatsApp for a slot', () => setAsking(true), !turf.call) : null}
           {turf || card
             ? turf?.call || turf?.whatsapp
@@ -580,7 +592,7 @@ function TurfView() {
         </View>
       </SafeAreaView>
       {reqAt && free && turf?.id ? <RequestSheet turfId={turf.id} turfName={name} whatsapp={turf.whatsapp?.digits ?? null} day={free.day} booked={new Set(free.booked)} at={reqAt} onClose={() => setReqAt(null)} /> : null}
-      {turf?.whatsapp ? <SlotAskSheet open={asking} onClose={() => setAsking(false)} turfName={name} slug={turf.slug ?? null} sports={turf.sports ?? []} whatsapp={turf.whatsapp} pick={askPick} /> : null}
+      {turf?.whatsapp ? <SlotAskSheet open={asking} onClose={() => setAsking(false)} turfId={turf.id} turfName={name} slug={turf.slug ?? null} sports={turf.sports ?? []} whatsapp={turf.whatsapp} pick={askPick} /> : null}
 
       <Modal visible={viewer != null} animationType="fade" onRequestClose={() => setViewer(null)} supportedOrientations={['portrait', 'landscape']}>
         <View style={styles.viewer}>

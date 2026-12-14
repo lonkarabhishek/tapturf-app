@@ -32,6 +32,7 @@ import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '
 import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from '@/lib/me';
 import { GetStarted } from '@/components/get-started';
 import { useGetStarted } from '@/lib/started';
+import { useRecentLive, type RecentLive } from '@/lib/recentLive';
 import { Icon, type IconName } from '@/components/icons';
 
 /**
@@ -420,6 +421,41 @@ function QuickActions() {
   );
 }
 
+/** The one live thing looked at last (src/lib/recentLive.ts): one tap back to it. */
+function RecentLiveCard({ r }: { r: RecentLive }) {
+  const theme = useTheme();
+  const href = r.kind === 'live' ? `/live/${r.code}` : r.kind === 'tournament' ? `/tournament/${r.code}` : `/auction/${r.code}`;
+  const kind = r.kind === 'live' ? 'Live score' : r.kind === 'tournament' ? 'Tournament' : 'Auction';
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        router.push(href as never);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`Back to ${r.title}, ${kind}`}
+      style={({ pressed }) => [styles.recent, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      <View style={[styles.recentIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <Icon name={r.kind === 'auction' ? 'gavel' : r.kind === 'tournament' ? 'trophy' : 'live'} size={20} color={theme.text} />
+      </View>
+      <View style={styles.flex}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Pick up where you left off · {kind}
+        </ThemedText>
+        <ThemedText type="smallBold" numberOfLines={1}>
+          {r.title}
+        </ThemedText>
+        {r.sub && r.sub !== kind ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            {r.sub}
+          </ThemedText>
+        ) : null}
+      </View>
+      <ThemedText themeColor="textSecondary">›</ThemedText>
+    </Pressable>
+  );
+}
+
 function NearbyGames({ n }: { n: Nearby }) {
   if (!n.games.length) return null;
   return (
@@ -465,6 +501,7 @@ function PlayHome() {
   const [nearby, setNearby] = useState<Nearby | null>(null);
   const sky = useSky();
   const started = useGetStarted();
+  const recent = useRecentLive();
   // The lock-screen countdown to the account's next game, within 3 hours of its start (src/lib/liveCard.ts).
   const soon = useMemo(() => {
     if (mine.kind !== 'ok') return null;
@@ -621,6 +658,8 @@ function PlayHome() {
       {focus ? <FocusCard f={focus} /> : null}
       <QuickActions />
 
+      {recent ? <RecentLiveCard r={recent} /> : null}
+
       {/* Next 2 days */}
       {signedIn && mine.kind !== 'refused' && !(focus && d && !nextShown.length) ? (
         <View style={styles.section}>
@@ -733,6 +772,8 @@ function PlayHome() {
 }
 
 const styles = StyleSheet.create({
+  recent: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, minHeight: 64 },
+  recentIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   focus: { borderRadius: 24, padding: Spacing.three, gap: Spacing.two },
   focusLabel: {
     color: 'rgba(255,255,255,0.92)',

@@ -30,6 +30,7 @@ import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction, useAuctionFeel } from '@/lib/useAuction';
 import { money, squadOf, teamMoney, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE } from '@/shared/auction/types';
+import { noteRecentLive } from '@/lib/recentLive';
 import { atLine } from '@/shared/auction/when';
 
 type Tab = 'now' | 'players' | 'squads';
@@ -50,6 +51,11 @@ export default function AuctionWatchScreen() {
   const sound = useSound();
   useStageSounds(a, now, sound.play);
   const [tab, setTab] = useState<Tab>('now');
+  const aName = a?.name ?? '';
+  const aState = a ? (a.status === 'live' ? 'Auction live now' : a.status === 'done' ? 'Auction finished' : 'Auction') : '';
+  useEffect(() => {
+    if (ok && aName) noteRecentLive({ kind: 'auction', code, title: aName, sub: aState });
+  }, [ok, code, aName, aState]);
   const [list, setList] = useState<List>('upcoming');
   const [mine, setMine] = useState<{ desk: boolean; owner: boolean }>({ desk: false, owner: false });
   const [refreshing, setRefreshing] = useState(false);
