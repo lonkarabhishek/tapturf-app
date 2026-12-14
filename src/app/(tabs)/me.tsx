@@ -846,7 +846,7 @@ const styles = StyleSheet.create({
   turfNoPhoto: { alignItems: 'center', justifyContent: 'center' },
   turfText: { padding: Spacing.two, gap: 2 },
   footer: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three },
-  buttons: { flexDirection: 'row', gap: Spacing.two },
+  buttons: { flexDirection: 'column', alignSelf: 'stretch', gap: Spacing.two },
   dot: { width: 8, height: 8, borderRadius: 4 },
   welcomeIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   welcomeTitle: { textAlign: 'center', ...Type.feature },
