@@ -994,3 +994,10 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Build 10 failed on signing: its provisioning profile lacks Associated Domains (universal links). Rebuilt as build 11 without associatedDomains; universal links come back once Associated Domains is on for the App ID.
 - Weather now goes through tapturf.in's /api/weather (MET Norway's terms ask apps to use a caching server); credit shown in Settings once on. Still off until after the 15 Dec deploy.
 - Abhishek (screenshot): the Me tab showed a red "0". The tab library sends the badge's number even when hidden is set, so a 0 was drawn; now the badge is left out at 0. iOS and Android bundles build.
+
+### 14 Dec 2026, second website deploy and weather on
+
+- Website: claude/user-blocks went to main (fcdaa27), production deploy READY. Checked on the deploy: the Apple app link file, /api/weather (answers clearsky_day for Nashik), /api/account/blocks and /api/games/<id>/waitlist (both 401 sign_in when signed out).
+- Database: 20270112_user_blocks.sql applied (private.game_tags_add md5 was 994da5fd... before, 04742bcf... after, as the file expects; 8 functions and the request trigger are there) and then 20270113_game_waitlist.sql (6 functions, 2 triggers).
+- App: WEATHER_ON is now true (the privacy page's #weather line is live). Build string "14 Dec · weather, block, waitlist live".
+- Not device tested: blocking, reporting and the waitlist against the live server; weather on a real phone.

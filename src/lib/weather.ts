@@ -15,9 +15,9 @@ import { readKey, writeKey } from '@/lib/store';
  * shown in Settings) and shares the answer for 30 minutes. Kept 30 minutes on the phone too. Any failure: no
  * weather, Home as always.
  *
- * WEATHER_ON stays false until the privacy page says this (with the website deploy of 15 Dec 2026).
+ * On since 14 Dec 2026: the privacy page says this (#weather) and tapturf.in/api/weather is live.
  */
-export const WEATHER_ON = false;
+export const WEATHER_ON = true;
 export const WEATHER_CREDIT = 'Weather data from MET Norway';
 
 export type Sky = 'sun' | 'clouds' | 'rain' | null;
