@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
 import { addDaysIST, todayIST } from '@/lib/games';
+import { maxGames, monthlyChoices, nextDays, repeatLabel, repeatProblem, repeatSummary, weekdayOf, WEEK_ORDER, type Repeat, type RepeatRule } from '@/shared/games/repeat';
 import { addMinutes, HOST_SPORTS, hostGame, MAX_PLAYERS, MAX_PRICE, NOTES_MAX, searchTurfs, type Skill, type TurfPick } from '@/lib/host';
 import { distanceKm, whereAmI } from '@/lib/location';
 import { fetchNearTurfs, km } from '@/lib/turfs';
@@ -81,6 +82,12 @@ export default function HostGameScreen() {
   const [date, setDate] = useState(today);
   const [start, setStart] = useState<string | null>(null);
   const [duration, setDuration] = useState(60);
+  // Repeat (the website's repeats): off, weekly or monthly; weekly days and every N weeks; monthly pick; ends.
+  const [freq, setFreq] = useState<'off' | 'weekly' | 'monthly'>('off');
+  const [weekDays, setWeekDays] = useState<number[] | null>(null);
+  const [every, setEvery] = useState(1);
+  const [monthPick, setMonthPick] = useState(0);
+  const [endsAfter, setEndsAfter] = useState<number | null>(null);
   const [price, setPrice] = useState('');
   const [notes, setNotes] = useState('');
   const [booked, setBooked] = useState(false);
@@ -127,6 +134,12 @@ export default function HostGameScreen() {
   }, [date, today]);
   const startShown = start && times.includes(start) ? start : null;
   const end = startShown ? addMinutes(startShown, duration) : null;
+  const repeatDays = weekDays ?? [weekdayOf(date)];
+  const monthRules = monthlyChoices(date);
+  const rule: RepeatRule | null = freq === 'weekly' ? { freq: 'weekly', interval: every, days: repeatDays } : freq === 'monthly' ? (monthRules[monthPick] ?? monthRules[0]) : null;
+  const repeat: Repeat | null = rule ? { rule, ends: endsAfter ? { type: 'after', count: endsAfter } : { type: 'never' } } : null;
+  const repeatWhy = repeat ? repeatProblem(repeat, date) : null;
+  const upcoming = repeat && startShown && !repeatWhy ? nextDays(repeat, date, startShown, 3) : [];
 
   const priceNum = price.trim() === '' ? 0 : Number(price);
   const priceOk = Number.isFinite(priceNum) && priceNum >= 0 && priceNum <= MAX_PRICE && Math.round(priceNum * 100) === priceNum * 100;
@@ -155,18 +168,21 @@ export default function HostGameScreen() {
     if (!session && !(await askSignIn())) return;
     setSending(true);
     setError(null);
-    const r = await hostGame({
-      sport,
-      skill,
-      maxPlayers,
-      date,
-      start: startShown,
-      end,
-      price: priceNum,
-      notes: notes.slice(0, NOTES_MAX),
-      booked,
-      place: where === 'turf' && turf ? { turf } : { venue },
-    });
+    const r = await hostGame(
+      {
+        sport,
+        skill,
+        maxPlayers,
+        date,
+        start: startShown,
+        end,
+        price: priceNum,
+        notes: notes.slice(0, NOTES_MAX),
+        booked,
+        place: where === 'turf' && turf ? { turf } : { venue },
+      },
+      repeat,
+    );
     setSending(false);
     if (r.ok) {
       haptic.celebrate();
@@ -212,7 +228,7 @@ export default function HostGameScreen() {
     setError(null);
     setStep(n);
   };
-  const stepOk = [true, placeOk, !!startShown, priceOk, !missing][step];
+  const stepOk = [true, placeOk, !!startShown && !repeatWhy, priceOk, !missing][step];
   const sportIcon = sportIconName(sport);
   const placeName = where === 'turf' ? (turf?.name ?? '') : venue.name.trim();
   const groups = [
@@ -377,6 +393,50 @@ export default function HostGameScreen() {
                 <Chip key={m} on={m === duration} label={m % 60 ? `${Math.floor(m / 60)}½ hours` : m === 60 ? '1 hour' : `${m / 60} hours`} onPress={() => setDuration(m)} />
               ))}
             </View>
+            <ThemedText style={styles.label}>Repeat</ThemedText>
+            <View style={styles.chips}>
+              <Chip on={freq === 'off'} label="Just this once" onPress={() => setFreq('off')} />
+              <Chip on={freq === 'weekly'} label="Every week" onPress={() => setFreq('weekly')} />
+              <Chip on={freq === 'monthly'} label="Every month" onPress={() => setFreq('monthly')} />
+            </View>
+            {freq === 'weekly' ? (
+              <>
+                <View style={styles.chips}>
+                  {WEEK_ORDER.map((d) => (
+                    <Chip key={d} on={repeatDays.includes(d)} label={['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]} onPress={() => setWeekDays(repeatDays.includes(d) ? repeatDays.filter((x) => x !== d) : [...repeatDays, d])} />
+                  ))}
+                </View>
+                <View style={styles.chips}>
+                  {[1, 2, 3, 4].map((n) => (
+                    <Chip key={n} on={every === n} label={n === 1 ? 'Each week' : `Every ${n} weeks`} onPress={() => setEvery(n)} />
+                  ))}
+                </View>
+              </>
+            ) : null}
+            {freq === 'monthly' ? (
+              <View style={styles.chips}>
+                {monthRules.map((r, i) => (
+                  <Chip key={i} on={monthPick === i} label={repeatLabel(r)} onPress={() => setMonthPick(i)} />
+                ))}
+              </View>
+            ) : null}
+            {repeat ? (
+              <>
+                <View style={styles.chips}>
+                  <Chip on={!endsAfter} label="Keeps going" onPress={() => setEndsAfter(null)} />
+                  {[4, 8, 12]
+                    .filter((n) => rule && n <= maxGames(rule, date))
+                    .map((n) => (
+                      <Chip key={n} on={endsAfter === n} label={`${n} games`} onPress={() => setEndsAfter(n)} />
+                    ))}
+                </View>
+                <ThemedText type="small" themeColor={repeatWhy ? undefined : 'textSecondary'} style={repeatWhy ? { color: theme.danger } : undefined}>
+                  {repeatWhy
+                    ? 'Pick at least one day, and a repeat that makes 2 or more games.'
+                    : `${repeatSummary(repeat, date, startShown, end)}.${upcoming.length ? ` Next: ${upcoming.map((d) => dayLabel(d, today)).join(' · ')}.` : ''} Games go up 4 weeks ahead; players join each one on its own.`}
+                </ThemedText>
+              </>
+            ) : null}
           </>
         ) : null}
 
@@ -421,6 +481,7 @@ export default function HostGameScreen() {
               <ThemedText style={styles.reviewTitle}>{sport}</ThemedText>
               <ReviewLine icon="pin" text={placeName || 'Pick a place'} onPress={() => go(1)} />
               <ReviewLine icon="calendar" text={startShown && end ? `${dayLabel(date, today)}, ${clock(startShown)} to ${clock(end)}` : 'Pick a time'} onPress={() => go(2)} />
+              {repeat && !repeatWhy ? <ReviewLine icon="calendar" text={repeatSummary(repeat, date, startShown, end)} onPress={() => go(2)} /> : null}
               <ReviewLine icon="people" text={`${maxPlayers} players · ${SKILLS.find((x) => x.value === skill)?.long}`} onPress={() => go(3)} />
               <ReviewLine icon="rupee" text={`${priceNum ? `₹${priceNum.toLocaleString('en-IN')} each` : 'Free to join'}${booked ? ' · turf booked' : ''}`} onPress={() => go(3)} />
               {notes.trim() ? <ReviewLine icon="note" text={notes.trim()} onPress={() => go(3)} /> : null}

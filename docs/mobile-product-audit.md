@@ -56,8 +56,8 @@ Started 14 Dec 2026 from the reviewer's brief (relayed with Abhishek's Allow). U
 | Feature | Status | Notes |
 |---|---|---|
 | Game waitlist without overbooking | missing | New table and functions; hosts promote in order. Proposal needed. |
-| Recurring games and rehost | partial | Website has repeats (private.game_series); the app's Host a game has no repeat option and no "host again". Rehost is app-only (prefill from an old game). |
-| Looking-to-play availability | missing | New table with expiry, city or area only (no exact location), respecting blocks. Proposal needed. |
+| Recurring games and rehost | partial | Batch 3: Host a game has Repeat (just this once, every week on chosen days every 1 to 4 weeks, every month; keeps going or 4, 8, 12 games), with the website's own rules (src/shared/games/repeat.ts copied from lib/games/repeat.ts) and POST /api/game-series; the website keeps games 4 weeks ahead. Implemented, build verified, tested (web run with a stand-in). Still to do: a list of my repeats with Stop, and Host again from a past game. |
+| Looking-to-play availability | missing | Abhishek (14 Dec): availability is on the website already; that is turf free hours, which the app shows on a turf page. Player "looking to play" does not exist on the website; to confirm with him whether he wants it. |
 | Expense split | complete | Tool exists, no payments. |
 | Private attendance | partial | "Did you play?" and Passport are the player's own; lineups are public by design. To review with Abhishek. |
 | Connections | partial | "Played with" (Turfers) exists; no follow or friend list. |

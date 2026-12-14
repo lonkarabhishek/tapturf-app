@@ -1,3 +1,4 @@
+import { normalRepeat, type Repeat } from '@/shared/games/repeat';
 import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
@@ -61,15 +62,28 @@ const FIELD_WORDS: Record<string, string> = {
   venue_area: 'Check the area: no phone numbers, emails or links.',
   venue_city: 'Check the city.',
   sport: 'Pick a sport.',
+  repeat: 'Check how the game repeats.',
+  rule: 'Check how the game repeats.',
+  interval: 'Pick every 1 to 4 weeks.',
+  days: 'Pick at least one day of the week.',
+  month: 'Pick how the game repeats each month again.',
+  ends: 'Check when the repeat ends: it needs at least 2 games within a year.',
 };
 
 const REASON_WORDS: Record<string, string> = {
+  many: 'You have 3 repeating games running already. Stop one on the website first, or post this as a one-off.',
+  not_ready: 'Repeating games are not on yet. Post this as a one-off.',
   venue_off: 'TapTurf does not take typed venues yet. Pick a TapTurf turf.',
   venue: 'That turf cannot take games right now. Pick another.',
 };
 
 /** Posts the game. ok: its id. */
-export async function hostGame(g: HostGame): Promise<{ ok: true; id: string } | { ok: false; login: boolean; error: string }> {
+/**
+ * Posts the game. ok: its id. With a repeat it goes to POST /api/game-series (the website's repeats,
+ * lib/games/repeat.ts): the first games go up at once and the website's daily job keeps it 4 weeks ahead;
+ * ok is then the first game's id.
+ */
+export async function hostGame(g: HostGame, repeat?: Repeat | null): Promise<{ ok: true; id: string } | { ok: false; login: boolean; error: string }> {
   const place =
     'turf' in g.place
       ? { turf_id: g.place.turf.id }
@@ -92,9 +106,11 @@ export async function hostGame(g: HostGame): Promise<{ ok: true; id: string } | 
     turf_booked: g.booked,
     host_phone: '',
   };
-  const r = await api<{ r?: string; game?: { id?: unknown } }>('/api/games', { method: 'POST', body: JSON.stringify(body), auth: true });
+  const r = repeat
+    ? await api<{ r?: string; game?: { id?: unknown }; games?: { id?: unknown }[] }>('/api/game-series', { method: 'POST', body: JSON.stringify({ game: body, repeat: normalRepeat(repeat) }), auth: true })
+    : await api<{ r?: string; game?: { id?: unknown }; games?: { id?: unknown }[] }>('/api/games', { method: 'POST', body: JSON.stringify(body), auth: true });
   if (r.ok) {
-    const id = r.body?.game?.id;
+    const id = repeat ? r.body?.games?.[0]?.id : r.body?.game?.id;
     return typeof id === 'string' ? { ok: true, id } : { ok: false, login: false, error: 'The game was made, but TapTurf did not say which. Check the Me tab.' };
   }
   if (r.status === 401) return { ok: false, login: true, error: 'Sign in again to host a game.' };
