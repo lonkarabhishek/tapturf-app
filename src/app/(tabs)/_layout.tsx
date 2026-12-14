@@ -8,6 +8,7 @@ import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/com
 
 import { Colors } from '@/constants/theme';
 import { useMode } from '@/lib/owner';
+import { useUnreadCount } from '@/lib/unread';
 
 /**
  * Play: Home, Games, Tools, Turfs, Me (docs/roadmap.md, decided 11 Dec 2026). The calendar opens from Home and Me.
@@ -21,6 +22,7 @@ export default function TabsLayout() {
   const active = dark ? c.text : c.primary;
   // The Me tab shows your photo once it is drawn (components/me-tab-photo.tsx); until then, and signed out, the person icon.
   const url = useMePhotoUrl();
+  const unread = useUnreadCount();
   const manage = useMode().mode === 'manage';
   const [photo, setPhoto] = useState<TabPhoto | null>(null);
   const img = (uri: string) => ({
@@ -80,6 +82,8 @@ export default function TabsLayout() {
           ) : (
             <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
           )}
+          {/* Unread alerts plus requests waiting for an answer (lib/unread.ts). */}
+          <NativeTabs.Trigger.Badge hidden={unread === 0}>{unread > 99 ? '99+' : String(unread)}</NativeTabs.Trigger.Badge>
         </NativeTabs.Trigger>
       </NativeTabs>
       <TabPhotoMaker url={url} ring={c.primary} onReady={setPhoto} />

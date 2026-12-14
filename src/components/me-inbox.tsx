@@ -14,6 +14,7 @@ import { haptic } from '@/lib/haptics';
 import { ownTitle } from '@/lib/games';
 import { ago, answerRequest, fetchAlerts, fetchGameNames, fetchIncoming, fetchMyGames, fetchMyRequests, gameOver, markAllRead, withdrawRequest, type Alert, type GameRequest, type MyGame } from '@/lib/me';
 import { Icon } from '@/components/icons';
+import { refreshUnread } from '@/lib/unread';
 
 /**
  * The Inbox behind the bell on Me: join requests (to answer, and the ones you
@@ -37,6 +38,8 @@ export type InboxData = {
 
 export async function loadInbox(profileId: string): Promise<InboxData> {
   const [games, mine, incoming, alerts] = await Promise.all([fetchMyGames(profileId), fetchMyRequests(), fetchIncoming(), fetchAlerts()]);
+  // The Me tab's number follows what this screen just read (lib/unread.ts).
+  refreshUnread();
   const asked = await fetchGameNames(mine.ok ? [...new Set(mine.data.map((r) => r.game_id))] : []);
   return {
     readAt: Date.now(),

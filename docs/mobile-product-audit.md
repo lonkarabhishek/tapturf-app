@@ -40,8 +40,8 @@ Started 14 Dec 2026 from the reviewer's brief (relayed with Abhishek's Allow). U
 | Feature | Status | Notes | Files |
 |---|---|---|---|
 | Deep links (tapturf://) | partial | Expo Router opens tapturf://turf/<id>, /u/<name>, /live/<code>, /tournament/<code>, /auction/<code>; games need the code fix above. | app.json scheme |
-| Universal links (https://www.tapturf.in/...) | blocked | Needs associatedDomains in app.json and an apple-app-site-association file on the website (a website change), Android intent filters with assetlinks.json, and a native build. To propose. | |
-| Notification centre | partial | Requests and alerts screen with mark all read; alerts open their game or auction. Missing: unread count badge on the tab. Push on/off and email switches exist. | src/app/inbox.tsx, src/components/me-inbox.tsx |
+| Universal links (https://www.tapturf.in/...) | blocked (proposal below) | Needs a website file and a native build; see Proposals. | |
+| Notification centre | partial | Requests and alerts screen with mark all read; alerts open their game or auction. Batch 2: the Me tab shows a number (unread alerts plus requests waiting for an answer), read at start, on return to the app, every 2 minutes and whenever the inbox reloads. Push on/off and email switches exist (Settings, Edit profile). Implemented, build verified, tested (web run). | src/app/inbox.tsx, src/components/me-inbox.tsx, src/lib/unread.ts |
 | Contextual permission asks | complete | Location only from Turfs near you; photos only when adding one; notifications asked once after sign-in. | |
 | First-run onboarding | partial | Sign-in screen with Explore as a guest. No short "what you can do" step; brief says light, so the sign-in screen may be enough. To decide. | src/components/login-gate.tsx |
 | Guest access | complete | Tools, scorer, turfs, live scores without an account. | |
@@ -77,4 +77,13 @@ Started 14 Dec 2026 from the reviewer's brief (relayed with Abhishek's Allow). U
 ## Batches
 
 - **Batch 1 (14 Dec, done):** crash screen, report or block a game's host from the game page, website game links open in the app. App only, no database change. Published as "14 Dec · audit batch 1".
-- **Next:** unread badge, universal links proposal, then P2 proposals.
+- **Batch 2 (14 Dec, done):** unread number on the Me tab. Published as "14 Dec · audit batch 2".
+- **Next (app only, no approval needed):** rehost (Host again from a past game), What's New after an update, home-screen quick actions, dark mode contrast pass, accessibility pass. Website and database items wait for the proposals above.
+
+## Proposals waiting for Abhishek's yes
+
+1. **Universal links** (P1). Website: add `/.well-known/apple-app-site-association` (app 2RJ5NHFKPZ.in.tapturf.app; paths /turf/*, /game/*, /u/*, /live/*, /tournament/*, /auction/*) and `/.well-known/assetlinks.json` (the Android signing fingerprint from EAS), served as JSON with no redirect. App: `ios.associatedDomains` (applinks:www.tapturf.in, applinks:tapturf.in) and Android intent filters with autoVerify; then a new native build (10). Effect: a tapturf.in link for those pages opens the app for people who have it, the website for everyone else. The app already opens all six kinds (games since batch 1). No database change.
+2. **Game waitlist** (P2). A table of waiting players per game and functions that move the first one in when a spot frees, never past max players; the host and player are told in the app. Database and website routes; then app screens.
+3. **Looking to play** (P2). A player marks "free to play" for a sport and a city or area for up to 24 hours (no exact location); others nearby see a short list; blocked people never see each other. Database and website routes.
+4. **Founding Player badge** (P3). Needs the list it would come from (a verified waitlist) and a flag in the database. Tell me which list counts.
+5. **TapTurf Wrapped** (P3). A year card from Passport and stats only (games, Turfers, turfs, medals, streak), made in the app; no new data. Can be app-only.

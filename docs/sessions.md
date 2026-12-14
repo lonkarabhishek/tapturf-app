@@ -983,3 +983,4 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - A reviewer's full audit brief, relayed with Abhishek's Allow. docs/mobile-product-audit.md lists every feature with status, priority, files, tests and honest evidence words; it is updated after each batch.
 - Batch 1 (P0, app only): a crash screen (root ErrorBoundary: Try again, Go to Home); "Block or report <host>" on a game page; website game links (/game/<words>-<code>) now open the right game in the app (id-range read, checked once read-only against production).
 - Web run with stand-ins. iOS and Android bundles build. Not checked on a phone.
+- Batch 2: the Me tab shows how many alerts are unread plus requests waiting for an answer (lib/unread.ts). Proposals for universal links, waitlist, looking to play, Founding Player and Wrapped are in the audit doc for Abhishek's yes. Web run; iOS and Android bundles build.
