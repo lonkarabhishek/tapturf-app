@@ -17,6 +17,7 @@ import { setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { pushWanted, turnPushOff, turnPushOn, type PushResult } from '@/lib/push';
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchProfile, type Profile } from '@/lib/me';
+import { WEATHER_CREDIT, WEATHER_ON } from '@/lib/weather';
 import { profileUrl } from '@/lib/profile';
 import { Icon, type IconName } from '@/components/icons';
 
@@ -149,6 +150,7 @@ export default function SettingsScreen() {
       <Group title="Privacy and terms">
         <Item icon="shield" title="Privacy policy" body="What TapTurf keeps, and how to get a copy or delete your account" external onPress={() => openSite('/privacy')} />
         <Item icon="note" title="Terms" external onPress={() => openSite('/terms')} />
+        {WEATHER_ON ? <Item icon="sun" title="Weather on Home" body={`${WEATHER_CREDIT} (CC BY 4.0). Only when location is on; your position is rounded to about 1 km.`} /> : null}
       </Group>
 
       {session ? (

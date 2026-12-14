@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { API_BASE } from '@/config';
 import { readKey, writeKey } from '@/lib/store';
 
 /**
@@ -9,9 +10,10 @@ import { readKey, writeKey } from '@/lib/store';
  * clouds when it is cloudy or grey, light rain when it rains, nothing at night or when it can't be told.
  *
  * Only when location is already allowed for TapTurf: it never asks. The phone's last known position, rounded to
- * 2 decimals (about 1 km), goes to MET Norway's free forecast (api.met.no, Locationforecast 2.0 compact; free for
- * any use with credit to MET Norway, and it asks each app to name itself in the User-Agent). Kept 30 minutes on the
- * phone, read again when Home comes back after that. Any failure: no weather, Home as always.
+ * 2 decimals (about 1 km), goes to tapturf.in's GET /api/weather, which asks MET Norway's free forecast for that
+ * square (their terms: apps go through a caching server that names itself; credit "Weather data from MET Norway",
+ * shown in Settings) and shares the answer for 30 minutes. Kept 30 minutes on the phone too. Any failure: no
+ * weather, Home as always.
  *
  * WEATHER_ON stays false until the privacy page says this (with the website deploy of 15 Dec 2026).
  */
@@ -22,7 +24,6 @@ export type Sky = 'sun' | 'clouds' | 'rain' | null;
 
 const KEY = 'tapturf_weather_v1';
 const KEEP_MS = 30 * 60 * 1000;
-const UA = 'TapTurf/1.0 (+https://www.tapturf.in; info@tapturf.in)';
 
 /** MET Norway's symbol codes, read in plain sky words. Night (and anything unknown) is nothing. */
 export function skyOf(symbol: string | null | undefined): Sky {
@@ -50,10 +51,10 @@ async function fetchSky(): Promise<Sky> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: controller.signal });
+    const r = await fetch(`${API_BASE}/api/weather?lat=${lat}&lon=${lon}`, { headers: { Accept: 'application/json' }, signal: controller.signal });
     if (!r.ok) return null;
-    const j = (await r.json()) as { properties?: { timeseries?: { data?: { next_1_hours?: { summary?: { symbol_code?: string } } } }[] } };
-    const sky = skyOf(j.properties?.timeseries?.[0]?.data?.next_1_hours?.summary?.symbol_code);
+    const j = (await r.json()) as { symbol?: string | null };
+    const sky = skyOf(j.symbol);
     await writeKey(KEY, JSON.stringify({ lat, lon, at: Date.now(), sky }));
     return sky;
   } catch {
