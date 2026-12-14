@@ -82,8 +82,8 @@ export default function TabsLayout() {
           ) : (
             <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
           )}
-          {/* Unread alerts plus requests waiting for an answer (lib/unread.ts). */}
-          <NativeTabs.Trigger.Badge hidden={unread === 0}>{unread > 99 ? '99+' : String(unread)}</NativeTabs.Trigger.Badge>
+          {/* Unread alerts plus requests waiting for an answer (lib/unread.ts); none at all at 0 (iPhone drew "0" with hidden). */}
+          {unread > 0 ? <NativeTabs.Trigger.Badge>{unread > 99 ? '99+' : String(unread)}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
       <TabPhotoMaker url={url} ring={c.primary} onReady={setPhoto} />
