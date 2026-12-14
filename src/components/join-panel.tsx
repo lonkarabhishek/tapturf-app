@@ -17,6 +17,7 @@ import { useSession } from '@/lib/auth';
 import { askToJoin, readJoin, type JoinState } from '@/lib/join';
 import { callOff, postUpdate, UPDATE_CHARS } from '@/lib/host';
 import { withdrawRequest } from '@/lib/me';
+import { joinWaitlist, leaveWaitlist, readWaitlist, type Waitlist } from '@/lib/waitlist';
 
 export function confirm(title: string, body: string, yes: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`${title}\n\n${body}`) ?? false);
@@ -154,8 +155,9 @@ export function JoinPanel({ join, full, link }: { join: Join; full: boolean; lin
     return (
       <Card>
         <ThemedText type="smallBold">This game is full</ThemedText>
+        <WaitlistLine gameId={gameId} />
         <ThemedText type="small" themeColor="textSecondary">
-          Find another one in the Games tab.
+          Or find another one in the Games tab.
         </ThemedText>
         <View style={styles.row}>
           <Button label="Find another game" variant="secondary" onPress={() => router.navigate('/games')} />
@@ -176,6 +178,7 @@ export function JoinPanel({ join, full, link }: { join: Join; full: boolean; lin
 }
 
 const styles = StyleSheet.create({
+  waitlist: { gap: Spacing.two },
   row: { flexDirection: 'row', marginTop: Spacing.two },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
   barText: { flex: 1, minWidth: 0 },
@@ -257,6 +260,56 @@ function HostPanel({ gameId, onChange }: { gameId: string; onChange?: () => void
  * What it shows comes from the server's answer (useJoin); a hidden or
  * disabled button is never the only guard.
  */
+/** A full game's waitlist: join the line, see your place, leave (lib/waitlist.ts). Nothing before the website has it. */
+function WaitlistLine({ gameId }: { gameId: string }) {
+  const theme = useTheme();
+  const [w, setW] = useState<Waitlist | null>(null);
+  const [off, setOff] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readWaitlist(gameId).then((r) => {
+      if (!live) return;
+      if (r.ok) setW(r.data);
+      else if (r.notYet) setOff(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [gameId]);
+  if (off || !w) return null;
+  const act = async (join: boolean) => {
+    setBusy(true);
+    setError(null);
+    const r = join ? await joinWaitlist(gameId) : await leaveWaitlist(gameId);
+    setBusy(false);
+    if (r.ok) {
+      setW(r.data);
+      haptic.tap();
+    } else setError(r.error);
+  };
+  return (
+    <View style={styles.waitlist}>
+      <ThemedText type="small" themeColor="textSecondary">
+        {w.mine
+          ? `You're number ${w.place} in line. If a spot opens, we'll tell you here and in your alerts, then ask to join as usual.`
+          : w.waiting
+            ? `${w.waiting} ${w.waiting === 1 ? 'person is' : 'people are'} waiting. Join the line and we'll tell you if a spot opens.`
+            : "Join the waitlist and we'll tell you if a spot opens."}
+      </ThemedText>
+      <View style={styles.row}>
+        <Button label={w.mine ? 'Leave the waitlist' : 'Join the waitlist'} variant={w.mine ? 'secondary' : 'primary'} onPress={() => void act(!w.mine)} loading={busy} disabled={busy} />
+      </View>
+      {error ? (
+        <ThemedText type="small" style={{ color: theme.danger }}>
+          {error}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
 export function JoinBar({ join, full, price, spots }: { join: Join; full: boolean; price: string; spots: string | null }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();

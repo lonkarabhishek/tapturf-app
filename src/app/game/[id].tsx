@@ -104,7 +104,8 @@ function GameView() {
   const updates = game ? updatesList(game as { updates?: unknown; created_at?: unknown }, game.description && game.description.trim() !== `${cap(game.sport)} game` ? game.description : null) : [];
   const named = (game?.confirmed_names ?? []).filter((n) => typeof n === 'string' && n.trim());
   const mapsLink = game?.venue_maps_url && game.venue_maps_url.startsWith('https://') ? game.venue_maps_url : null;
-  const closed = game && !['open', 'upcoming', 'active'].includes(game.status);
+  // A full game is not closed: it shows Full, and its waitlist.
+  const closed = game && !['open', 'upcoming', 'active', 'full'].includes(game.status);
 
   const title = game ? (ownTitle(game.title, game.sport) ?? `${cap(game.sport) || 'Pickup'} game`) : '';
   const clock = game ? gameClock(game.date, game.start_time, game.end_time, now) : null;
