@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
 import { openPhoneSheet } from '@/components/phone-sign-in';
@@ -9,7 +9,8 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { currentAuth } from '@/lib/auth';
 import { fetchProfile } from '@/lib/me';
-import { askedFor, missingOf, noteAsked, type Missing } from '@/lib/profileAsks';
+import { askedFor, missingOf, noteAsked, pickAddWay, type Missing } from '@/lib/profileAsks';
+import { addGoogleToPhone } from '@/lib/accountLink';
 
 /**
  * "Complete your profile" on Home: shown to an account that said "No thanks" to adding its phone number (or, once the
@@ -19,7 +20,7 @@ const HIDE_MS = 7 * 24 * 3_600_000;
 
 export function CompleteProfile() {
   const theme = useTheme();
-  const [state, setState] = useState<{ uid: string; miss: Missing } | null>(null);
+  const [state, setState] = useState<{ uid: string; miss: Missing; phone: string | null } | null>(null);
 
   const load = useCallback(async () => {
     const auth = await currentAuth();
@@ -30,7 +31,7 @@ export function CompleteProfile() {
     if (!r.ok) return;
     const miss = await missingOf(r.data);
     const show = { phone: miss.phone && asked.phone === 'later', email: miss.email && asked.email === 'later' };
-    setState(show.phone || show.email ? { uid: auth.userId, miss: show } : null);
+    setState(show.phone || show.email ? { uid: auth.userId, miss: show, phone: r.data.phone } : null);
   }, []);
 
   useFocusEffect(
@@ -76,6 +77,34 @@ export function CompleteProfile() {
             <ThemedText type="smallBold">Add your phone number</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               Log in with an OTP too. Only you see it.
+            </ThemedText>
+          </View>
+          <ThemedText themeColor="textSecondary">›</ThemedText>
+        </Pressable>
+      ) : null}
+      {state.miss.email ? (
+        <Pressable
+          onPress={() =>
+            void (async () => {
+              const how = await pickAddWay('Add Google or Apple', 'Log in with it too, and get TapTurf emails about your games.', 'Cancel');
+              if (!how) return;
+              const r = await addGoogleToPhone(how, state.phone);
+              if ('error' in r) Alert.alert('Could not add it', r.error);
+              if ('ok' in r) {
+                await noteAsked(state.uid, { email: 'done' });
+                void load();
+              }
+            })()
+          }
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+          <View style={[styles.icon, { backgroundColor: theme.backgroundSelected }]}>
+            <Icon name="chat" size={18} color={theme.text} />
+          </View>
+          <View style={styles.flex}>
+            <ThemedText type="smallBold">Add Google or Apple</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Log in with it too, and get emails about your games.
             </ThemedText>
           </View>
           <ThemedText themeColor="textSecondary">›</ThemedText>

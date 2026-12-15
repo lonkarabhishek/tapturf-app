@@ -13,13 +13,14 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { BUILD } from '@/build';
 import { signOut, useSession } from '@/lib/auth';
-import { setHapticsOn, useHapticsOn } from '@/lib/haptics';
+import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { pushWanted, turnPushOff, turnPushOn, type PushResult } from '@/lib/push';
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
 import { openPhoneSheet } from '@/components/phone-sign-in';
-import { mergeOpen } from '@/lib/accountLink';
+import { addGoogleToPhone, mergeOpen } from '@/lib/accountLink';
+import { pickAddWay } from '@/lib/profileAsks';
 import { FACE_LABEL, FACES, setFontPref, SIZE_LABEL, SIZES, useFontPref, type FontFace, type FontSize } from '@/lib/fontPref';
 import { Icon, type IconName } from '@/components/icons';
 
@@ -123,7 +124,28 @@ export default function SettingsScreen() {
               }
             />
           ) : null}
-          {profile ? <Item icon="chat" title="Email" body={profile.email ?? profile.googleEmail ?? 'No email on this account yet'} /> : null}
+          {profile ? (
+            <Item
+              icon="chat"
+              title={profile.email || profile.googleEmail || !profile.googleLinkable ? 'Email' : 'Add Google or Apple'}
+              body={profile.email ?? profile.googleEmail ?? (profile.googleLinkable ? 'Log in with it too, and get emails about your games' : 'No email on this account yet')}
+              onPress={
+                !profile.email && !profile.googleEmail && profile.googleLinkable
+                  ? () =>
+                      void (async () => {
+                        const how = await pickAddWay('Add Google or Apple', 'Log in with it too, and get TapTurf emails about your games. Your number stays how you log in.', 'Cancel');
+                        if (!how) return;
+                        const r = await addGoogleToPhone(how, profile.phone);
+                        if ('error' in r) Alert.alert('Could not add it', r.error);
+                        if ('ok' in r) {
+                          haptic.success();
+                          void fetchProfile().then((x) => x.ok && setProfile(x.data));
+                        }
+                      })()
+                  : undefined
+              }
+            />
+          ) : null}
           {profile && linkOpen && ((profile.phoneSettable && !profile.phone) || (profile.googleLinkable && !profile.googleEmail)) ? (
             <Item icon="swap" title="Link another account" body="Have a second TapTurf account with your number or with Google or Apple? Make them one." onPress={() => router.push('/link-account')} />
           ) : null}

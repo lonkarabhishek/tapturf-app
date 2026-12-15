@@ -29,6 +29,7 @@ import { useAuction } from '@/lib/useAuction';
 import { bidChoices, bidCheck, money, teamMoney, totals } from '@/shared/auction/rules';
 import { forgetRecentLive } from '@/lib/recentLive';
 import { AuctionTournamentCard } from '@/components/auction-tournament-card';
+import { AuctionPauseBanner } from '@/components/auction-pause-banner';
 import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
 
 /**
@@ -280,6 +281,7 @@ export default function AuctionDeskScreen() {
             <SetupCard a={a} waiting={pending.length} now={now} busy={busy} go={setTab} onStart={() => confirm('Start the auction?', 'Followers will see it go live.', 'Start', { op: 'start' })} />
           ) : null}
 
+          {a.status === 'live' && a.paused && secret ? <AuctionPauseBanner code={code} secret={secret} rev={a.rev} busy={busy} onResume={() => void run({ op: 'resume' })} /> : null}
           {a.status !== 'setup' ? <Block a={a} now={now} /> : null}
 
           {running && lot && lotPlayer ? (

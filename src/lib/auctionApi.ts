@@ -278,3 +278,21 @@ export function errorText(e: AuctionError | string | undefined, field?: string):
       return "Couldn't reach TapTurf. Check your connection and try again.";
   }
 }
+
+/** An auction paused for a long time (website /api/auction/<code>/pause): what the desk's banner shows. null: not known. */
+export type PauseState = { paused: false } | { paused: true; watched: boolean; since: string; warnAt: string; warned: boolean; finishAt: string };
+export async function pauseState(code: string, secret: string): Promise<PauseState | null> {
+  const r = await call<{ state?: unknown }>(`/api/auction/${code}/pause`, { method: 'POST', body: JSON.stringify({ secret }) });
+  const s = (r.body as { state?: unknown }).state;
+  if (!s || typeof s !== 'object') return null;
+  const o = s as Record<string, unknown>;
+  if (o.paused !== true) return { paused: false };
+  const t = (x: unknown) => (typeof x === 'string' ? x : '');
+  return { paused: true, watched: o.watched === true, since: t(o.since), warnAt: t(o.warnAt), warned: o.warned === true, finishAt: t(o.finishAt) };
+}
+
+/** Keep paused: the 24 hours start again. */
+export async function keepPaused(code: string, secret: string): Promise<boolean> {
+  const r = await call<{ ok?: unknown }>(`/api/auction/${code}/pause`, { method: 'POST', body: JSON.stringify({ secret, keep: true }) });
+  return (r.body as { ok?: unknown }).ok === true;
+}

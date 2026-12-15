@@ -239,7 +239,8 @@ function toAlert(raw: unknown): Alert | null {
 function alertHref(type: string, m: Record<string, unknown> | null, auction: string | null, game: string | null): string | null {
   const code = typeof m?.code === 'string' && /^[a-z0-9]{12}$/.test(m.code) ? m.code : null;
   const turf = typeof m?.turfId === 'string' && /^[0-9a-f-]{36}$/i.test(m.turfId) ? m.turfId : null;
-  if (type === 'auction_now_listed' && auction) return `/auction/${auction}/manage`;
+  // The organiser's own: the desk (a listing, a paused auction's warning, one marked finished by the clock).
+  if ((type === 'auction_now_listed' || type === 'auction_pause_warning' || type === 'auction_auto_finished') && auction) return `/auction/${auction}/manage`;
   if (auction) return `/auction/${auction}`;
   if (game) return `/game/${game}`;
   if (type === 'game_tag_played_ask') return '/passport';

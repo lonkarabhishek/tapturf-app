@@ -96,3 +96,54 @@ export async function mergeOpen(): Promise<boolean> {
   const r = await api<{ open?: unknown }>('/api/account/merge/preview', { auth: true });
   return r.ok && r.body?.open === true;
 }
+
+/**
+ * Add Google or Apple to this phone account (the site owner, 15 Dec 2026, "Yes to all 3": the Email row on a phone account
+ * lets the person add Google or Apple; website POST /api/account/link/google/app). Google or Apple is signed in on a
+ * throwaway session, so this phone stays signed in with its number. The phone sign-in counts if it is from the last few
+ * minutes; otherwise the website says so and an OTP to the same number confirms it, then it is sent again.
+ */
+export type AddWay = 'google' | 'apple';
+export async function addGoogleToPhone(how: AddWay, myPhone: string | null): Promise<{ ok: true } | { cancelled: true } | { error: string }> {
+  const { proveApple, proveGoogle } = await import('@/lib/auth');
+  const { provePhone } = await import('@/components/phone-sign-in');
+  const g = await (how === 'google' ? proveGoogle() : proveApple());
+  if ('cancelled' in g) return { cancelled: true };
+  if ('notBack' in g) return { error: "The sign-in didn't come back to the app. Please try again." };
+  if ('error' in g) return { error: g.error };
+  try {
+    const send = (proof?: string) => api<{ profile?: unknown }>('/api/account/link/google/app', { method: 'POST', auth: true, body: JSON.stringify(proof ? { google: g.ok.token, proof } : { google: g.ok.token }) });
+    let r = await send();
+    if (!r.ok && r.error === 'reauth') {
+      const proof = await provePhone({ phone: myPhone, note: 'For your safety, confirm your number with an OTP, then we add it.' });
+      if (!proof) return { cancelled: true };
+      r = await send(proof);
+    }
+    if (r.ok) return { ok: true };
+    return { error: addError(r.error, how) };
+  } finally {
+    void g.ok.done();
+  }
+}
+
+function addError(error: string, how: AddWay): string {
+  const who = how === 'google' ? 'Google' : 'Apple';
+  switch (error) {
+    case 'has_account':
+      return `That ${who} account already has its own TapTurf account. To make the two one, use Link another account in Settings.`;
+    case 'other_account':
+      return `That ${who} account is already added to another TapTurf account.`;
+    case 'unverified':
+      return `${who} hasn't confirmed that email address yet.`;
+    case 'limit':
+      return 'Too many tries today. Please try again tomorrow.';
+    case 'proof':
+    case 'reauth':
+    case 'expired':
+      return 'That took a little too long. Please try again.';
+    case 'not_allowed':
+      return 'This account already has Google or Apple added.';
+    default:
+      return "Couldn't reach TapTurf. Check your connection and try again.";
+  }
+}
