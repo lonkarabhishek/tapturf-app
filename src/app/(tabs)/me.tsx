@@ -17,7 +17,7 @@ import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { appleAvailable, signInWithApple, signOut, useSession } from '@/lib/auth';
-import { TOURNAMENT_GROUPS, tournamentGroup } from '@/components/yours-box';
+import { TOURNAMENT_GROUPS, TournamentRow, tournamentGroup } from '@/components/yours-box';
 import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type MyGame, type Played, type Profile } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
 import { fetchPassport, type PlaceStamp } from '@/lib/passport';
@@ -695,15 +695,7 @@ function MatchesTab({ d }: { d: Data }) {
             return (
               <Fold key={g.key} label={g.label} count={rows.length} open={g.open}>
                 {rows.map((t) => (
-                  <Line
-                    key={t.code}
-                    icon="trophy"
-                    title={t.name}
-                    body={`${t.played} of ${t.fixtures} ${t.fixtures === 1 ? 'match' : 'matches'} played`}
-                    tag={t.liveNow ? `${t.liveNow} live` : undefined}
-                    tagColor={t.liveNow ? liveColor : undefined}
-                    href={`/tournament/${t.code}`}
-                  />
+                  <TournamentRow key={t.code} t={t} />
                 ))}
               </Fold>
             );

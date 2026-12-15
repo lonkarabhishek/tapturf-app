@@ -80,7 +80,7 @@ export function Empty({ text, icon, action }: { text: string; icon?: IconName; a
   );
 }
 
-export function Line({ title, body, tag, href, tagColor, icon }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: IconName }) {
+export function Line({ title, body, tag, href, tagColor, icon, bodyLines = 2 }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: IconName; bodyLines?: number }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -99,7 +99,7 @@ export function Line({ title, body, tag, href, tagColor, icon }: { title: string
           {title}
         </ThemedText>
         {body ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={bodyLines}>
             {body}
           </ThemedText>
         ) : null}

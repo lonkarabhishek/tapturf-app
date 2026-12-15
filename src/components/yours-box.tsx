@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 
 import { cap, Fold, Line, LIVE_RED, Section } from '@/components/me-parts';
 import { useSession } from '@/lib/auth';
-import { ago, fetchHome, type Home, type HomeLive } from '@/lib/me';
+import { ago, fetchHome, type Home, type HomeLive, type HomeTournament } from '@/lib/me';
+import { fetchTournament } from '@/lib/tournament';
+import { activityLines } from '@/shared/tournament/activity';
+import { resolve } from '@/shared/tournament/standings';
 
 /**
  * "Yours" inside a tool, as Player auctions has (his ask, 15 Dec 2026: "Just like player auctions can we have your
@@ -49,21 +52,52 @@ export function YourTournaments() {
         return (
           <Fold key={g.key} label={g.label} count={rows.length} open={g.open}>
             {rows.map((t) => (
-              <Line
-                key={t.code}
-                icon="trophy"
-                title={t.name}
-                body={`${t.played} of ${t.fixtures} ${t.fixtures === 1 ? 'match' : 'matches'} played`}
-                tag={t.liveNow ? `${t.liveNow} live` : undefined}
-                tagColor={t.liveNow ? LIVE_RED : undefined}
-                href={`/tournament/${t.code}`}
-              />
+              <TournamentRow key={t.code} t={t} />
             ))}
           </Fold>
         );
       })}
     </Section>
   );
+}
+
+/** What one tournament's own page says (GET /api/tournament/<code>): who started it and its newest change. */
+type About = { by: string | null; latest: { text: string; at: number } | null };
+function useAbout(code: string): About | null {
+  const [about, setAbout] = useState<About | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchTournament(code).then((r) => {
+      if (!live || !r.ok) return;
+      try {
+        const b = r.body;
+        const host = b.host ?? null;
+        const lines = activityLines({ tournament: b.tournament, res: resolve(b.tournament, b.live), host, log: b.activity?.log, total: b.activity?.total });
+        const top = lines[0];
+        setAbout({ by: host?.name ?? null, latest: top ? { text: top.text, at: top.at } : null });
+      } catch {
+        setAbout({ by: r.body.host?.name ?? null, latest: null });
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [code]);
+  return about;
+}
+
+/**
+ * One of your tournaments (his ask, 15 Dec 2026: "write who created the tournament and its updates details"): who
+ * created it, how far it has got, and its newest update with when. The page's own read fills in once it answers.
+ */
+export function TournamentRow({ t }: { t: HomeTournament }) {
+  const about = useAbout(t.code);
+  const [now] = useState(() => Date.now());
+  const played = `${t.played} of ${t.fixtures} ${t.fixtures === 1 ? 'match' : 'matches'} played`;
+  const body = [[about?.by ? `Created by ${about.by}` : null, played].filter(Boolean).join(' · '), about?.latest ? `${about.latest.at ? `Updated ${ago(about.latest.at, now)}` : 'Latest'}: ${about.latest.text}` : null]
+    .filter(Boolean)
+    .join('\n');
+  return <Line icon="trophy" title={t.name} body={body} bodyLines={4} tag={t.liveNow ? `${t.liveNow} live` : undefined} tagColor={t.liveNow ? LIVE_RED : undefined} href={`/tournament/${t.code}`} />;
 }
 
 /** A cricket match (the scorer) or another sport's (the scoreboards). */
