@@ -50,6 +50,18 @@ function siteStartReady(): Promise<boolean> {
   return siteStart;
 }
 
+/**
+ * Gets Google sign-in ready before the tap, for the sign-in screen to call when it opens (his report, 15 Dec 2026:
+ * "Google login is lagging on android"): on an iPhone it asks tapturf.in for its start page now rather than on the
+ * tap; on Android it warms up the phone's browser (Custom Tabs) so the sheet opens faster. Returns the cool-down.
+ */
+export function warmGoogle(): () => void {
+  if (Platform.OS === 'ios') void siteStartReady();
+  if (Platform.OS !== 'android') return () => {};
+  void WebBrowser.warmUpAsync().catch(() => {});
+  return () => void WebBrowser.coolDownAsync().catch(() => {});
+}
+
 export async function signInWithGoogle(): Promise<SignInResult> {
   const redirectTo = returnUrl();
   const { data, error } = await supabase().auth.signInWithOAuth({
@@ -58,7 +70,8 @@ export async function signInWithGoogle(): Promise<SignInResult> {
   });
   if (error || !data?.url) return { error: error?.message ?? 'Could not start Google sign-in.' };
   // Start on tapturf.in when the website has the page (iPhone's sheet then says "tapturf.in", not Supabase's address).
-  const start = (await siteStartReady()) ? `${API_BASE}/api/auth/app?u=${encodeURIComponent(data.url)}` : data.url;
+  // Android's browser shows no such name, so it goes straight to Supabase: one round trip less before Google opens.
+  const start = Platform.OS === 'ios' && (await siteStartReady()) ? `${API_BASE}/api/auth/app?u=${encodeURIComponent(data.url)}` : data.url;
   const res = await WebBrowser.openAuthSessionAsync(start, redirectTo);
   if (res.type !== 'success') return res.type === 'cancel' || res.type === 'dismiss' ? { cancelled: true } : { notBack: true };
   const url = new URL(res.url);
@@ -67,8 +80,17 @@ export async function signInWithGoogle(): Promise<SignInResult> {
   if (!code) return why ? { error: why } : { notBack: true };
   const done = await supabase().auth.exchangeCodeForSession(code);
   if (done.error) return { error: done.error.message };
-  const account = await ensureAccount();
-  return { ok: true, ...account };
+  return { ok: true, ...(await accountSoon()) };
+}
+
+/**
+ * The TapTurf account for a new sign-in, waited for at most 2.5 s: on a slow line the sign-in finishes and the call
+ * carries on by itself (the welcome screen greets a new account anyway), so the screen does not hang on it.
+ */
+async function accountSoon(): Promise<{ created: boolean; name: string | null }> {
+  const call = ensureAccount().catch(() => ({ created: false, name: null }));
+  const late = new Promise<null>((done) => setTimeout(() => done(null), 2500));
+  return (await Promise.race([call, late])) ?? { created: false, name: null };
 }
 
 /**

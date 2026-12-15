@@ -7,7 +7,7 @@ import { askGoogle } from '@/components/live-panel';
 import { NightLook, type LookProps } from '@/components/login-night';
 import { writeKey } from '@/lib/store';
 import { openPhoneSheet } from '@/components/phone-sign-in';
-import { appleAvailable, currentAuth, signInWithApple } from '@/lib/auth';
+import { appleAvailable, currentAuth, signInWithApple, warmGoogle } from '@/lib/auth';
 
 /** Set once the sign-in screen was first done on this phone (signed in, or skipped): marks a first start (What's New, the update check). */
 export const GATE_KEY = 'tapturf_first_start_done_v1';
@@ -47,11 +47,14 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let live = true;
     void appleAvailable().then((ok) => live && setApple(ok));
+    // Google's sheet ready before the tap (src/lib/auth.ts warmGoogle).
+    const cool = warmGoogle();
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((r) => live && setStill(r))
       .catch(() => live && setStill(true));
     return () => {
       live = false;
+      cool();
     };
   }, []);
 

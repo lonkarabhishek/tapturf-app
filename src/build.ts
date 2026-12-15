@@ -1,2 +1,2 @@
 /** Shown under Sign out on Me, so a phone can tell which published update it runs. Change with every publish. */
-export const BUILD = '15 Dec · invites reach the phone';
+export const BUILD = '15 Dec · faster Google on Android';
