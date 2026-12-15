@@ -2,7 +2,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { router } from 'expo-router';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { api } from '@/lib/api';
 import { readKey, writeKey } from '@/lib/store';
@@ -99,12 +99,49 @@ export const markPushAsked = () => writeKey(ASKED_KEY, '1');
  * request let in or declined, a game's change) opens Requests and alerts, which lands on Requests when someone waits
  * for an answer, else on Alerts (src/app/inbox.tsx).
  */
-export function screenFor(url: unknown): string {
+export function screenFor(url: unknown, title?: unknown): string {
   if (typeof url === 'string') {
     const auction = /^\/auction\/([a-z0-9]{12})(?:$|[/?#])/.exec(url)?.[1];
     if (auction) return `/auction/${auction}`;
+    // An invitation opens its game, where "I'm in" is (his ask, 15 Dec 2026: "When players are invited for a match
+    // make sure they get the notification"). The push carries only its url, so it is known by the website's own title.
+    const game = /^\/game\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:$|[/?#])/i.exec(url)?.[1];
+    if (game && title === INVITE_TITLE) return `/game/${game.toLowerCase()}`;
   }
   return '/inbox';
+}
+
+/** The title the website gives an invitation (private.game_notify in 20261211_game_invites.sql). */
+const INVITE_TITLE = "You're invited";
+
+const NUDGE_KEY = 'tapturf_push_nudge_v1';
+const NUDGE_EVERY_MS = 14 * 24 * 3600 * 1000;
+const NUDGE_WORDS = {
+  ready: 'Hosts nearby can now invite you to their games. Turn on notifications to hear about an invite right away, not the next time you open TapTurf.',
+} as const;
+
+/**
+ * Asks once in a while (14 days at most) to turn notifications on where they matter, as after saying you're ready to
+ * play: hosts invite ready players, and an invitation only reaches a phone with notifications on. Never on the web,
+ * never when they are on already.
+ */
+export async function askPushFor(why: 'ready'): Promise<void> {
+  if (Platform.OS === 'web' || (await pushWanted())) return;
+  const last = Number((await readKey(NUDGE_KEY)) || 0);
+  if (Date.now() - last < NUDGE_EVERY_MS) return;
+  await writeKey(NUDGE_KEY, String(Date.now()));
+  const body = NUDGE_WORDS[why];
+  Alert.alert('Get invites on this phone?', body, [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Turn on', onPress: () => void turnPushOn().then(sayPush) },
+  ]);
+}
+
+/** What turning on said, in a line, when it did not work. */
+export function sayPush(r: PushResult) {
+  if (r === 'denied') Alert.alert('Notifications are off for TapTurf', "Turn them on in your phone's Settings, under TapTurf, then try again.");
+  else if (r === 'unsupported') Alert.alert('Not in this version', 'Notifications work in the TapTurf app from the App Store or Play Store.');
+  else if (r !== 'on') Alert.alert('Could not turn on notifications', 'Try again in a moment.');
 }
 
 /** Tapping a notification opens its screen, also when the tap launched the app from closed. Returns the unsubscribe. */
@@ -113,7 +150,7 @@ export function listenForTaps(): () => void {
   const open = (r: Notifications.NotificationResponse | null) => {
     if (!r || r.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     void writeKey(LAST_TAP_KEY, r.notification.request.identifier);
-    router.push(screenFor(r.notification.request.content.data?.url) as never);
+    router.push(screenFor(r.notification.request.content.data?.url, r.notification.request.content.title) as never);
   };
   // The tap that opened the app from closed comes before this listener exists: read it once.
   // Kept by the phone after it is handled, so it is opened only once (remembered by the notification's id).

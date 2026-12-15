@@ -7,6 +7,7 @@ import { askSignIn } from '@/components/live-panel';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { askPushFor } from '@/lib/push';
 import { useSession } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { readyAreas, readyCounts, readyMine, readyOff, readySet } from '@/lib/ready';
@@ -145,6 +146,8 @@ export function ReadyToPlay({ cityId }: { cityId: string | null }) {
             setOpen(false);
             setNote(W.saved);
             void load();
+            // Hosts invite ready players: an invitation reaches a phone only with notifications on.
+            setTimeout(() => void askPushFor('ready'), 700);
           }}
         />
       ) : null}

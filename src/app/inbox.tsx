@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertsList, RequestsList, inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { TabBar } from '@/components/me-parts';
 import { Loading, Notice } from '@/components/notice';
+import { PushNudge } from '@/components/push-nudge';
 import { Screen } from '@/components/screen';
 import { useSession } from '@/lib/auth';
 import { fetchProfile } from '@/lib/me';
@@ -78,6 +79,7 @@ export default function InboxScreen() {
         await read();
         setRefreshing(false);
       }}>
+      <PushNudge />
       <TabBar tabs={TABS} tab={shown} setTab={setTab} counts={n} />
       {shown === 'requests' ? <RequestsList d={d} reload={read} /> : <AlertsList d={d} reload={read} />}
     </Screen>
