@@ -6,8 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Polygon, RadialGradient, Stop } from 'react-native-svg';
 
 import { Text } from '@/components/app-text';
+import { useNightPlay } from '@/components/login-play';
 import { LoginTurf } from '@/components/login-turf';
-import { TennisBall } from '@/components/tennis-ball';
 import { Spacing } from '@/constants/theme';
 
 /**
@@ -45,7 +45,12 @@ function GoogleG({ size = 20 }: { size?: number }) {
 function Ways({ p, tone, glass }: { p: LookProps; tone: 'dark' | 'light'; glass?: boolean }) {
   const ink = tone === 'dark' ? CREAM : FOREST;
   const line = tone === 'dark' ? 'rgba(246,241,231,0.4)' : 'rgba(23,36,28,0.18)';
-  const ghost = glass ? { backgroundColor: 'rgba(255,255,255,0.62)', borderColor: 'rgba(255,255,255,0.9)' } : { borderColor: line };
+  const ghost = glass
+    ? {
+        backgroundColor: 'rgba(255,255,255,0.62)',
+        borderColor: 'rgba(255,255,255,0.9)',
+      }
+    : { borderColor: line };
   return (
     <View style={styles.ways}>
       {p.ios ? (
@@ -78,7 +83,13 @@ function Ways({ p, tone, glass }: { p: LookProps; tone: 'dark' | 'light'; glass?
       <Pressable onPress={p.onGuest} accessibilityRole="button" hitSlop={8} style={styles.guest}>
         <Text style={[styles.guestText, { color: ink }]}>{'Explore as a guest  →'}</Text>
       </Pressable>
-      <Text style={[styles.legal, { color: tone === 'dark' ? 'rgba(246,241,231,0.55)' : 'rgba(23,36,28,0.55)' }]}>
+      <Text
+        style={[
+          styles.legal,
+          {
+            color: tone === 'dark' ? 'rgba(246,241,231,0.55)' : 'rgba(23,36,28,0.55)',
+          },
+        ]}>
         By continuing, you agree to our{' '}
         <Text style={[styles.link, { color: ink }]} onPress={() => p.onLegal('/terms')}>
           Terms
@@ -98,7 +109,13 @@ function useIn(still: boolean, ms: number, delay = 0) {
   const [v] = useState(() => new Animated.Value(still ? 1 : 0));
   useEffect(() => {
     if (still) return v.setValue(1);
-    const a = Animated.timing(v, { toValue: 1, duration: ms, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const a = Animated.timing(v, {
+      toValue: 1,
+      duration: ms,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
     a.start();
     return () => a.stop();
   }, [still, v, ms, delay]);
@@ -112,8 +129,18 @@ function useSwing(still: boolean, ms: number) {
     if (still) return v.setValue(0.5);
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(v, {
+          toValue: 1,
+          duration: ms,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(v, {
+          toValue: 0,
+          duration: ms,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
       ]),
     );
     loop.start();
@@ -122,7 +149,10 @@ function useSwing(still: boolean, ms: number) {
   return v;
 }
 
-const rise = (v: Animated.Value, by: number) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] });
+const rise = (v: Animated.Value, by: number) => ({
+  opacity: v,
+  transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }],
+});
 
 const CONE_W = 300;
 
@@ -180,15 +210,47 @@ export function NightLook(p: LookProps) {
   const sweep = useSwing(p.still, 3200);
   const beam = (side: -1 | 1) => ({
     opacity: lights,
-    transform: [{ rotate: sweep.interpolate({ inputRange: [0, 1], outputRange: side < 0 ? ['-34deg', '-18deg'] : ['18deg', '34deg'] }) }],
+    transform: [
+      {
+        rotate: sweep.interpolate({
+          inputRange: [0, 1],
+          outputRange: side < 0 ? ['-34deg', '-18deg'] : ['18deg', '34deg'],
+        }),
+      },
+    ],
   });
   // A lamp flares as its beam swings towards the middle (the two sweep against each other).
   const flare = (side: -1 | 1) => ({
-    opacity: Animated.multiply(lights, sweep.interpolate({ inputRange: [0, 1], outputRange: side < 0 ? [0.35, 1] : [1, 0.35] })),
-    transform: [{ scale: sweep.interpolate({ inputRange: [0, 1], outputRange: side < 0 ? [0.85, 1.15] : [1.15, 0.85] }) }],
+    opacity: Animated.multiply(
+      lights,
+      sweep.interpolate({
+        inputRange: [0, 1],
+        outputRange: side < 0 ? [0.35, 1] : [1, 0.35],
+      }),
+    ),
+    transform: [
+      {
+        scale: sweep.interpolate({
+          inputRange: [0, 1],
+          outputRange: side < 0 ? [0.85, 1.15] : [1.15, 0.85],
+        }),
+      },
+    ],
+  });
+  const lampY = picH * 0.13;
+  // A finger in the lights casts shadows; the ball can be tapped up and kept up (src/components/login-play.tsx).
+  const { root, onLayout, handlers, shadows, ball } = useNightPlay({
+    width,
+    picH,
+    lamps: [
+      { x: width * 0.12, y: lampY },
+      { x: width * 0.88, y: lampY },
+    ],
+    rest: { x: width / 2, y: picH * 0.6 + 20 },
+    still: p.still,
   });
   return (
-    <View style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: '#030604' }]}>
+    <View ref={root} onLayout={onLayout} {...handlers} style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: '#030604' }]}>
       <Animated.View style={[styles.nightPic, { height: picH, opacity: lights }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <LoginTurf width={width} height={picH} />
         {/* Shadow first: the night closes in from the top and the sides. */}
@@ -197,11 +259,21 @@ export function NightLook(p: LookProps) {
         <LinearGradient colors={['rgba(3,6,4,0)', 'rgba(3,6,4,0.7)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.vSide, { right: 0, width: width * 0.22 }]} />
         {([-1, 1] as const).map((side) => {
           const x = side < 0 ? width * 0.12 : width * 0.88;
-          const y = picH * 0.13;
+          const y = lampY;
           return (
             <View key={side} pointerEvents="none" style={StyleSheet.absoluteFill}>
               {/* The cone hangs from its lamp: the view is twice the cone's length and centred on the lamp, so it swings from there. */}
-              <Animated.View style={[styles.cone, { left: x - CONE_W / 2, top: y - picH * 1.2, width: CONE_W, height: picH * 2.4 }, beam(side)]}>
+              <Animated.View
+                style={[
+                  styles.cone,
+                  {
+                    left: x - CONE_W / 2,
+                    top: y - picH * 1.2,
+                    width: CONE_W,
+                    height: picH * 2.4,
+                  },
+                  beam(side),
+                ]}>
                 <Cone h={picH * 1.2} />
               </Animated.View>
               <Animated.View style={[styles.flare, { left: x - 70, top: y - 70 }, flare(side)]}>
@@ -210,13 +282,24 @@ export function NightLook(p: LookProps) {
             </View>
           );
         })}
+        {shadows}
+        {/* The ball rolls in to the centre spot, then it is there to be played with. */}
         <Animated.View
+          pointerEvents="none"
           style={[
-            styles.nightBall,
-            { top: picH * 0.6, left: width / 2 - 20 },
-            { transform: [{ translateX: roll.interpolate({ inputRange: [0, 1], outputRange: [-width * 0.7, 0] }) }, { rotate: roll.interpolate({ inputRange: [0, 1], outputRange: ['-540deg', '0deg'] }) }] },
+            StyleSheet.absoluteFill,
+            {
+              transform: [
+                {
+                  translateX: roll.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-width * 0.7, 0],
+                  }),
+                },
+              ],
+            },
           ]}>
-          <TennisBall size={40} bounce={false} />
+          {ball}
         </Animated.View>
         <LinearGradient colors={['rgba(3,6,4,0)', '#030604']} style={[styles.fade, { height: picH * 0.5 }]} />
       </Animated.View>
@@ -242,20 +325,50 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   ways: { gap: 12 },
   apple: { width: '100%', height: 56 },
-  way: { height: 56, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  way: {
+    height: 56,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
   outline: { borderWidth: 1.5 },
   wayText: { fontSize: 17, fontWeight: '600' },
   pressed: { opacity: 0.7 },
-  guest: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
+  guest: {
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   guestText: { fontSize: 15, fontWeight: '600' },
   legal: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
   link: { textDecorationLine: 'underline' },
-  nightPic: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
-  nightBall: { position: 'absolute' },
+  nightPic: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    overflow: 'hidden',
+  },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  nightScroll: { flexGrow: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, justifyContent: 'space-between', gap: Spacing.four },
+  nightScroll: {
+    flexGrow: 1,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.three,
+    justifyContent: 'space-between',
+    gap: Spacing.four,
+  },
   nightWords: { marginTop: 'auto', gap: 4 },
-  nightMark: { color: CREAM, fontSize: 76, lineHeight: 80, fontWeight: '900', letterSpacing: -2.5 },
+  nightMark: {
+    color: CREAM,
+    fontSize: 76,
+    lineHeight: 80,
+    fontWeight: '900',
+    letterSpacing: -2.5,
+  },
   nightLine: { color: MUTED, fontSize: 20, lineHeight: 26, fontWeight: '700' },
   cone: { position: 'absolute' },
   flare: { position: 'absolute', width: 140, height: 140 },

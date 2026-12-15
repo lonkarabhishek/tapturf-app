@@ -1,4 +1,4 @@
-import * as Updates from "expo-updates";
+import * as Updates from 'expo-updates';
 
 /**
  * A fresh install starts on the code built into the app, which can be days older than the latest update.
