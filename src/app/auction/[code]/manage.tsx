@@ -28,6 +28,7 @@ import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { bidChoices, bidCheck, money, teamMoney, totals } from '@/shared/auction/rules';
 import { forgetRecentLive } from '@/lib/recentLive';
+import { AuctionTournamentCard } from '@/components/auction-tournament-card';
 import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
 
 /**
@@ -551,6 +552,7 @@ export default function AuctionDeskScreen() {
       {tab === 'settings' ? (
         <>
           <AuctionSettingsForm auction={a} busy={busy} run={run} />
+          <AuctionTournamentCard a={a} code={code} busy={busy} run={run} />
           <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
             <ThemedText type="smallBold">Take this auction down</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">

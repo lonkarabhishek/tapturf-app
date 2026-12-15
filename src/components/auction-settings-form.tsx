@@ -197,7 +197,7 @@ export function AuctionSettingsForm({ auction: a, busy, run }: { auction: Auctio
       <Button label="Save settings" onPress={() => void save()} disabled={!dirty || busy} loading={busy} />
       {dirty ? <Button label="Undo my changes" variant="secondary" onPress={() => setD(draftOf(a))} disabled={busy} /> : null}
       <ThemedText type="small" themeColor="textSecondary">
-        The auction day, the linked tournament and the logo are changed on tapturf.in for now.
+        The auction day and the logo are changed on tapturf.in for now.
       </ThemedText>
     </Card>
   );

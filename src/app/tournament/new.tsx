@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -21,7 +21,10 @@ import { eachChoices, fixtureCount, makeFixtures } from '@/shared/tournament/fix
 import { whenLabel } from '@/shared/tournament/format';
 import { readCreate, readShort, teamRange } from '@/shared/tournament/payload';
 import { EACH_LABEL, eachNote, eachSays, leagueEach, pickEach, PLAYOFF_COPY, planSummary, playoffChoices, SERIES_MATCHES, TRI_FINAL_DEFAULT, TRI_FINAL_LABEL, TRI_FINAL_SAYS, TRI_MATCHES } from '@/shared/tournament/plan';
-import { DEFAULT_TOURNAMENT_POINTS, MAX_TEAMS, type Legs, type Playoffs, type Points, type Venue } from '@/shared/tournament/types';
+import { act, readAuction } from '@/lib/auctionApi';
+import { deskSecret } from '@/lib/auctionStore';
+import { AUCTION_CODE_RE } from '@/shared/auction/types';
+import { DEFAULT_TOURNAMENT_POINTS, MAX_TEAMS, NAME_MAX, SHORT_MAX, TEAM_MAX, type Legs, type Playoffs, type Points, type Venue } from '@/shared/tournament/types';
 
 /**
  * Setting up a live tournament (website /tournament/new,
@@ -84,6 +87,26 @@ export default function NewTournamentScreen() {
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // From an auction's desk ("Start a tournament with these teams", the website's /tournament/new?auction=<code>):
+  // the auction's name and teams fill the form, and the new tournament is linked to the auction once it is made.
+  const { auction: fromAuction } = useLocalSearchParams<{ auction?: string }>();
+  const [auctionName, setAuctionName] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof fromAuction !== 'string' || !AUCTION_CODE_RE.test(fromAuction)) return;
+    let on = true;
+    void readAuction(fromAuction).then((a) => {
+      if (!on || !a || a === 'gone') return;
+      const names = a.teams.map((x) => ({ name: x.name.slice(0, TEAM_MAX), short: (x.short ?? '').slice(0, SHORT_MAX) }));
+      const k: Kind = names.length === 2 ? 'bilateral' : names.length === 3 ? 'tri' : 'playoffs';
+      setAuctionName(a.name);
+      setName(a.name.slice(0, NAME_MAX));
+      setKind(k);
+      setTeams(teamsFor(k, names));
+    });
+    return () => {
+      on = false;
+    };
+  }, [fromAuction]);
 
   useEffect(() => {
     let on = true;
@@ -150,6 +173,11 @@ export default function NewTournamentScreen() {
     if (!r.ok) return setError(tournamentError(r.status === 401 ? 'login' : r.error, r.field));
     const { code } = r.body;
     await keepTournament(code, { secret, name: checked.ok.name, at: Date.now(), ...(r.body.kept && session ? { acct: session.user.id } : {}) });
+    // Made from an auction this phone runs: link the auction to it (the auction's op link), as the website does.
+    if (typeof fromAuction === 'string' && AUCTION_CODE_RE.test(fromAuction)) {
+      const desk = await deskSecret(fromAuction);
+      if (desk) await act(fromAuction, desk, { op: 'link', tournament: code }).catch(() => null);
+    }
     router.replace({ pathname: '/tournament/[code]', params: { code, new: '1' } });
   };
 
@@ -182,6 +210,14 @@ export default function NewTournamentScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Host a tournament' }} />
+      {auctionName ? (
+        <Card>
+          <ThemedText type="smallBold">From the auction {auctionName}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Its teams are filled in. Once you create the tournament, the auction is linked to it and its squads show there.
+          </ThemedText>
+        </Card>
+      ) : null}
       <Assist
         form={form()}
         userId={session?.user.id ?? null}
