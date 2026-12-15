@@ -1,5 +1,7 @@
 import { Image } from 'expo-image';
 import { markStep } from '@/lib/started';
+import { useTossSound } from '@/lib/tossSound';
+import { SoundButton } from '@/components/auction';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
@@ -57,6 +59,7 @@ function flight(from: Face, to: Face) {
 
 export default function CricketTossScreen() {
   useEffect(() => markStep('tool'), []);
+  const sound = useTossSound();
   const theme = useTheme();
   const [call, setCall] = useState<Face | null>(null);
   const [nudged, setNudged] = useState(false);
@@ -100,6 +103,7 @@ export default function CricketTossScreen() {
     }
     const face = flip();
     haptic.tap();
+    sound.play('flick');
     setFrom(rest);
     setSamples(flight(rest, face));
     setResult(null);
@@ -114,6 +118,7 @@ export default function CricketTossScreen() {
         Animated.timing(lift, { toValue: 0, duration: FLIGHT_MS * 0.55, easing: Easing.bounce, useNativeDriver: true }),
       ]),
     ]).start(() => {
+      sound.play('land');
       haptic.heavy();
       setTimeout(() => haptic.success(), 120);
       setRest(face);
@@ -172,9 +177,12 @@ export default function CricketTossScreen() {
 
   return (
     <Screen>
-      <ThemedText type="small" themeColor="textSecondary">
-        No coin in your pocket? Call heads or tails, flip, and see who bats.
-      </ThemedText>
+      <View style={styles.introRow}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.introText}>
+          No coin in your pocket? Call heads or tails, flip, and see who bats.
+        </ThemedText>
+        <SoundButton on={sound.on} toggle={sound.toggle} label="Toss sounds" />
+      </View>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
         <View accessibilityLiveRegion="polite" style={styles.status}>
           {landed ? (
@@ -318,6 +326,8 @@ export default function CricketTossScreen() {
 }
 
 const styles = StyleSheet.create({
+  introRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  introText: { flex: 1 },
   card: { borderWidth: 1, borderRadius: 24, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three, gap: Spacing.three, overflow: 'visible' },
   status: { minHeight: 76, alignItems: 'center', justifyContent: 'flex-end', paddingTop: Spacing.three },
   statusText: { fontSize: 16, lineHeight: 22, textAlign: 'center' },

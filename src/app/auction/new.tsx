@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -16,12 +16,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { act, createAuction, errorText, myQuota, readAuction, weekText } from '@/lib/auctionApi';
 import { saveDesk } from '@/lib/auctionStore';
+import { addPlayers, formFromAuction, playersFrom } from '@/lib/auctionCopy';
 import type { PlayerHit } from '@/lib/gameEdit';
 import { digits, emptyForm, formSettings, formTeams, formWhy, nextColor, PURSE_CHIPS, SIGN_IN_COPY, type Form } from '@/shared/auction/draft';
 import { monthText, quotaLine, type Quota } from '@/shared/auction/quota';
 import { money } from '@/shared/auction/rules';
 import { PLAYS_COPY } from '@/shared/auction/tags';
-import { MAX_SQUAD, MAX_TEAMS, MIN_TEAMS, TEAM_COLORS, TEAM_MAX } from '@/shared/auction/types';
+import { AUCTION_CODE_RE, MAX_SQUAD, MAX_TEAMS, MIN_TEAMS, TEAM_COLORS, TEAM_MAX, type PlayerInput } from '@/shared/auction/types';
 
 /**
  * Start an auction (website /auction/new, components/auction/AuctionCreate.tsx):
@@ -46,6 +47,22 @@ export default function NewAuctionScreen() {
   const setOwnAt = (i: number, patch: Partial<{ tag: PlayerHit | null; plays: boolean }>) =>
     setOwn((o) => f.teams.map((_, j) => (j === i ? { ...(o[j] ?? { tag: null, plays: false }), ...patch } : (o[j] ?? { tag: null, plays: false }))));
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  // Started from another auction ("Start another with these players"): its form, and its players to add once made.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const [source, setSource] = useState<{ name: string; players: PlayerInput[] } | null>(null);
+  useEffect(() => {
+    if (!from || !AUCTION_CODE_RE.test(from)) return;
+    let live = true;
+    void readAuction(from).then((a) => {
+      if (!live || !a || a === 'gone') return;
+      setF(formFromAuction(a));
+      setSource({ name: a.name, players: playersFrom(a) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [from]);
 
   const signedIn = !!session;
   useEffect(() => {
@@ -103,9 +120,13 @@ export default function NewAuctionScreen() {
     if (typeof b.code === 'string') {
       await saveDesk(b.code, secret, f.name.trim());
       const missed = await saveOwners(b.code, secret);
+      if (source?.players.length) {
+        const r2 = await addPlayers(b.code, secret, source.players);
+        if (r2.error) missed.push(`${r2.added} of ${source.players.length} players were added; add the rest from the desk's Players tab.`);
+      }
       setBusy(false);
       router.replace({ pathname: '/auction/[code]/manage', params: { code: b.code } });
-      if (missed.length) Alert.alert('Auction created', `${missed.join(' ')} You can tag owners from the desk on tapturf.in.`);
+      if (missed.length) Alert.alert('Auction created', missed.join(' '));
       return;
     }
     setBusy(false);
@@ -156,6 +177,14 @@ export default function NewAuctionScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'New auction' }} />
+      {source ? (
+        <Card>
+          <ThemedText type="smallBold">{`From ${source.name}`}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {`Everything is filled in from it. ${source.players.length} ${source.players.length === 1 ? 'player is' : 'players are'} added once you create it, all unsold. Sales, prices, pre-selections and photos stay with the first auction, which is not changed.`}
+          </ThemedText>
+        </Card>
+      ) : null}
       <ThemedText type="small" themeColor="textSecondary">
         {session ? SIGN_IN_COPY.kept : SIGN_IN_COPY.why}
       </ThemedText>

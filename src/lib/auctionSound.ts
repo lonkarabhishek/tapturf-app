@@ -28,15 +28,21 @@ const FILES: Record<SoundName, number> = {
 
 const SOUND_KEY = 'tapturf_auction_sound_v1';
 const players: Partial<Record<SoundName, AudioPlayer>> = {};
-let modeSet = false;
+
+/**
+ * The phone's audio mode is one for the whole app, so each sound says which it needs: the auction's (turned on by
+ * hand) plays even with the silent switch on, as a speaker in the room would; the toss's (on by default) follows it.
+ */
+let silentOk: boolean | null = null;
+export function audioMode(playInSilent: boolean): void {
+  if (silentOk === playInSilent) return;
+  silentOk = playInSilent;
+  setAudioModeAsync({ playsInSilentMode: playInSilent }).catch(() => {});
+}
 
 function playSound(name: SoundName) {
   try {
-    if (!modeSet) {
-      modeSet = true;
-      // Sound was turned on by hand: play it even with the phone's silent switch on, as a speaker in the room would.
-      setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-    }
+    audioMode(true);
     const p = (players[name] ??= createAudioPlayer(FILES[name]));
     p.seekTo(0).catch(() => {});
     p.play();

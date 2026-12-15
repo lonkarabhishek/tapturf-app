@@ -553,6 +553,13 @@ export default function AuctionDeskScreen() {
         <>
           <AuctionSettingsForm auction={a} busy={busy} run={run} />
           <AuctionTournamentCard a={a} code={code} busy={busy} run={run} />
+          <Card>
+            <ThemedText type="smallBold">Start another with these players</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {`A new auction with the same ${a.players.length} players, teams and settings filled in. Change what you like, then create it. Everyone starts unsold; this auction stays as it is.`}
+            </ThemedText>
+            <Button label="Start another" variant="secondary" onPress={() => router.push({ pathname: '/auction/new', params: { from: code } })} />
+          </Card>
           <Card style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
             <ThemedText type="smallBold">Take this auction down</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">

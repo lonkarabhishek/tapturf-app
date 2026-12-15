@@ -579,14 +579,14 @@ const styles = StyleSheet.create({
 });
 
 /** The room's sound switch (website SoundButton): off until tapped. Sits on the page, in the page's colours. */
-export function SoundButton({ on, toggle }: { on: boolean; toggle: () => void }) {
+export function SoundButton({ on, toggle, label = 'Auction sounds' }: { on: boolean; toggle: () => void; label?: string }) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={toggle}
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
-      accessibilityLabel="Auction sounds"
+      accessibilityLabel={label}
       hitSlop={6}
       style={[styles.sound, on ? { backgroundColor: theme.accent, borderColor: theme.accent } : { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
       <Icon name="megaphone" size={15} color={on ? theme.onAccent : theme.textSecondary} />
