@@ -399,7 +399,7 @@ function FocusCard({ f, onHide }: { f: Focus; /** Resume scoring only: take this
 const QUICK: { label: string; icon: IconName; href: Href }[] = [
   { label: 'Find a game', icon: 'search', href: '/games' },
   { label: 'Host a game', icon: 'megaphone', href: '/game/new' },
-  { label: 'Find a turf', icon: 'pin', href: '/turfs' },
+  { label: 'Find a turf', icon: 'venue', href: '/turfs' },
   { label: 'Calendar', icon: 'calendar', href: '/calendar' },
 ];
 

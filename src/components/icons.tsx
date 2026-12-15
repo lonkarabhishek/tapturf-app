@@ -137,7 +137,17 @@ const SHAPES = {
   close: () => <Path d="M6 6l12 12M18 6L6 18" />,
   flame: () => <Path d="M12 21c-4 0-7-2.8-7-6.5 0-4 4-6 4-10 3 1.5 4 4 4 6 1-1 1.5-2 1.5-3 2.5 2 3.5 4.5 3.5 7 0 3.7-2 6.5-6 6.5z" />,
   bulb: () => <Path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />,
-  venue: () => <Path d="M3 9l9-5 9 5M5 9v10M19 9v10M3 19h18M9 19v-5h6v5" />,
+  // A turf, seen from above: the pitch, its halfway line and centre circle, and a box at each end (his ask, 15 Dec
+  // 2026: "turfs should feel like turfs not location").
+  venue: () => (
+    <>
+      <Rect x={2.5} y={5} width={19} height={14} rx={1.5} />
+      <Path d="M12 5v14M2.5 9.5h3v5h-3M21.5 9.5h-3v5h3" />
+      <Circle cx={12} cy={12} r={2.4} />
+    </>
+  ),
+  /** A roof over a ground: covered or partly covered. */
+  roof: () => <Path d="M3 9l9-5 9 5M5 9v10M19 9v10M3 19h18M9 19v-5h6v5" />,
   inbox: () => <Path d="M3 13h5l1.5 3h5l1.5-3h5M6 5h12l3 8v6H3v-6z" />,
   warning: () => <Path d="M12 4l9 16H3zM12 10v4M12 17v.5" />,
   plus: () => <Path d="M12 5v14M5 12h14" />,

@@ -12,7 +12,7 @@ import type { Step } from '@/lib/started';
 const STEPS: { step: Step; icon: IconName; title: string; body: string; href: Href; account?: boolean }[] = [
   { step: 'photo', icon: 'camera', title: 'Add a photo of you', body: "Players feel easier joining a game when they can see who's coming.", href: '/edit-profile', account: true },
   { step: 'game', icon: 'people', title: 'Join or host a game', body: 'Open spots near you, or post your own', href: '/games' },
-  { step: 'turf', icon: 'pin', title: 'Find a turf near you', body: 'Prices, hours and a Call button', href: '/turfs' },
+  { step: 'turf', icon: 'venue', title: 'Find a turf near you', body: 'Prices, hours and a Call button', href: '/turfs' },
   { step: 'tool', icon: 'bat', title: 'Try a free tool', body: 'Toss a coin, split teams or score a match', href: '/tools' },
 ];
 

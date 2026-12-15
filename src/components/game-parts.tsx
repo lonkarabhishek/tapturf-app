@@ -294,7 +294,7 @@ export function PlacePanel({ turf, venue, venueLine, mapsLink, booked }: { turf:
   if (turf?.has_floodlights) chips.push({ icon: 'bulb', text: 'Floodlights' });
   if (turf?.surface_type) chips.push({ icon: 'grid', text: cap(turf.surface_type) });
   const roof = roofWords(turf?.roof ?? null);
-  if (roof) chips.push({ icon: 'venue', text: roof });
+  if (roof) chips.push({ icon: 'roof', text: roof });
   const hasPoint = turf?.lat != null && turf?.lng != null;
   const go = () => {
     haptic.tap();

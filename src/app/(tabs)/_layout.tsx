@@ -34,12 +34,15 @@ export default function TabsLayout() {
   return (
     <>
       {/* iPhone (iOS 26+): the bar always stays full size (the site owner, 14 Dec 2026: "no need to hide it").
-          Android: slightly smaller labels (12 to 11). */}
+          Android: slightly smaller labels (12 to 11), always shown. */}
       <NativeTabs
         backgroundColor={c.background}
         indicatorColor={dark ? 'rgba(239,232,218,0.10)' : c.backgroundSelected}
         tintColor={active}
         minimizeBehavior="never"
+        // Android hides the names of all but the picked tab when there are more than three: always show them (his
+        // report, 15 Dec 2026: "on Android ... They dont show names only symbols").
+        labelVisibilityMode="labeled"
         labelStyle={Platform.OS === 'android' ? { default: { fontSize: 11 }, selected: { color: active, fontSize: 11 } } : { selected: { color: active } }}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
@@ -67,7 +70,8 @@ export default function TabsLayout() {
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="turfs" hidden={manage}>
           <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf="mappin.and.ellipse" md="location_on" />
+          {/* A pitch, not a map pin (his ask, 15 Dec 2026: "turfs should feel like turfs not location"). */}
+          <NativeTabs.Trigger.Icon sf="sportscourt" md="stadium" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="me">
           <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
