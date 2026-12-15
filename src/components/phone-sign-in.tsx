@@ -7,7 +7,10 @@ import { RecaptchaSheet } from '@/components/recaptcha-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { router } from 'expo-router';
+
 import { api } from '@/lib/api';
+import { setLinkHandoff } from '@/lib/accountLink';
 import { setPhoneProfile } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { confirmCode, indianMobile, otpError, phoneAccount, phoneAuth, phoneSignOut, proofAuth, recaptchaVerifier, sendCode } from '@/lib/phoneAuth';
@@ -52,7 +55,7 @@ export function PhoneSheetHost() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
-  const [step, setStep] = useState<'phone' | 'code' | 'name'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'name' | 'taken'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -166,6 +169,12 @@ export function PhoneSheetHost() {
           return close(true);
         }
         const why = r.error;
+        if (why === 'taken') {
+          // His ask (15 Dec 2026): this number opens an account from tapturf.in; ask whether it is theirs, and offer to link.
+          token.current = t;
+          setProblem(null);
+          return setStep('taken');
+        }
         setProblem(
           why === 'taken'
             ? "This number already has its own TapTurf account. Log out and log in with an OTP on this number to use that account. We can't join two accounts."
@@ -202,7 +211,8 @@ export function PhoneSheetHost() {
   };
 
   const input = [styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }];
-  const title = mode === 'proof' ? 'Confirm with an OTP' : mode === 'add' ? 'Add your phone number' : step === 'name' ? 'Welcome! What should we call you?' : 'Sign in with phone';
+  const title =
+    step === 'taken' ? 'This number has an account' : mode === 'proof' ? 'Confirm with an OTP' : mode === 'add' ? 'Add your phone number' : step === 'name' ? 'Welcome! What should we call you?' : 'Sign in with phone';
 
   return (
     <Modal visible={mode !== null} transparent animationType="slide" onRequestClose={() => close(false)}>
@@ -250,6 +260,32 @@ export function PhoneSheetHost() {
               <Button label={busy ? 'Sending…' : 'Send OTP'} onPress={() => void send()} disabled={busy} />
               <ThemedText type="small" themeColor="textSecondary">
                 {"Google checks you're not a robot first. Sometimes it shows a picture puzzle."}
+              </ThemedText>
+            </>
+          ) : step === 'taken' ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                {`+91 ${indianMobile(phone)} already has a TapTurf account. Is it yours, the one you signed up with on tapturf.in?`}
+              </ThemedText>
+              <Button
+                label="Yes, it's mine"
+                onPress={() => {
+                  if (!token.current) return;
+                  setLinkHandoff(token.current);
+                  close(false);
+                  router.push('/link-account');
+                }}
+              />
+              <Button
+                label="No, it isn't"
+                variant="secondary"
+                onPress={() => {
+                  setStep('phone');
+                  setProblem("Then this number can't be added here: it opens someone else's account. Use your own number.");
+                }}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {"If it's yours, you'll see both accounts side by side, pick what to keep, and link them into one."}
               </ThemedText>
             </>
           ) : step === 'code' ? (

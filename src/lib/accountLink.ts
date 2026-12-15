@@ -25,14 +25,31 @@ export type MergeSide = {
 
 export type MergePreview = { mine: MergeSide; other: MergeSide; keep: MergePick };
 
-export type Proofs = { self: string; proof: string };
+/** self: this account's sign-in again (left out when this phone's own sign-in is fresh enough); proof: the other account's. */
+export type Proofs = { self?: string; proof: string };
 
-export type LinkFail = { error: string; again: boolean };
+/**
+ * The other account's proof handed from the phone sheet (the site owner, 15 Dec 2026: a number someone verifies turns
+ * out to open their tapturf.in account; "ask them is this your account ... If yes then link it"). Kept in memory only,
+ * taken once by the Link screen.
+ */
+let handoff: string | null = null;
+export const setLinkHandoff = (proof: string) => {
+  handoff = proof;
+};
+export const takeLinkHandoff = (): string | null => {
+  const h = handoff;
+  handoff = null;
+  return h;
+};
+
+export type LinkFail = { error: string; again: boolean; code?: string };
 
 /** What a refusal means, in plain words; again: the confirmations are used up, start them again. */
 export function failOf(error: string, data: unknown): LinkFail {
   const why = (data as { why?: unknown } | null)?.why;
-  if (error === 'reauth' || error === 'proof') return { error: 'That confirmation is no longer fresh. Confirm both accounts again; it takes a minute.', again: true };
+  if (error === 'reauth') return { error: 'Confirm the account you are signed in to first.', again: true, code: 'reauth' };
+  if (error === 'proof') return { error: 'That confirmation is no longer fresh. Confirm both accounts again; it takes a minute.', again: true };
   if (error === 'slow' || error === 'limit') return { error: 'Too many tries. Wait a minute and try again.', again: false };
   if (error === 'not_allowed') {
     switch (why) {

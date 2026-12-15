@@ -11,7 +11,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { mergeNow, mergePreview, sideLines, type MergePick, type MergePreview, type MergeSide } from '@/lib/accountLink';
+import { mergeNow, mergePreview, sideLines, takeLinkHandoff, type MergePick, type MergePreview, type MergeSide, type Proofs } from '@/lib/accountLink';
 import { appleAvailable, currentAuth, ensureAccount, proveApple, proveGoogle, setPhoneProfile, type Proof, type ProofResult } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { fetchProfile } from '@/lib/me';
@@ -50,7 +50,9 @@ export default function LinkAccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const proofs = useRef<{ self: string; proof: string } | null>(null);
+  const proofs = useRef<Proofs | null>(null);
+  // The other account's proof, already made (from the phone sheet): only this account is left to confirm.
+  const [given, setGiven] = useState<string | null>(null);
   const sessions = useRef<Proof[]>([]);
 
   useEffect(() => {
@@ -59,6 +61,19 @@ export default function LinkAccountScreen() {
     void fetchProfile().then((r) => live && r.ok && setMyPhone(r.data.phone));
     void appleAvailable().then((ok) => live && setApple(Platform.OS === 'ios' && ok));
     const held = sessions.current;
+    const h = takeLinkHandoff();
+    if (h) {
+      setGiven(h);
+      // This phone's own sign-in may be fresh enough on its own: then the preview comes straight up.
+      void mergePreview({ proof: h }).then((r) => {
+        if (!live) return;
+        if ('ok' in r) {
+          proofs.current = { proof: h };
+          setPreview(r.ok);
+          setPicks(startPicks(r.ok));
+        } else if (r.code !== 'reauth') setError(r.error);
+      });
+    }
     return () => {
       live = false;
       for (const s of held) void s.done();
@@ -69,6 +84,7 @@ export default function LinkAccountScreen() {
     for (const s of sessions.current) void s.done();
     sessions.current = [];
     proofs.current = null;
+    setGiven(null);
     setSelf(null);
     setPreview(null);
     setPicks(null);
@@ -92,6 +108,17 @@ export default function LinkAccountScreen() {
     setBusy(true);
     const t =
       how === 'phone' ? await provePhone({ phone: myPhone, note: 'First, confirm the account you are signed in to: we send an OTP to its number.' }) : await fromSupabase(how === 'google' ? proveGoogle : proveApple);
+    if (t && given) {
+      const p = { self: t, proof: given };
+      const r = await mergePreview(p);
+      setBusy(false);
+      if ('ok' in r) {
+        proofs.current = p;
+        setPreview(r.ok);
+        setPicks(startPicks(r.ok));
+      } else setError(r.error);
+      return;
+    }
     setBusy(false);
     if (t) setSelf(t);
   };
@@ -166,12 +193,16 @@ export default function LinkAccountScreen() {
             </ThemedText>
             {self ? null : <SignInButtons phone={via === 'phone'} apple={apple} busy={busy} onPick={(h) => void confirmMine(h)} />}
           </Card>
-          <Card style={!self ? styles.dim : undefined}>
+          <Card style={!self && !given ? styles.dim : undefined}>
             <ThemedText type="smallBold">2. Sign in to the other account</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {via === 'phone' ? 'The Google or Apple account your other TapTurf account opens with.' : 'The number your other TapTurf account opens with.'}
+              {given
+                ? 'Confirmed: your number, with the OTP you just entered.'
+                : via === 'phone'
+                  ? 'The Google or Apple account your other TapTurf account opens with.'
+                  : 'The number your other TapTurf account opens with.'}
             </ThemedText>
-            {self ? <SignInButtons phone={via !== 'phone'} apple={apple} busy={busy} onPick={(h) => void confirmOther(h)} /> : null}
+            {self && !given ? <SignInButtons phone={via !== 'phone'} apple={apple} busy={busy} onPick={(h) => void confirmOther(h)} /> : null}
           </Card>
         </>
       ) : (
