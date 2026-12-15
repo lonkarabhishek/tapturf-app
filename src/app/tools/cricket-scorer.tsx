@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -22,6 +22,7 @@ import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
 import { markStep } from '@/lib/started';
 import { logToolUse } from '@/lib/toolUse';
+import { linkFor, linkScorecard, readHandoff, rememberLink, type Handoff, type ScoreLink } from '@/lib/tournamentScore';
 import {
   allowedWicketKinds,
   apply,
@@ -52,10 +53,26 @@ const wallNow = () => Date.now();
 
 function Setup({ onStart }: { onStart: (m: Match) => void }) {
   // From the toss's Match Mode ("Start scoring A vs B"): the two teams to start with.
-  const from = useLocalSearchParams<{ teamA?: string; teamB?: string }>();
+  const from = useLocalSearchParams<{ teamA?: string; teamB?: string; tournament?: string; fixture?: string }>();
   const [teamA, setTeamA] = useState(typeof from.teamA === 'string' ? from.teamA.slice(0, 40) : '');
   const [teamB, setTeamB] = useState(typeof from.teamB === 'string' ? from.teamB.slice(0, 40) : '');
   const [overs, setOvers] = useState<number | null>(6);
+  // From a tournament's "Score live" (src/lib/tournamentScore.ts): its two teams and overs, and the match to link to.
+  const [handoff, setHandoff] = useState<Handoff | null>(null);
+  useEffect(() => {
+    if (typeof from.tournament !== 'string' || typeof from.fixture !== 'string') return;
+    let live = true;
+    void readHandoff(from.tournament, from.fixture).then((h) => {
+      if (!live || !h) return;
+      setHandoff(h);
+      setTeamA(h.teamA.slice(0, 40));
+      setTeamB(h.teamB.slice(0, 40));
+      if (h.overs) setOvers(h.overs);
+    });
+    return () => {
+      live = false;
+    };
+  }, [from.tournament, from.fixture]);
   const [players, setPlayers] = useState<number | null>(8);
   const [asking, setAsking] = useState(false);
   const [wideRun, setWideRun] = useState(true);
@@ -89,10 +106,24 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
     }
     markStep('score');
     logToolUse('live_scorer', 'started', { once: m.id });
-    onStart(m);
+    // The tournament link is kept before the match starts, so the scorer finds it at once.
+    if (handoff) void rememberLink(m.id, handoff).finally(() => onStart(m));
+    else onStart(m);
   };
   return (
     <>
+      {handoff ? (
+        <Card>
+          <ThemedText type="smallBold">
+            {handoff.title} of {handoff.tournamentName}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {signedIn
+              ? 'Its live link goes on by itself and the match is linked to the tournament: the score shows there, and the result goes on the table when the match ends.'
+              : 'Sign in so the score can go to the tournament. Its live link then goes on by itself and the result goes on the table when the match ends.'}
+          </ThemedText>
+        </Card>
+      ) : null}
       <TextField label="Team A" value={teamA} onChangeText={setTeamA} placeholder="Team A" autoCapitalize="words" />
       <TextField label="Team B" value={teamB} onChangeText={setTeamB} placeholder="Team B" autoCapitalize="words" />
       <Card>
@@ -411,6 +442,67 @@ export default function CricketScorerScreen() {
   const session = useSession();
   const signedInAs = session ? (session.user.email ?? session.user.user_metadata?.full_name ?? 'Google') : null;
   const liveLink = useLiveLink(match ?? null, view ? `${view.status}-${view.innings.length}` : '');
+  // A tournament's match (src/lib/tournamentScore.ts): its live link goes on by itself, and once it has a code the
+  // match is linked to the tournament. Tried again every 20 s at most after a refusal, as the website does.
+  const [tLink, setTLink] = useState<ScoreLink | null>(null);
+  const [tNote, setTNote] = useState<string | null>(null);
+  const autoStarted = useRef<string | null>(null);
+  const lastTry = useRef(0);
+  useEffect(() => {
+    let live = true;
+    void (match ? linkFor(match.id) : Promise.resolve(null)).then((l) => live && setTLink(l));
+    return () => {
+      live = false;
+    };
+  }, [match]);
+  useEffect(() => {
+    if (!match || !tLink || tLink.linked) return;
+    if (liveLink.state.kind === 'off' && session && autoStarted.current !== match.id) {
+      autoStarted.current = match.id;
+      void liveLink.start().then((r) => {
+        if (r !== 'ok') setTNote(r === 'login' ? 'Sign in again to send the score to the tournament.' : r);
+      });
+      return;
+    }
+    if (liveLink.state.kind !== 'on' || Date.now() - lastTry.current < 20_000) return;
+    lastTry.current = Date.now();
+    const code = liveLink.state.link.code;
+    void linkScorecard(tLink, code).then((r) => {
+      if (r === 'ok') {
+        setTLink({ ...tLink, linked: true });
+        setTNote(`Linked to ${tLink.title} of ${tLink.tournamentName}. The score shows on the tournament page.`);
+        haptic.success();
+      } else setTNote(r);
+    });
+  }, [match, tLink, liveLink, session]);
+
+  // Opened from a tournament's "Score live" while this phone holds another match: ask before starting the new one.
+  // The old match stops here; its live link is left as it is (followers keep its last score), never deleted.
+  const params = useLocalSearchParams<{ tournament?: string; fixture?: string }>();
+  const askedSwitch = useRef(false);
+  useEffect(() => {
+    if (askedSwitch.current || !match || typeof params.tournament !== 'string' || typeof params.fixture !== 'string') return;
+    askedSwitch.current = true;
+    const want = { code: params.tournament, fixture: Number(params.fixture) };
+    void linkFor(match.id).then(async (l) => {
+      if (l && l.code === want.code && l.fixture === want.fixture) return;
+      const h = await readHandoff(want.code, params.fixture!);
+      if (!h) return;
+      Alert.alert(`Score ${h.title} of ${h.tournamentName}?`, `The match on this phone now (${match.setup.teamA} vs ${match.setup.teamB}) stops here. Its live link keeps its last score.`, [
+        { text: 'Keep this match', style: 'cancel' },
+        {
+          text: 'Start the new match',
+          onPress: () => {
+            liveLink.forget();
+            setMatch(null);
+            setResumed(null);
+            void writeKey(MATCH_KEY, '');
+          },
+        },
+      ]);
+    });
+  }, [match, params.tournament, params.fixture, liveLink]);
+
   // A match scored to its end, once per match (with the live link's code when one is on: the On Air medal).
   const liveCode = liveLink.state.kind === 'on' ? liveLink.state.link.code : null;
   useEffect(() => {
@@ -596,6 +688,17 @@ export default function CricketScorerScreen() {
         {live ? <Button label="Abandon" variant="secondary" onPress={() => confirm('Abandon the match?', 'It ends with no result.', 'Abandon', () => send({ type: 'endInnings', reason: 'abandoned' }))} /> : null}
       </View>
 
+      {tLink ? (
+        <Card>
+          <ThemedText type="smallBold">
+            {tLink.title} of {tLink.tournamentName}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
+            {tLink.linked ? 'Linked: the tournament page shows this score, and the result goes on the table when the match ends.' : (tNote ?? 'Linking this match to the tournament…')}
+          </ThemedText>
+          <Button label="Open the tournament" variant="secondary" onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: tLink.code } })} />
+        </Card>
+      ) : null}
       <LivePanel live={liveLink} signedInAs={signedInAs} what="Send every ball to a link anyone can follow." />
 
       {[...view.innings].reverse().map((i) => (

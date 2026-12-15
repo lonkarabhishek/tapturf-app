@@ -1045,3 +1045,11 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Me tab, signed out: Continue with Apple (iPhone), Continue with Google, Continue with phone number; "Phone sign-in comes later" is gone. Other "Continue with Google" buttons now say "Sign in" (they offer all three).
 - Calling or WhatsApping a turf takes a sign-in (his rule, 14 Dec; the website does the same): the turf page's Call, a game's "Call turf", and the Ask for a slot sheet's WhatsApp buttons ask to sign in first.
 - Me tab sign-in card: Apple, Google and phone stacked full width (they were in one row, so Apple pushed the others off the screen).
+
+### 15 Dec 2026, scoring a tournament's matches in the app ("Yes, build it")
+
+- On a tournament this phone runs (organiser, manager or scorer: the tournament's secret on the phone): an "Up next" desk at the top with Score live, and Score live on every match that can be started (both teams known, no result, no scorecard yet). The website's own rules (src/shared/tournament/scoring.ts, copied).
+- Score live opens the Live Cricket Scorer with the two teams and the tournament's overs filled in and a line saying which match it is. Starting the match turns its live link on by itself (signed in), and once the link has a code the match is linked to the tournament (PATCH op live_link with the secret, the playoff's teams pinned where they came from the table). The website then shows the score on the tournament page and copies the result onto the match when the scorecard finishes.
+- If the phone already holds another match, it asks first; the old match stops here and its live link keeps its last score (never deleted).
+- Checked in a browser with a stand-in tournament: the desk, the filled-in scorer, the live link and the link request (live_link, id 6, the link's code). Not tested on a phone or against the real tournament.
+- Not yet in the app (still on tapturf.in): typing a result by hand, "Start again with a new scorecard", putting an existing scorecard on a match, Toss from a match, editing or moving matches, settings, helpers, awards.
