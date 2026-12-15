@@ -1,6 +1,7 @@
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/app-text';
 import { captureRef } from 'react-native-view-shot';
 
 import { Button } from '@/components/button';

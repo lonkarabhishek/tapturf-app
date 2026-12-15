@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/app-text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { Amount, AU, BigAmount, ClockRing, inkOn, Ink, Label, Panel, STAGE, TeamMark } from '@/components/auction-arena';
 import { Hammer } from '@/components/auction-hammer';

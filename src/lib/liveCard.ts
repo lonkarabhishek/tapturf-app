@@ -70,8 +70,15 @@ function listenForToken(m: LiveActivityModule) {
   }
 }
 
+/**
+ * Off for now (the site owner, 15 Dec 2026: "lets just not give live notifications, I'll tell you when to enable").
+ * While false no card is started or moved on; every screen still calls these as before. Set true to bring it back.
+ */
+export const LIVE_CARD_ON = false;
+
 /** Shows the card for key with this state (starting it, or replacing another card). */
 export function showCard(key: string, s: CardState, deepLinkUrl: string): void {
+  if (!LIVE_CARD_ON) return;
   const m = liveActivity();
   if (!m) return;
   try {
@@ -90,6 +97,7 @@ export function showCard(key: string, s: CardState, deepLinkUrl: string): void {
 
 /** Moves the card on, only if it is this key's. */
 export function updateCard(key: string, s: CardState): void {
+  if (!LIVE_CARD_ON) return;
   const m = liveActivity();
   if (!m || !current || current.key !== key) return;
   try {

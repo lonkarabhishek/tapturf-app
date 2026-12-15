@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { PlayerCard, useAuctionTagsAll } from '@/components/player-card';
 import { MedalCoin } from '@/components/medal';

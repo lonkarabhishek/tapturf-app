@@ -3,7 +3,8 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/app-text';
 import { captureRef } from 'react-native-view-shot';
 
 import { Photo, playerOf, teamOf } from '@/components/auction';

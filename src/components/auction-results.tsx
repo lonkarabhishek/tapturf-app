@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { Photo, teamOf } from '@/components/auction';
 import { Amount, AU, BigAmount, Ink, Label, Panel, STAGE, TeamMark } from '@/components/auction-arena';

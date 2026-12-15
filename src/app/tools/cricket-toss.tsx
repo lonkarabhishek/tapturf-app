@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';

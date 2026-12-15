@@ -5,10 +5,12 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { GATE_KEY, LoginGate, needsGate } from '@/components/login-gate';
 import { WhatsNewSheet } from '@/components/whats-new';
+import { familyOf, useFontPref } from '@/lib/fontPref';
 import { readKey } from '@/lib/store';
 import { markWhatsNewSeen, whatsNewToShow, type WhatsNewEntry } from '@/lib/whatsNew';
 import { Colors } from '@/constants/theme';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
+import { Text } from '@/components/app-text';
 import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
 import { PhoneSheetHost } from '@/components/phone-sign-in';
 import { askAfterSignIn } from '@/lib/profileAsks';
@@ -33,6 +35,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
+  const fontFamily = familyOf(useFontPref().face);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const c = Colors[scheme];
@@ -120,7 +123,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerTintColor: c.primary,
-          headerTitleStyle: { color: c.text },
+          headerTitleStyle: { color: c.text, ...(fontFamily ? { fontFamily } : null) },
           headerBackButtonDisplayMode: 'minimal',
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

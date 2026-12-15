@@ -20,6 +20,7 @@ import { fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { mergeOpen } from '@/lib/accountLink';
+import { FACE_LABEL, FACES, setFontPref, SIZE_LABEL, SIZES, useFontPref, type FontFace, type FontSize } from '@/lib/fontPref';
 import { Icon, type IconName } from '@/components/icons';
 
 /**
@@ -45,6 +46,7 @@ export default function SettingsScreen() {
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const themePref = useThemePref();
+  const font = useFontPref();
 
   useEffect(() => {
     if (!session) return;
@@ -144,6 +146,14 @@ export default function SettingsScreen() {
             value={themePref}
             onChange={setThemePref}
           />
+        </View>
+        <Item icon="note" title="Text size" body="For TapTurf only. Your phone's own text size also applies." />
+        <View style={styles.themeRow}>
+          <Segmented<FontSize> options={SIZES.map((v) => ({ value: v, label: SIZE_LABEL[v] }))} value={font.size} onChange={(size) => setFontPref({ size })} />
+        </View>
+        <Item icon="edit" title="Font" body={`${FACE_LABEL[font.face]}. The fonts are your phone's own.`} />
+        <View style={styles.themeRow}>
+          <Segmented<FontFace> options={FACES.map((v) => ({ value: v, label: FACE_LABEL[v] }))} value={font.face} onChange={(face) => setFontPref({ face })} />
         </View>
         <Item
           icon="vibrate"

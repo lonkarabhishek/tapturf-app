@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
 import { use, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, Dimensions, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Dimensions, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/app-text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Loading, Notice } from '@/components/notice';

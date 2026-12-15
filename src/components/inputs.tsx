@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { BallSwitch } from '@/components/ball-switch';
 import { ThemedText } from '@/components/themed-text';

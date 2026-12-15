@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { AU } from '@/components/auction-arena';
 import { Icon } from '@/components/icons';

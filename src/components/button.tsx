@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { TennisBall } from '@/components/tennis-ball';
 import { Brand, Radius, Spacing } from '@/constants/theme';
