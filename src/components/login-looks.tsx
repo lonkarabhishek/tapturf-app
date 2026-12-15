@@ -1,5 +1,6 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,13 +20,17 @@ import { Spacing } from '@/constants/theme';
  *   night: the floodlit turf full screen, beams sweeping, a ball rolling to the centre spot, a huge wordmark.
  *   pulse: bold colour and type, "Play. Score. Bid." landing one word at a time, and what you can do here cycling.
  *   calm: cream, one picture with room around it, frosted glass buttons.
+ *   turfs: real turfs (his ask, 15 Dec 2026: "use real turf photos that owners have uploaded"), a slow crossfade of a
+ *     few sharp, well-lit owner photos, each with the turf's name and area as a small credit. For his own test only until
+ *     he has checked the terms (they let TapTurf show an owner's photo "on TapTurf"; owners were told "on your page").
  * Nothing on them is made-up data: the cycling lines say what the app does, not scores or names.
  */
-export type Look = 'night' | 'pulse' | 'calm';
+export type Look = 'night' | 'pulse' | 'calm' | 'turfs';
 export const LOOKS: { key: Look; label: string }[] = [
   { key: 'night', label: '1' },
   { key: 'pulse', label: '2' },
   { key: 'calm', label: '3' },
+  { key: 'turfs', label: '4' },
 ];
 
 export type LookProps = {
@@ -306,7 +311,78 @@ export function CalmLook(p: LookProps) {
   );
 }
 
-/** The temporary switcher between the three, until one is picked. */
+/* ------------------------------------------------------------------ */
+/* 4. Real turfs                                                       */
+/* ------------------------------------------------------------------ */
+
+const PHOTO_BASE = 'https://hwfsbpzercuoshodmnuf.supabase.co/storage/v1/object/public/turf-photos/owner/';
+/** Picked by eye on 15 Dec 2026 from owners' live photos: sharp, well lit, no people's faces, and tall enough for a phone (a wide one cropped this tall looks soft). */
+const TURF_PHOTOS: { path: string; name: string; place: string }[] = [
+  { path: '7c321cfc-e3ca-49b8-90d9-2977482d029e/b15e550e8c1c0624c82b9747.webp', name: 'Popz turf', place: 'Malaipatti, Tiruchirappalli' },
+  { path: '9b4fa64b-fe45-4c08-907c-a8f0be7eea5e/075a4c0c65dd1c73054e3fd4.jpg', name: 'Arena Seven', place: 'Pitthuwala, Dehradun' },
+  { path: '255968c3-0daa-44e8-9b89-306cb9aa7d4a/bb92ffc8e9b2b69f47de5eb0.jpg', name: 'Crease 11 Cricket Turf and Arena', place: 'Gangur, Vijayawada' },
+];
+const HOLD_MS = 5000;
+
+export function TurfsLook(p: LookProps) {
+  const [i, setI] = useState(0);
+  const [fade] = useState(() => new Animated.Value(1));
+  const [zoom] = useState(() => new Animated.Value(0));
+  const words = useIn(p.still, 900, 400);
+  useEffect(() => {
+    if (p.still) return;
+    zoom.setValue(0);
+    const z = Animated.timing(zoom, { toValue: 1, duration: HOLD_MS + 900, easing: Easing.linear, useNativeDriver: true });
+    z.start();
+    const t = setTimeout(() => {
+      Animated.timing(fade, { toValue: 0, duration: 450, useNativeDriver: true }).start(() => {
+        setI((n) => (n + 1) % TURF_PHOTOS.length);
+        Animated.timing(fade, { toValue: 1, duration: 700, useNativeDriver: true }).start();
+      });
+    }, HOLD_MS);
+    return () => {
+      clearTimeout(t);
+      z.stop();
+    };
+  }, [i, p.still, fade, zoom]);
+  const ph = TURF_PHOTOS[i];
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: '#050906' }]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { opacity: fade, transform: [{ scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1.04, 1.14] }) }] }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        <Image source={{ uri: PHOTO_BASE + ph.path }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} cachePolicy="memory-disk" />
+      </Animated.View>
+      {/* The next one waits, already loaded, so the crossfade never shows an empty frame. */}
+      <Image source={{ uri: PHOTO_BASE + TURF_PHOTOS[(i + 1) % TURF_PHOTOS.length].path }} style={styles.preload} cachePolicy="memory-disk" />
+      <LinearGradient colors={['rgba(5,9,6,0.55)', 'rgba(5,9,6,0)', 'rgba(5,9,6,0.2)', 'rgba(5,9,6,0.92)', '#050906']} locations={[0, 0.22, 0.45, 0.72, 1]} style={StyleSheet.absoluteFill} />
+      <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
+        <ScrollView contentContainerStyle={styles.nightScroll} bounces={false} showsVerticalScrollIndicator={false}>
+          <View style={styles.topRow}>
+            <Text style={styles.pulseMark}>TapTurf</Text>
+            {p.switcher}
+          </View>
+          <Animated.View style={[styles.turfsWords, rise(words, 24)]}>
+            <Animated.View style={[styles.credit, { opacity: fade }]} accessibilityLabel={`Photo: ${ph.name}, ${ph.place}`}>
+              <Icon name="pin" size={13} color={CREAM} />
+              <Text style={styles.creditText} numberOfLines={1}>{`${ph.name} · ${ph.place}`}</Text>
+            </Animated.View>
+            <Text style={styles.turfsHead} accessibilityRole="header">
+              {'Real turfs.\nReal games.'}
+            </Text>
+            <Text style={styles.turfsBody}>Find one near you, get your people together and play tonight.</Text>
+          </Animated.View>
+          <Animated.View style={rise(words, 30)}>
+            <Ways p={p} tone="dark" />
+          </Animated.View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+/** The temporary switcher between the looks, until one is picked. */
 export function LookSwitch({ look, setLook, tone }: { look: Look; setLook: (l: Look) => void; tone: 'dark' | 'light' }) {
   const ink = tone === 'dark' ? CREAM : FOREST;
   return (
@@ -376,6 +452,12 @@ const styles = StyleSheet.create({
   calmHead: { color: FOREST, fontSize: 40, lineHeight: 44, fontWeight: '800', letterSpacing: -1.2 },
   calmBody: { color: 'rgba(23,36,28,0.7)', fontSize: 16, lineHeight: 23 },
 
+  preload: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+  turfsWords: { marginTop: 'auto', gap: Spacing.two },
+  credit: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(5,9,6,0.55)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, maxWidth: '100%' },
+  creditText: { color: CREAM, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  turfsHead: { color: CREAM, fontSize: 44, lineHeight: 48, fontWeight: '900', letterSpacing: -1.5 },
+  turfsBody: { color: 'rgba(246,241,231,0.8)', fontSize: 16, lineHeight: 23 },
   switch: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingVertical: 3, paddingLeft: 10, paddingRight: 3 },
   switchLabel: { fontSize: 12, fontWeight: '700', marginRight: 4 },
   switchDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

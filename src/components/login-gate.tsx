@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { askGoogle } from '@/components/live-panel';
-import { CalmLook, LookSwitch, NightLook, PulseLook, type Look, type LookProps } from '@/components/login-looks';
+import { CalmLook, LookSwitch, NightLook, PulseLook, TurfsLook, type Look, type LookProps } from '@/components/login-looks';
 import { readKey, writeKey } from '@/lib/store';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { appleAvailable, currentAuth, signInWithApple } from '@/lib/auth';
@@ -52,7 +52,7 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let live = true;
     void appleAvailable().then((ok) => live && setApple(ok));
-    void readKey(LOOK_KEY).then((v) => live && (v === 'night' || v === 'pulse' || v === 'calm') && setLook(v));
+    void readKey(LOOK_KEY).then((v) => live && (v === 'night' || v === 'pulse' || v === 'calm' || v === 'turfs') && setLook(v));
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((r) => live && setStill(r))
       .catch(() => live && setStill(true));
@@ -111,7 +111,7 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
   return (
     <View style={StyleSheet.absoluteFill}>
       <StatusBar style={look === 'calm' ? 'dark' : 'light'} />
-      {look === 'night' ? <NightLook {...props} /> : look === 'pulse' ? <PulseLook {...props} /> : <CalmLook {...props} />}
+      {look === 'night' ? <NightLook {...props} /> : look === 'pulse' ? <PulseLook {...props} /> : look === 'turfs' ? <TurfsLook {...props} /> : <CalmLook {...props} />}
     </View>
   );
 }
