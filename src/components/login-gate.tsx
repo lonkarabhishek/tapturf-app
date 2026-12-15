@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { askGoogle } from '@/components/live-panel';
-import { CalmLook, LookSwitch, NightLook, PulseLook, TurfsLook, type Look, type LookProps } from '@/components/login-looks';
+import { NightLook, type LookProps } from '@/components/login-night';
 import { readKey, writeKey } from '@/lib/store';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { appleAvailable, currentAuth, signInWithApple } from '@/lib/auth';
@@ -34,25 +34,19 @@ export async function needsGate(): Promise<boolean> {
  * account. It sits over the app, so a link the app was opened with is still
  * there underneath once it is done.
  *
- * Three looks (src/components/login-looks.tsx: night, pulse, calm), with a
- * small switcher at the top until the site owner picks one (15 Dec 2026: "I'm
- * not getting the wow factor"). The logic here is the same for all three:
- * Apple, Google and phone straight in, Explore as a guest, the terms.
+ * Its look is src/components/login-night.tsx (Night match, the site owner's
+ * pick, 15 Dec 2026). Apple, Google and phone straight in, Explore as a guest,
+ * the terms.
  */
-
-/** Which of the three looks this phone shows (a preview switcher until the site owner picks one). */
-const LOOK_KEY = 'tapturf_login_look_v1';
 
 export function LoginGate({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   const [apple, setApple] = useState(false);
   const [still, setStill] = useState(true);
-  const [look, setLook] = useState<Look>('night');
 
   useEffect(() => {
     let live = true;
     void appleAvailable().then((ok) => live && setApple(ok));
-    void readKey(LOOK_KEY).then((v) => live && (v === 'night' || v === 'pulse' || v === 'calm' || v === 'turfs') && setLook(v));
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((r) => live && setStill(r))
       .catch(() => live && setStill(true));
@@ -60,10 +54,6 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
       live = false;
     };
   }, []);
-  const pickLook = (l: Look) => {
-    setLook(l);
-    void writeKey(LOOK_KEY, l);
-  };
 
   const finish = async () => {
     await writeKey(GATE_KEY, '1');
@@ -106,12 +96,11 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
       }),
     onGuest: () => void finish(),
     onLegal: (path) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {}),
-    switcher: <LookSwitch look={look} setLook={pickLook} tone={look === 'calm' ? 'light' : 'dark'} />,
   };
   return (
     <View style={StyleSheet.absoluteFill}>
-      <StatusBar style={look === 'calm' ? 'dark' : 'light'} />
-      {look === 'night' ? <NightLook {...props} /> : look === 'pulse' ? <PulseLook {...props} /> : look === 'turfs' ? <TurfsLook {...props} /> : <CalmLook {...props} />}
+      <StatusBar style="light" />
+      <NightLook {...props} />
     </View>
   );
 }
