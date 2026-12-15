@@ -28,8 +28,9 @@ const tap = (strong: boolean) => {
   void Haptics.impactAsync(strong ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 };
 
-/** The shadow a finger at f casts away from the lamp at l, softening and fading with distance, and its lit rim. */
-function FingerShadows({ f, lamps, width, height }: { f: P; lamps: P[]; width: number; height: number }) {
+/** The shadow a finger at f casts away from the lamp at l, softening and fading with distance, and its lit rim. k: how much of
+ * each lamp's beam is on the finger right now (0 to 1): only a beam that crosses the finger casts its shadow. */
+function FingerShadows({ f, lamps, k, width, height }: { f: P; lamps: P[]; k: number[]; width: number; height: number }) {
   const len = height * 0.9;
   return (
     <Svg width={width} height={height}>
@@ -40,8 +41,8 @@ function FingerShadows({ f, lamps, width, height }: { f: P; lamps: P[]; width: n
           const d = Math.hypot(dx, dy) || 1;
           return (
             <SvgGradient key={i} id={`sh${i}`} x1={String(f.x)} y1={String(f.y)} x2={String(f.x + (dx / d) * len)} y2={String(f.y + (dy / d) * len)} gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor="#030604" stopOpacity="0.62" />
-              <Stop offset="0.45" stopColor="#030604" stopOpacity="0.22" />
+              <Stop offset="0" stopColor="#030604" stopOpacity={0.62 * (k[i] ?? 0)} />
+              <Stop offset="0.45" stopColor="#030604" stopOpacity={0.22 * (k[i] ?? 0)} />
               <Stop offset="1" stopColor="#030604" stopOpacity="0" />
             </SvgGradient>
           );
@@ -53,6 +54,7 @@ function FingerShadows({ f, lamps, width, height }: { f: P; lamps: P[]; width: n
         </RadialGradient>
       </Defs>
       {lamps.map((l, i) => {
+        if ((k[i] ?? 0) < 0.02) return null;
         const dx = f.x - l.x;
         const dy = f.y - l.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -72,7 +74,7 @@ function FingerShadows({ f, lamps, width, height }: { f: P; lamps: P[]; width: n
           .join(' ');
         return <Polygon key={i} points={pts} fill={`url(#sh${i})`} />;
       })}
-      <Circle cx={f.x} cy={f.y} r={34} fill="url(#lit)" />
+      <Circle cx={f.x} cy={f.y} r={34} fill="url(#lit)" opacity={Math.max(0, ...k)} />
     </Svg>
   );
 }
@@ -81,14 +83,42 @@ function FingerShadows({ f, lamps, width, height }: { f: P; lamps: P[]; width: n
  * The picture's play: returns the touch handlers for the screen's root view and the layers to draw. rest: where the
  * ball sits (its centre). lamps: the two floodlights. roll: the ball's roll-in (it plays once that is done).
  */
-export function useNightPlay({ width, picH, lamps, rest, still }: { width: number; picH: number; lamps: P[]; rest: P; still: boolean }) {
+export function useNightPlay({
+  width,
+  picH,
+  lamps,
+  rest,
+  still,
+  sweep,
+  swing,
+}: {
+  width: number;
+  picH: number;
+  lamps: P[];
+  rest: P;
+  still: boolean;
+  /** The beams' sweep (0 to 1) and each lamp's beam angle at 0 and at 1, in degrees (0 points straight down, plus turns clockwise). */
+  sweep: Animated.Value;
+  swing: [number, number][];
+}) {
   // Where the root view sits on screen, so a touch's page position maps into the picture.
   const origin = useRef<P>({ x: 0, y: 0 });
   const root = useRef<ComponentRef<typeof View>>(null);
   const onLayout = () => root.current?.measureInWindow((x, y) => (origin.current = { x, y }));
 
   // The finger's shadow.
-  const [finger, setFinger] = useState<P | null>(null);
+  const [finger, setFinger] = useState<{ f: P; k: number[] } | null>(null);
+  // Where the beams point now: followed only while a finger is down.
+  const beamAt = useRef(0.5);
+  const watching = useRef<string | null>(null);
+  /** How much of each lamp's beam is on p: full near the beam's middle, none past its edge. */
+  const litBy = (p: P) =>
+    lamps.map((l, i) => {
+      const [a0, a1] = swing[i] ?? [0, 0];
+      const a = ((a0 + (a1 - a0) * beamAt.current) * Math.PI) / 180;
+      const off = (Math.abs(Math.atan2(-Math.sin(a), Math.cos(a)) - Math.atan2(p.x - l.x, p.y - l.y)) * 180) / Math.PI;
+      return p.y <= l.y ? 0 : Math.max(0, Math.min(1, (14 - off) / 8));
+    });
   const [shade] = useState(() => new Animated.Value(0));
   const frame = useRef<number | null>(null);
   const pending = useRef<P | null>(null);
@@ -97,8 +127,20 @@ export function useNightPlay({ width, picH, lamps, rest, still }: { width: numbe
     if (frame.current != null) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = null;
-      setFinger(pending.current);
+      const f = pending.current;
+      setFinger(f ? { f, k: litBy(f) } : null);
     });
+  };
+  const follow = (on: boolean) => {
+    if (on && watching.current == null) {
+      watching.current = sweep.addListener(({ value }) => {
+        beamAt.current = value;
+        if (pending.current) show(pending.current);
+      });
+    } else if (!on && watching.current != null) {
+      sweep.removeListener(watching.current);
+      watching.current = null;
+    }
   };
 
   // The ball: position (its centre, as an offset from rest), velocity, spin, and the keepy-up count.
@@ -191,8 +233,9 @@ export function useNightPlay({ width, picH, lamps, rest, still }: { width: numbe
     () => () => {
       if (loop.current != null) cancelAnimationFrame(loop.current);
       if (frame.current != null) cancelAnimationFrame(frame.current);
+      if (watching.current != null) sweep.removeListener(watching.current);
     },
-    [],
+    [sweep],
   );
 
   const at = (e: GestureResponderEvent): P | null => {
@@ -208,6 +251,7 @@ export function useNightPlay({ width, picH, lamps, rest, still }: { width: numbe
       if (kick(p)) return;
       if (still) return;
       shade.stopAnimation();
+      follow(true);
       Animated.timing(shade, {
         toValue: 1,
         duration: 120,
@@ -226,13 +270,13 @@ export function useNightPlay({ width, picH, lamps, rest, still }: { width: numbe
         duration: 380,
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
-      }).start(),
+      }).start(() => follow(false)),
     onTouchCancel: () =>
       Animated.timing(shade, {
         toValue: 0,
         duration: 200,
         useNativeDriver: true,
-      }).start(),
+      }).start(() => follow(false)),
   };
 
   // The ball's height off the ground, 0 to 1, for its shadow.
@@ -245,7 +289,7 @@ export function useNightPlay({ width, picH, lamps, rest, still }: { width: numbe
   /** The finger's shadow layer: goes over the floodlights and under the ball. */
   const shadows = finger ? (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: shade }]}>
-      <FingerShadows f={finger} lamps={lamps} width={width} height={picH} />
+      <FingerShadows f={finger.f} k={finger.k} lamps={lamps} width={width} height={picH} />
     </Animated.View>
   ) : null;
 

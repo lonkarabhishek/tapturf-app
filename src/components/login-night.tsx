@@ -248,6 +248,12 @@ export function NightLook(p: LookProps) {
     ],
     rest: { x: width / 2, y: picH * 0.6 + 20 },
     still: p.still,
+    // The same sweep as the beams below: a finger casts a lamp's shadow only while that beam is on it.
+    sweep,
+    swing: [
+      [-34, -18],
+      [18, 34],
+    ],
   });
   return (
     <View ref={root} onLayout={onLayout} {...handlers} style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: '#030604' }]}>
