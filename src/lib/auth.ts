@@ -5,10 +5,10 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import type { Session } from '@supabase/supabase-js';
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 
 import { api, setTokenSource } from '@/lib/api';
-import { API_BASE } from '@/config';
+import { API_BASE, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config';
 import { turnPushOff } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { readKey, writeKey } from '@/lib/store';
@@ -113,6 +113,75 @@ export async function signInWithApple(): Promise<SignInResult> {
       .catch(() => {});
   const account = await ensureAccount();
   return { ok: true, ...account };
+}
+
+/**
+ * A fresh Google or Apple sign-in as a proof (linking two accounts, src/app/link-account.tsx): taken on a throwaway
+ * Supabase client that keeps its session in memory only, so the app's own sign-in never changes. The token goes to
+ * the website, which checks it with Supabase; done() ends that throwaway session once it has been used.
+ */
+export type Proof = { token: string; done: () => Promise<void> };
+export type ProofResult = { ok: Proof } | { cancelled: true } | { notBack: true } | { error: string };
+
+function throwawayClient(): SupabaseClient {
+  const mem = new Map<string, string>();
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      storage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) },
+      storageKey: `tapturf-proof-${Date.now()}`,
+      persistSession: true,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      flowType: 'pkce',
+    },
+  });
+}
+
+const proofOf = (c: SupabaseClient, token: string | undefined): ProofResult =>
+  token
+    ? {
+        ok: {
+          token,
+          done: () =>
+            c.auth.signOut({ scope: 'local' }).then(
+              () => undefined,
+              () => undefined,
+            ),
+        },
+      }
+    : { error: 'The sign-in did not finish. Please try again.' };
+
+export async function proveGoogle(): Promise<ProofResult> {
+  const c = throwawayClient();
+  const redirectTo = returnUrl();
+  // Google asks which account: the person may be signed in to more than one on this phone.
+  const { data, error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });
+  if (error || !data?.url) return { error: error?.message ?? 'Could not start Google sign-in.' };
+  const start = (await siteStartReady()) ? `${API_BASE}/api/auth/app?u=${encodeURIComponent(data.url)}` : data.url;
+  const res = await WebBrowser.openAuthSessionAsync(start, redirectTo);
+  if (res.type !== 'success') return res.type === 'cancel' || res.type === 'dismiss' ? { cancelled: true } : { notBack: true };
+  const code = new URL(res.url).searchParams.get('code');
+  if (!code) return { notBack: true };
+  const done = await c.auth.exchangeCodeForSession(code);
+  if (done.error) return { error: done.error.message };
+  return proofOf(c, done.data.session?.access_token);
+}
+
+export async function proveApple(): Promise<ProofResult> {
+  const raw = Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+  const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
+  let cred: AppleAuthentication.AppleAuthenticationCredential;
+  try {
+    cred = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL], nonce: hashed });
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return { cancelled: true };
+    return { error: 'Apple sign-in did not finish. Please try again.' };
+  }
+  if (!cred.identityToken) return { error: 'Apple did not send a sign-in. Please try again.' };
+  const c = throwawayClient();
+  const { data, error } = await c.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken, nonce: raw });
+  if (error) return { error: error.message };
+  return proofOf(c, data.session?.access_token);
 }
 
 /**

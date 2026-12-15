@@ -21,14 +21,27 @@ import { confirmCode, indianMobile, otpError, phoneAccount, phoneAuth, phoneSign
  * mode 'signin': the code signs this phone in with Firebase and POST /api/account/me opens (or makes) the account.
  * mode 'add': the code is taken on a throwaway Firebase instance and sent as a proof to POST /api/account/phone, so the
  * Google or Apple sign-in stays as it is. A number never moves between accounts: the website refuses and we say so.
+ * mode 'proof': the code is taken on a throwaway Firebase instance and handed back (provePhone), for linking two
+ * accounts (src/app/link-account.tsx); nothing is sent and the app's own sign-in stays as it is.
  */
-type Mode = 'signin' | 'add';
-type Opener = (mode: Mode) => Promise<boolean>;
+type Mode = 'signin' | 'add' | 'proof';
+type SheetOpts = { note?: string; phone?: string | null };
+type Opener = (mode: Mode, opts?: SheetOpts) => Promise<boolean>;
 let opener: Opener | null = null;
+let lastProof: string | null = null;
 
 /** Opens the sheet; true when signed in (or the number was added). */
-export function openPhoneSheet(mode: Mode = 'signin'): Promise<boolean> {
-  return opener ? opener(mode) : Promise.resolve(false);
+export function openPhoneSheet(mode: Mode = 'signin', opts?: SheetOpts): Promise<boolean> {
+  return opener ? opener(mode, opts) : Promise.resolve(false);
+}
+
+/** A fresh OTP for a number, as a Firebase ID token (or null when closed). The app's own sign-in does not change. */
+export async function provePhone(opts?: SheetOpts): Promise<string | null> {
+  lastProof = null;
+  const ok = await openPhoneSheet('proof', opts);
+  const t = lastProof;
+  lastProof = null;
+  return ok ? t : null;
 }
 
 const RESEND_S = 120;
@@ -37,6 +50,7 @@ export function PhoneSheetHost() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
   const [step, setStep] = useState<'phone' | 'code' | 'name'>('phone');
   const [phone, setPhone] = useState('');
@@ -53,12 +67,13 @@ export function PhoneSheetHost() {
   const token = useRef<string | null>(null);
 
   useEffect(() => {
-    opener = (m) =>
+    opener = (m, o) =>
       new Promise<boolean>((resolve) => {
         resolver.current = resolve;
         setMode(m);
+        setNote(o?.note ?? null);
         setStep('phone');
-        setPhone('');
+        setPhone(o?.phone ? o.phone.replace(/^\+91/, '') : '');
         setCode('');
         setName('');
         setProblem(null);
@@ -90,7 +105,7 @@ export function PhoneSheetHost() {
     setBusy(true);
     try {
       let auth = phoneAuth();
-      if (mode === 'add') {
+      if (mode === 'add' || mode === 'proof') {
         void proof.current?.done();
         proof.current = await proofAuth();
         auth = proof.current.auth;
@@ -138,6 +153,11 @@ export function PhoneSheetHost() {
     setBusy(true);
     setProblem(null);
     try {
+      if (mode === 'proof') {
+        lastProof = await confirmCode(verification.current, c, proof.current?.auth);
+        haptic.success();
+        return close(true);
+      }
       if (mode === 'add') {
         const t = await confirmCode(verification.current, c, proof.current?.auth);
         const r = await api<{ profile?: unknown }>('/api/account/phone', { method: 'POST', auth: true, body: JSON.stringify({ proof: t }) });
@@ -182,7 +202,7 @@ export function PhoneSheetHost() {
   };
 
   const input = [styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }];
-  const title = mode === 'add' ? 'Add your phone number' : step === 'name' ? 'Welcome! What should we call you?' : 'Sign in with phone';
+  const title = mode === 'proof' ? 'Confirm with an OTP' : mode === 'add' ? 'Add your phone number' : step === 'name' ? 'Welcome! What should we call you?' : 'Sign in with phone';
 
   return (
     <Modal visible={mode !== null} transparent animationType="slide" onRequestClose={() => close(false)}>
@@ -203,9 +223,11 @@ export function PhoneSheetHost() {
           {step === 'phone' ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
-                {mode === 'add'
-                  ? 'Add your number so you can also log in with an OTP, and turfs and hosts know it is really you. Only you see it.'
-                  : 'Signed up on tapturf.in with your number? Use the same number and you get the same account: your games, profile and history.'}
+                {mode === 'proof'
+                  ? (note ?? 'We send an OTP to check the number is yours.')
+                  : mode === 'add'
+                    ? 'Add your number so you can also log in with an OTP, and turfs and hosts know it is really you. Only you see it.'
+                    : 'Signed up on tapturf.in with your number? Use the same number and you get the same account: your games, profile and history.'}
               </ThemedText>
               <View style={styles.phoneRow}>
                 <View style={[styles.prefix, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>

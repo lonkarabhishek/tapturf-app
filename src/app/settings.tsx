@@ -19,6 +19,7 @@ import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
 import { openPhoneSheet } from '@/components/phone-sign-in';
+import { mergeOpen } from '@/lib/accountLink';
 import { Icon, type IconName } from '@/components/icons';
 
 /**
@@ -39,6 +40,7 @@ const prettyPhone = (p: string) => {
 export default function SettingsScreen() {
   const session = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
   const haptics = useHapticsOn();
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
@@ -48,6 +50,7 @@ export default function SettingsScreen() {
     if (!session) return;
     let on = true;
     void fetchProfile().then((r) => on && r.ok && setProfile(r.data));
+    void mergeOpen().then((ok) => on && setLinkOpen(ok));
     return () => {
       on = false;
     };
@@ -119,6 +122,9 @@ export default function SettingsScreen() {
             />
           ) : null}
           {profile ? <Item icon="chat" title="Email" body={profile.email ?? profile.googleEmail ?? 'No email on this account yet'} /> : null}
+          {profile && linkOpen && ((profile.phoneSettable && !profile.phone) || (profile.googleLinkable && !profile.googleEmail)) ? (
+            <Item icon="swap" title="Link another account" body="Have a second TapTurf account with your number or with Google or Apple? Make them one." onPress={() => router.push('/link-account')} />
+          ) : null}
         </Group>
       ) : null}
 
