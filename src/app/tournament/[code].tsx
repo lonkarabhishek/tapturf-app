@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useLiveCard } from '@/lib/liveCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as WebBrowser from 'expo-web-browser';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { AskButton } from '@/components/ask-panel';
@@ -26,6 +25,7 @@ import { noteRecentLive } from '@/lib/recentLive';
 import { countPageView } from '@/lib/siteCounts';
 import { scoreFixture } from '@/lib/tournamentScore';
 import { deskOf, startKind } from '@/shared/tournament/scoring';
+import { MatchSheet } from '@/components/tournament-match-sheet';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 
 type Tab = 'home' | 'matches' | 'table';
@@ -36,7 +36,19 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 const STAGE: [string, string, string] = ['#33493B', Brand.pine, '#16211A'];
 
-function FixtureCard({ r, title, tcode, onScore }: { r: Resolved; title: string; tcode: string; /** This phone may score it (organiser, manager or scorer): "Score live". */ onScore?: () => void }) {
+function FixtureCard({
+  r,
+  title,
+  tcode,
+  onScore,
+  onMore,
+}: {
+  r: Resolved;
+  title: string;
+  tcode: string;
+  /** This phone may score it (organiser, manager or scorer): "Score live". */ onScore?: () => void;
+  /** The match's More sheet, for whoever runs the tournament. */ onMore?: () => void;
+}) {
   const theme = useTheme();
   const f = r.fixture;
   const live = r.live;
@@ -68,7 +80,20 @@ function FixtureCard({ r, title, tcode, onScore }: { r: Resolved; title: string;
           Tap for the scorecard
         </ThemedText>
       ) : null}
-      {onScore ? <Button label="Score live" onPress={onScore} /> : null}
+      {onScore || onMore ? (
+        <View style={styles.actions}>
+          {onScore ? (
+            <View style={styles.flex}>
+              <Button label="Score live" onPress={onScore} />
+            </View>
+          ) : null}
+          {onMore ? (
+            <View style={styles.flex}>
+              <Button label="More" variant="secondary" onPress={onMore} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -132,6 +157,8 @@ export default function TournamentScreen() {
 
   // Scoring a match from here (src/lib/tournamentScore.ts): for a phone holding this tournament's secret.
   const desk = useMemo(() => (res && host ? deskOf(res.fixtures) : null), [res, host]);
+  const [sheet, setSheet] = useState<Resolved | null>(null);
+  const order = useMemo(() => (data ? [...data.tournament.fixtures].sort((x, y) => (x.seq ?? 0) - (y.seq ?? 0)).map((x) => x.id) : []), [data]);
   const scoreOf = (r: Resolved) =>
     host && data && startKind(r) === 'start'
       ? () => void scoreFixture(data.tournament.code, r, fixtureTitle(r.fixture, data.tournament.fixtures, data.tournament.settings.playoffs), data.tournament.settings.overs ?? null, data.tournament.name)
@@ -236,9 +263,8 @@ export default function TournamentScreen() {
             </ThemedText>
           )}
           <ThemedText type="small" themeColor="textSecondary">
-            Score live opens the scorer with the teams and overs filled in, and the score shows here. Results by hand, fixture changes and settings: on tapturf.in for now, signed in with the same account.
+            Score live opens the scorer with the teams and overs filled in. More on a match: the result by hand, taking a scorecard off, and its place in the list.
           </ThemedText>
-          <Button label="Manage on tapturf.in" variant="secondary" onPress={() => void WebBrowser.openBrowserAsync(url).catch(() => {})} />
         </Card>
       ) : null}
       <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
@@ -279,7 +305,7 @@ export default function TournamentScreen() {
             <View style={styles.group}>
               <ThemedText style={styles.h}>Live now</ThemedText>
               {live.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} />
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
               ))}
             </View>
           ) : null}
@@ -287,7 +313,7 @@ export default function TournamentScreen() {
             <View style={styles.group}>
               <ThemedText style={styles.h}>Up next</ThemedText>
               {next.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} />
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
               ))}
             </View>
           ) : null}
@@ -295,7 +321,7 @@ export default function TournamentScreen() {
             <View style={styles.group}>
               <ThemedText style={styles.h}>Latest results</ThemedText>
               {recent.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} />
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
               ))}
             </View>
           ) : null}
@@ -310,7 +336,7 @@ export default function TournamentScreen() {
           <View key={g.key} style={styles.group}>
             <ThemedText type="smallBold">{g.title}</ThemedText>
             {g.items.map((r) => (
-              <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} />
+              <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
             ))}
             {g.byes.length ? (
               <ThemedText type="small" themeColor="textSecondary">
@@ -327,11 +353,26 @@ export default function TournamentScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {liveCount ? 'Updates by itself every 20 seconds while a match is live.' : 'Pull down for the latest.'}
       </ThemedText>
+      {sheet && host ? (
+        <MatchSheet
+          open
+          onClose={() => setSheet(null)}
+          code={t.code}
+          r={sheet}
+          title={fixtureTitle(sheet.fixture, t.fixtures, s.playoffs)}
+          role={host}
+          order={order}
+          onScore={scoreOf(sheet)}
+          onChanged={() => void load()}
+        />
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', gap: Spacing.two },
+  flex: { flex: 1 },
   center: { alignItems: 'center', gap: Spacing.one },
   centerText: { textAlign: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
