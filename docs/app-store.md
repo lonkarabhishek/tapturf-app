@@ -25,3 +25,11 @@
 - Guideline 1.2 (user-generated content): reviews can be reported, but there's no "block this user" in the app; Apple sometimes asks for it with games and requests between users.
 - Guideline 4.2: fine (real app, not a website wrapper), as long as the first screen isn't only a sign-in wall: "Skip for now" is there.
 - Live Activities and widgets must work on the reviewer's phone; if one shows nothing it can be questioned.
+
+## Android and Google Play (as of 15 Dec 2026)
+
+- **Play Console:** a personal Google Play Console account already exists (made 13 Dec 2026, developer name TapTurf).
+- **No Android build yet.** I start one (EAS, an .aab for Play) when Abhishek says so; its signing fingerprint then goes into tapturf.in's `/.well-known/assetlinks.json` (404 today) for app links.
+- [Unverified] Google asks personal developer accounts made after November 2023 to run a closed test with at least 12 testers for 14 days in a row before the app can go to production. The account is new and personal, so plan for this: the 14 days start once the closed test has its testers.
+- **Push on Android** needs FCM credentials (a Firebase service account key) uploaded to EAS by Abhishek; without them Android notifications don't arrive.
+- **Play's forms:** Data safety (the same facts as the App Privacy answers in app-store-listing.md section 5, with the processors listed there), content rating questionnaire, privacy policy URL, target audience (not for children), store listing and phone screenshots.

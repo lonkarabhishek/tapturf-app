@@ -46,10 +46,18 @@ const SITE = 'https://www.tapturf.in';
 
 const cap = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
+/** The week in order, Monday first ("Every day" before it); a key that is no day name keeps its place after them. */
+const DAY_ORDER = ['daily', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const dayRank = (k: string) => {
+  const i = DAY_ORDER.indexOf(k.trim().toLowerCase());
+  return i < 0 ? DAY_ORDER.length : i;
+};
+
 function hoursLines(h: Record<string, string> | null): string[] {
   if (!h) return [];
   return Object.entries(h)
     .filter(([, v]) => typeof v === 'string' && v.trim())
+    .sort(([a], [b]) => dayRank(a) - dayRank(b))
     .map(([k, v]) => (k === 'daily' ? `Every day: ${v}` : `${cap(k)}: ${v}`));
 }
 

@@ -1,4 +1,4 @@
-# App Store listing drafts (14 Dec 2026)
+# App Store listing drafts (14 Dec 2026; privacy answers, review notes and screenshots redone 15 Dec 2026)
 
 Copy these into App Store Connect. Everything marked [Check] is something only you can confirm. Character limits are Apple's.
 
@@ -64,17 +64,27 @@ For each type below: Linked to the person = Yes (it is kept with their account),
 | Data type (Apple's name) | Collected? | Purpose to tick | Why |
 |---|---|---|---|
 | Contact Info: Name | Yes | App Functionality | The account's name, shown on games and profiles |
-| Contact Info: Email Address | Yes | App Functionality | Sign in with Apple or Google gives it; game emails |
-| Contact Info: Phone Number | No | | [Check] The app never asks for one. Accounts made by phone on the website have one, but the app does not collect it |
+| Contact Info: Email Address | Yes | App Functionality | Sign in with Apple or Google gives it, and a phone account can add one; game emails. Never shown to other players |
+| Contact Info: Phone Number | Yes | App Functionality | The app now has phone sign-in (Continue with phone number: a code by SMS, through Google Firebase Authentication, as on the website), and a Google or Apple account can add a number in Settings. Kept with the account; never shown to other players |
 | User Content: Photos or Videos | Yes | App Functionality | Profile photo; turf photos (owners) |
 | User Content: Other User Content | Yes | App Functionality | Games, join request notes, game updates, reviews, reports, Ask TapTurf questions |
-| Identifiers: User ID | Yes | App Functionality | The TapTurf account id |
+| Identifiers: User ID | Yes | App Functionality | The TapTurf account id (and the Supabase or Firebase sign-in id behind it) |
 | Identifiers: Device ID | [Check] No | | The push token is used only to send notifications. [Inference] Apple generally counts advertising or vendor IDs here, not push tokens; Expo's docs are the place to confirm |
 | Location: Precise Location | Yes | App Functionality | Turfs and games near you, Ask TapTurf "near me". Linked: [Check] choose "Not linked": the position is used for the answer and, as far as I can see in the code, not kept with the account [Inference] |
 | Location: Coarse Location | Same as above if you prefer to declare both | | |
 | Usage Data: Product Interaction | [Check] No from the app | | The app sends no analytics. The website counts signed-in tool uses and contact taps, but the app does not log those |
 | Diagnostics | No | | No crash or analytics SDK in the app |
-| Financial, Health, Contacts, Browsing, Search History, Sensitive Info, Purchases | No | | |
+| Search History | [Check] No | | The app's search (people, turfs, games) is not stored with the account; Ask TapTurf questions are, and are declared under Other User Content |
+| Financial, Health, Contacts, Browsing, Sensitive Info, Purchases | No | | |
+
+**Who processes it for TapTurf (for your own records and Google Play's Data safety form; Apple's form has no field for this):**
+- **Google Firebase Authentication:** phone sign-in. It receives the phone number to send the SMS code and checks a reCAPTCHA. Same as the website's phone sign-in.
+- **Supabase:** the database and Google and Apple sign-in (hwfsbpzercuoshodmnuf).
+- **Vercel:** hosts tapturf.in, whose API every write goes through.
+- **Expo (EAS):** app updates and push notifications (the push token and the notification's text pass through Expo's push service).
+- **Anthropic:** answers Ask TapTurf questions (the question and what the page shows).
+- **Apple and Google:** Sign in with Apple, Google sign-in, and push delivery (APNs, FCM).
+The privacy page (tapturf.in/privacy) already says that a phone sign-in's code is sent and checked by Google Firebase, and it covers the app (checked 15 Dec 2026).
 
 ## 6. Age rating questionnaire
 
@@ -91,27 +101,29 @@ For each type below: Linked to the person = Yes (it is kept with their account),
 - **Notes (paste):**
 
 ```
-TapTurf helps people find sports turfs, join local games and score matches. No payments are taken in the app; players contact turfs directly.
+TapTurf helps people find sports turfs, join local games and score matches. No payments are taken in the app; players contact turfs directly by call or WhatsApp.
 
-To try it without an account, tap "Skip for now":
-- Turfs tab: turfs near you, Call and WhatsApp buttons.
-- Tools tab: Cricket toss, Live cricket scorer, scoreboards.
-- Live tab: live scores, tournaments and player auctions.
+No account is needed to look around: on the first screen tap "Explore as a guest". (The sign-in screen comes back each time the app is opened while signed out; "Explore as a guest" is always on it.)
+- Turfs tab: turfs near you, a turf's page with Call and WhatsApp.
+- Tools tab: Cricket toss, Live cricket scorer, scoreboards for other sports, team generator. "Live" in Tools lists live scores, tournaments and player auctions.
+- The search icon at the top right of Home, Games, Tools and Me finds turfs, games, auctions and tools.
 
-With Sign in with Apple: Games tab to ask to join or host a game; Me tab for your profile.
-The "auction" is a draft for amateur cricket leagues: team owners pick players with points or play money. Nothing is bought, sold or paid.
-Blocking and reporting: on any player's profile ("Block or report"), and on a join request. Settings > Blocked players to unblock.
+Signed in (Sign in with Apple is quickest): Games tab to ask to join or host a game; Me tab for your profile, games and alerts.
+
+The "auction" is a team draft for amateur cricket leagues: team owners pick players with points. Nothing is bought, sold or paid, and no money changes hands in the app.
+
+Safety: on any player's profile and on a join request, "Block or report". Settings > Blocked players to unblock. Reports reach us in the app.
 Account deletion: Me > Settings > Delete my account.
-Widgets (My next game, Quick tools) and the lock-screen live card for scores and auctions are optional extras.
+Home-screen widgets (My next game, Quick tools) are optional extras.
 ```
 
 ## 8. Screenshots
 
-6.9-inch iPhone, 1290 x 2796, 3 to 10. Drafts made from the web build of the app are in `docs/screenshots/` (see the note there). They are close to the iPhone but not identical (fonts, the map, the status bar). [Check] Best: take them on your iPhone 16/17 Pro Max (or Plus) from build 8, on these screens, in this order:
-1. The sign-in screen (night turf)
-2. Home with games near you
-3. Turfs near you (map or list)
+6.9-inch iPhone, 1290 x 2796, 3 to 10. Drafts made from the web build on 15 Dec 2026 are in `docs/screenshots/` (see the note there): close to the iPhone but not identical (fonts, the status bar, the tab bar, which the web shows differently). [Check] Best: take them on your iPhone (Pro Max or Plus) from the latest build, on these screens, in this order:
+1. The sign-in screen (Night match)
+2. Home
+3. Turfs near you
 4. A turf's page with Call and WhatsApp
 5. Live cricket scorer, mid-innings
-6. A live auction
-7. Tools tab
+6. A live player auction
+7. Tools
