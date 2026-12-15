@@ -53,6 +53,10 @@ export function MatchSheet({
   const manual = f.result ?? null;
   const fromLive = !manual && f.liveResult ? f.liveResult : null;
   const [editing, setEditing] = useState(false);
+  const [when, setWhen] = useState(false);
+  const [day, setDay] = useState<string | null>(f.day ?? null);
+  const [time, setTime] = useState(f.time ?? '');
+  const [days] = useState(() => Array.from({ length: 14 }, (_, i) => new Date(Date.now() + 5.5 * 3_600_000 + i * 86_400_000).toISOString().slice(0, 10)));
   const [a, setA] = useState<Side>(sideOf(manual?.a ?? fromLive?.a));
   const [b, setB] = useState<Side>(sideOf(manual?.b ?? fromLive?.b));
   const [first, setFirst] = useState<'a' | 'b'>(manual?.battedFirst ?? fromLive?.battedFirst ?? 'a');
@@ -119,7 +123,40 @@ export function MatchSheet({
   return (
     <Sheet title={`${title} · ${home} v ${away}`} open={open} onClose={onClose}>
       <View style={styles.body}>
-        {!editing ? (
+        {when ? (
+          <>
+            <ThemedText type="smallBold">Day</ThemedText>
+            <View style={styles.wrap}>
+              <Pressable
+                onPress={() => setDay(null)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: day === null }}
+                style={[styles.choice, { borderColor: day === null ? theme.link : theme.border, backgroundColor: day === null ? theme.backgroundSelected : theme.background }]}>
+                <ThemedText type="small">No day yet</ThemedText>
+              </Pressable>
+              {days.map((d, i) => (
+                <Pressable
+                  key={d}
+                  onPress={() => setDay(d)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: day === d }}
+                  style={[styles.choice, { borderColor: day === d ? theme.link : theme.border, backgroundColor: day === d ? theme.backgroundSelected : theme.background }]}>
+                  <ThemedText type="small">{i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : new Date(`${d}T00:00:00Z`).toUTCString().slice(0, 11)}</ThemedText>
+                </Pressable>
+              ))}
+            </View>
+            <TextField label="Time (24 hour)" value={time} onChangeText={(v) => setTime(v.replace(/[^\d:]/g, '').slice(0, 5))} placeholder="18:30" keyboardType="numbers-and-punctuation" />
+            <Button
+              label={busy ? 'Saving…' : 'Save day and time'}
+              onPress={() => {
+                if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return setNote('Time is like 18:30.');
+                void run([{ op: 'fixture_edit', id: f.id, round: f.round, home: f.home, away: f.away, day, time: time || null }], 'Saved.');
+              }}
+              disabled={busy}
+            />
+            <Button label="Back" variant="secondary" onPress={() => setWhen(false)} />
+          </>
+        ) : !editing ? (
           <>
             {onScore && startKind(r) === 'start' ? <Button label="Score live" onPress={onScore} /> : null}
             <Button label={manual ? 'Edit the result' : r.state === 'done' ? 'Correct the result' : 'Enter the result by hand'} variant="secondary" onPress={() => setEditing(true)} disabled={busy} />
@@ -131,6 +168,7 @@ export function MatchSheet({
                 disabled={busy}
               />
             ) : null}
+            {canMove ? <Button label="Day and time" variant="secondary" onPress={() => setWhen(true)} disabled={busy} /> : null}
             {f.live ? (
               <Button
                 label="Take the scorecard off this match"

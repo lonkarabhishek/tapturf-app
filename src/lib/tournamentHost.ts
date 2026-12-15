@@ -46,6 +46,13 @@ export async function keepTournament(code: string, e: HostEntry) {
   await AsyncStorage.setItem(KEY, JSON.stringify({ v: 1, list: Object.fromEntries(all) })).catch(() => {});
 }
 
+/** Forget a tournament on this phone (taken down, or this phone lost its access). */
+export async function forgetTournament(code: string) {
+  const s = await readStore();
+  delete s.list[code];
+  await AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {});
+}
+
 export async function tournamentSecret(code: string): Promise<HostEntry | null> {
   return (await readStore()).list[code] ?? null;
 }

@@ -26,6 +26,7 @@ import { countPageView } from '@/lib/siteCounts';
 import { scoreFixture } from '@/lib/tournamentScore';
 import { deskOf, startKind } from '@/shared/tournament/scoring';
 import { MatchSheet } from '@/components/tournament-match-sheet';
+import { ManageSheet } from '@/components/tournament-manage-sheet';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 
 type Tab = 'home' | 'matches' | 'table';
@@ -158,6 +159,7 @@ export default function TournamentScreen() {
   // Scoring a match from here (src/lib/tournamentScore.ts): for a phone holding this tournament's secret.
   const desk = useMemo(() => (res && host ? deskOf(res.fixtures) : null), [res, host]);
   const [sheet, setSheet] = useState<Resolved | null>(null);
+  const [managing, setManaging] = useState(false);
   const order = useMemo(() => (data ? [...data.tournament.fixtures].sort((x, y) => (x.seq ?? 0) - (y.seq ?? 0)).map((x) => x.id) : []), [data]);
   const scoreOf = (r: Resolved) =>
     host && data && startKind(r) === 'start'
@@ -265,6 +267,7 @@ export default function TournamentScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Score live opens the scorer with the teams and overs filled in. More on a match: the result by hand, taking a scorecard off, and its place in the list.
           </ThemedText>
+          {host !== 'scorer' ? <Button label="Manage the tournament" variant="secondary" onPress={() => setManaging(true)} /> : null}
         </Card>
       ) : null}
       <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
@@ -353,6 +356,7 @@ export default function TournamentScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {liveCount ? 'Updates by itself every 20 seconds while a match is live.' : 'Pull down for the latest.'}
       </ThemedText>
+      {managing && host && host !== 'scorer' ? <ManageSheet open onClose={() => setManaging(false)} t={t} role={host} onChanged={() => void load()} /> : null}
       {sheet && host ? (
         <MatchSheet
           open
