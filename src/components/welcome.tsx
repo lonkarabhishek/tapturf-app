@@ -14,13 +14,17 @@ import { haptic } from '@/lib/haptics';
  * is here"). Shown once per account on this phone, the first time it is signed in to the app (src/lib/welcome.ts), new to
  * TapTurf or from tapturf.in. TapTurf's own moment, in the sign-in screen's colours: the floodlit turf comes up, a ball
  * drops in and settles, then a thank-you and one button to Home, where Get started waits. Skip is there from the first
- * frame. With Reduce Motion on, it all simply appears.
+ * frame. With Reduce Motion on, it all simply appears. For an account from tapturf.in (back), it says welcome back with
+ * its real numbers and offers the story card (src/components/story-card.tsx).
  */
 const FOREST = '#17241C';
 const CREAM = '#F6F1E7';
 const MUTED = '#9DB8A4';
 
-export function Welcome({ name, onDone }: { name: string | null; onDone: () => void }) {
+/** For an account from before the app (tapturf.in): since when, and its real numbers (a 0 is left out). */
+export type Back = { since: string; games: number; people: number };
+
+export function Welcome({ name, back, onDone, onShare }: { name: string | null; back?: Back | null; onDone: () => void; onShare?: () => void }) {
   const { width, height } = useWindowDimensions();
   const [lights] = useState(() => new Animated.Value(0));
   const [drop] = useState(() => new Animated.Value(0));
@@ -91,11 +95,11 @@ export function Welcome({ name, onDone }: { name: string | null; onDone: () => v
           </Animated.View>
 
           <Animated.View style={[styles.words, rise(words, 24)]}>
-            <Text style={styles.kicker}>WELCOME TO TAPTURF</Text>
+            <Text style={styles.kicker}>{back ? 'WELCOME BACK' : 'WELCOME TO TAPTURF'}</Text>
             <Text style={styles.headline} accessibilityRole="header">
-              {first ? `Hey ${first},\nwe're glad you're here.` : "We're glad\nyou're here."}
+              {back ? (first ? `Welcome back,\n${first}.` : 'Welcome back.') : first ? `Hey ${first},\nwe're glad you're here.` : "We're glad\nyou're here."}
             </Text>
-            <Text style={styles.body}>Thank you for joining. Find a game, meet your people, and make every match count.</Text>
+            <Text style={styles.body}>{back ? backLine(back) : 'Thank you for joining. Find a game, meet your people, and make every match count.'}</Text>
           </Animated.View>
 
           <Animated.View style={[styles.foot, rise(words, 36)]}>
@@ -108,11 +112,24 @@ export function Welcome({ name, onDone }: { name: string | null; onDone: () => v
               style={({ pressed }) => [styles.go, pressed && { opacity: 0.8 }]}>
               <Text style={styles.goText}>{"Let's play"}</Text>
             </Pressable>
+            {back && onShare ? (
+              <Pressable onPress={onShare} accessibilityRole="button" style={({ pressed }) => [styles.share, pressed && { opacity: 0.7 }]}>
+                <Text style={styles.shareText}>Share my TapTurf story</Text>
+              </Pressable>
+            ) : null}
           </Animated.View>
         </SafeAreaView>
       </View>
     </Modal>
   );
+}
+
+/** "You've been with us since October 2026: 12 games and 34 Turfers. Thank you for being here from the start." */
+function backLine(b: Back): string {
+  const d = new Date(b.since);
+  const since = Number.isFinite(d.getTime()) ? d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : null;
+  const n = [b.games > 0 ? `${b.games} ${b.games === 1 ? 'game' : 'games'}` : null, b.people > 0 ? `${b.people} ${b.people === 1 ? 'Turfer' : 'Turfers'}` : null].filter(Boolean).join(' and ');
+  return `${since ? `You've been with us since ${since}` : "You've been with us a while"}${n ? `: ${n}` : ''}. Thank you for being here from the start. Now it's all in your pocket.`;
 }
 
 const styles = StyleSheet.create({
@@ -130,4 +147,6 @@ const styles = StyleSheet.create({
   foot: { marginTop: 'auto', paddingHorizontal: Spacing.four, paddingBottom: Spacing.four },
   go: { backgroundColor: CREAM, borderRadius: 999, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
   goText: { color: FOREST, fontSize: 17, fontWeight: '800' },
+  share: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.two },
+  shareText: { color: CREAM, fontSize: 15, fontWeight: '700' },
 });

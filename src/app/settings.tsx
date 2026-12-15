@@ -16,9 +16,10 @@ import { signOut, useSession } from '@/lib/auth';
 import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { pushWanted, turnPushOff, turnPushOn, type PushResult } from '@/lib/push';
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
-import { fetchProfile, type Profile } from '@/lib/me';
+import { fetchPlayed, fetchProfile, type Profile } from '@/lib/me';
 import { profileUrl } from '@/lib/profile';
 import { openPhoneSheet } from '@/components/phone-sign-in';
+import { StoryCardSheet, type Story } from '@/components/story-card';
 import { addGoogleToPhone, mergeOpen } from '@/lib/accountLink';
 import { pickAddWay } from '@/lib/profileAsks';
 import { FACE_LABEL, FACES, setFontPref, SIZE_LABEL, SIZES, useFontPref, type FontFace, type FontSize } from '@/lib/fontPref';
@@ -43,6 +44,7 @@ export default function SettingsScreen() {
   const session = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [story, setStory] = useState<Story | null>(null);
   const haptics = useHapticsOn();
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
@@ -95,6 +97,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      {story ? <StoryCardSheet story={story} onClose={() => setStory(null)} /> : null}
       {session ? (
         <Group title="Your profile">
           {username ? <Item icon="user" title="View your public profile" body={`@${username}`} onPress={() => router.push({ pathname: '/u/[username]', params: { username } })} /> : null}
@@ -106,6 +109,25 @@ export default function SettingsScreen() {
                 const url = profileUrl(username);
                 void Share.share(Platform.OS === 'ios' ? { message: `${name} on TapTurf`, url } : { message: `${name} on TapTurf: ${url}` }).catch(() => {});
               }}
+            />
+          ) : null}
+          {profile ? (
+            <Item
+              icon="share"
+              title="Share your TapTurf story"
+              body="A picture of your games, Turfers and medals so far"
+              onPress={() =>
+                void fetchPlayed().then((r) =>
+                  setStory({
+                    name: profile.name || 'TapTurf player',
+                    username: profile.username,
+                    since: profile.created_at,
+                    games: r.ok ? r.data.games : 0,
+                    people: r.ok ? r.data.people : 0,
+                    medals: r.ok ? r.data.medals.length : 0,
+                  }),
+                )
+              }
             />
           ) : null}
           <Item icon="edit" title="Edit profile" body="Photo, name, username, who can tag you, emails" onPress={() => router.push('/edit-profile')} />

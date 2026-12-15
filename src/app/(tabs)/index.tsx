@@ -29,7 +29,9 @@ import { loadAwards, type AwardItem } from '@/lib/home';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from '@/lib/me';
 import { GetStarted, stepsFor } from '@/components/get-started';
-import { Welcome } from '@/components/welcome';
+import { StoryCardSheet, type Story } from '@/components/story-card';
+import { markTourSeen, Tour, tourSeen } from '@/components/tour';
+import { Welcome, type Back } from '@/components/welcome';
 import { markWelcomeSeen, welcomeSeen } from '@/lib/welcome';
 import { useGetStarted } from '@/lib/started';
 import { useRecentLive, type RecentLive } from '@/lib/recentLive';
@@ -597,18 +599,37 @@ function PlayHome() {
   const today = todayIST();
   const signedIn = !!session;
   const d = mine.kind === 'ok' ? mine.data : null;
-  // The welcome, once per account on this phone (src/components/welcome.tsx), once the account is read.
-  const [welcome, setWelcome] = useState<{ id: string; name: string | null } | null>(null);
+  // The first time an account is in the app (once each, on this phone): the welcome (welcome back, with its real
+  // numbers, for an account from tapturf.in), the story card if they share it, then a short tour. One at a time.
+  const [intro, setIntro] = useState<{ id: string; step: 'welcome' | 'story' | 'tour'; name: string | null; back: Back | null; story: Story } | null>(null);
   const accountId = d?.profile.id ?? null;
   const accountName = d?.profile.name ?? null;
+  const createdAt = d?.profile.created_at ?? null;
+  const playedGames = d?.played?.games ?? 0;
+  const playedPeople = d?.played?.people ?? 0;
+  const medalCount = d?.played?.medals.length ?? 0;
+  const username = d?.profile.username ?? null;
   useEffect(() => {
     if (!accountId) return;
     let live = true;
-    void welcomeSeen(accountId).then((seen) => live && !seen && setWelcome({ id: accountId, name: accountName }));
+    void (async () => {
+      const [w, t] = await Promise.all([welcomeSeen(accountId), tourSeen(accountId)]);
+      if (!live || (w && t)) return;
+      // From tapturf.in: made more than a day before this first time in the app.
+      const old = createdAt ? Date.now() - Date.parse(createdAt) > 86_400_000 : false;
+      const back = old && createdAt ? { since: createdAt, games: playedGames, people: playedPeople } : null;
+      const story = { name: accountName || 'TapTurf player', username, since: createdAt ?? '', games: playedGames, people: playedPeople, medals: medalCount };
+      setIntro({ id: accountId, step: w ? 'tour' : 'welcome', name: accountName, back, story });
+    })();
     return () => {
       live = false;
     };
-  }, [accountId, accountName]);
+  }, [accountId, accountName, createdAt, playedGames, playedPeople, medalCount, username]);
+  const introDone = () => {
+    if (!intro) return;
+    void markTourSeen(intro.id).then(() => markWelcomeSeen(intro.id));
+    setIntro(null);
+  };
   const meta = session?.user.user_metadata as { full_name?: string; name?: string; avatar_url?: string } | undefined;
   const first = ((d?.profile.name || meta?.full_name || meta?.name || '').trim().split(/\s+/)[0] || null) as string | null;
   const photo = d?.profile.profile_image_url ?? null;
@@ -679,15 +700,9 @@ function PlayHome() {
         </View>
       ) : null}
 
-      {welcome ? (
-        <Welcome
-          name={welcome.name}
-          onDone={() => {
-            void markWelcomeSeen(welcome.id);
-            setWelcome(null);
-          }}
-        />
-      ) : null}
+      {intro?.step === 'welcome' ? <Welcome name={intro.name} back={intro.back} onShare={() => setIntro({ ...intro, step: 'story' })} onDone={() => setIntro({ ...intro, step: 'tour' })} /> : null}
+      {intro?.step === 'story' ? <StoryCardSheet story={intro.story} onClose={() => setIntro({ ...intro, step: 'tour' })} /> : null}
+      {intro?.step === 'tour' ? <Tour onDone={introDone} /> : null}
       {showStarted ? <GetStarted done={steps} onClose={started.close} signedIn={signedIn} /> : null}
       {signedIn ? <CompleteProfile /> : null}
       {focus ? (
