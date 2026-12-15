@@ -10,7 +10,7 @@ import { askGoogle, askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { StatsBody } from '@/components/stats-body';
-import { Empty, Line, LIVE_RED, Section, TabBar, cap, dayWords } from '@/components/me-parts';
+import { cap, dayWords, Empty, Fold, Line, LIVE_RED, Section, TabBar } from '@/components/me-parts';
 import { inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, Type } from '@/constants/theme';
@@ -642,6 +642,31 @@ function GamesTab({ d }: { d: Data }) {
   );
 }
 
+/** The Me tab's tournaments and auctions grouped by state (the site owner, 15 Dec 2026): the ones that can still change open, finished ones folded. */
+type TournamentGroup = 'live' | 'on' | 'soon' | 'done';
+const TOURNAMENT_GROUPS: { key: TournamentGroup; label: string; open: boolean }[] = [
+  { key: 'live', label: 'Live now', open: true },
+  { key: 'on', label: 'In progress', open: true },
+  { key: 'soon', label: 'Not started', open: true },
+  { key: 'done', label: 'Finished', open: false },
+];
+function tournamentGroup(t: { played: number; fixtures: number; liveNow: number }): TournamentGroup {
+  if (t.liveNow > 0) return 'live';
+  if (t.fixtures > 0 && t.played >= t.fixtures) return 'done';
+  return t.played > 0 ? 'on' : 'soon';
+}
+type AuctionGroup = 'live' | 'paused' | 'soon' | 'done';
+const AUCTION_GROUPS: { key: AuctionGroup; label: string; open: boolean }[] = [
+  { key: 'live', label: 'Live now', open: true },
+  { key: 'paused', label: 'Paused', open: true },
+  { key: 'soon', label: 'Not started', open: true },
+  { key: 'done', label: 'Finished', open: false },
+];
+function auctionGroup(a: { status: string; paused: boolean }): AuctionGroup {
+  if (a.status === 'live') return a.paused ? 'paused' : 'live';
+  return a.status === 'done' ? 'done' : 'soon';
+}
+
 function MatchesTab({ d }: { d: Data }) {
   const theme = useTheme();
   const h = d.home;
@@ -674,66 +699,81 @@ function MatchesTab({ d }: { d: Data }) {
           ))}
         </Section>
       ) : null}
-      <Section title="Tournaments">
+      <Section title="Tournaments" right={h.tournaments.length ? String(h.tournaments.length) : undefined}>
         {h.tournaments.length ? (
-          h.tournaments.map((t) => (
-            <Line
-              key={t.code}
-              icon="trophy"
-              title={t.name}
-              body={`${t.played} of ${t.fixtures} ${t.fixtures === 1 ? 'match' : 'matches'} played`}
-              tag={t.liveNow ? `${t.liveNow} live` : undefined}
-              tagColor={t.liveNow ? liveColor : undefined}
-              href={`/tournament/${t.code}`}
-            />
-          ))
+          TOURNAMENT_GROUPS.map((g) => {
+            const rows = h.tournaments.filter((t) => tournamentGroup(t) === g.key);
+            return (
+              <Fold key={g.key} label={g.label} count={rows.length} open={g.open}>
+                {rows.map((t) => (
+                  <Line
+                    key={t.code}
+                    icon="trophy"
+                    title={t.name}
+                    body={`${t.played} of ${t.fixtures} ${t.fixtures === 1 ? 'match' : 'matches'} played`}
+                    tag={t.liveNow ? `${t.liveNow} live` : undefined}
+                    tagColor={t.liveNow ? liveColor : undefined}
+                    href={`/tournament/${t.code}`}
+                  />
+                ))}
+              </Fold>
+            );
+          })
         ) : (
           <Empty icon="trophy" text="No tournaments you run." />
         )}
       </Section>
-      <Section title="Auctions">
+      <Section title="Auctions" right={h.auctions.length ? String(h.auctions.length) : undefined}>
         {h.auctions.length ? (
-          h.auctions.map((a) => {
-            const role = [a.organiser ? 'Organiser' : null, a.owner ? `${a.owner.team} owner` : null, a.player ? 'Player' : null].filter(Boolean).join(', ');
-            const extra = a.player
-              ? a.player.status === 'sold'
-                ? `You went to ${a.player.team ?? 'a team'}`
-                : a.player.status === 'unsold'
-                  ? 'You went unsold'
-                  : 'You are in the pool'
-              : a.owner
-                ? `${a.owner.squad} in your squad`
-                : a.organiser && a.waiting && a.status !== 'done'
-                  ? `${a.waiting} ${a.waiting === 1 ? 'registration' : 'registrations'} waiting for your yes`
-                  : `${a.sold} of ${a.players} sold`;
-            const status = a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Not started';
-            return (
-              <Line
-                key={a.code}
-                icon="gavel"
-                title={a.name}
-                body={[role, extra].filter(Boolean).join(' · ')}
-                tag={status}
-                tagColor={a.status === 'live' && !a.paused ? liveColor : undefined}
-                href={`/auction/${a.code}`}
-              />
-            );
-          })
+          AUCTION_GROUPS.map((g) => (
+            <Fold key={g.key} label={g.label} count={h.auctions.filter((a) => auctionGroup(a) === g.key).length} open={g.open}>
+              {h.auctions
+                .filter((a) => auctionGroup(a) === g.key)
+                .map((a) => {
+                  const role = [a.organiser ? 'Organiser' : null, a.owner ? `${a.owner.team} owner` : null, a.player ? 'Player' : null].filter(Boolean).join(', ');
+                  const extra = a.player
+                    ? a.player.status === 'sold'
+                      ? `You went to ${a.player.team ?? 'a team'}`
+                      : a.player.status === 'unsold'
+                        ? 'You went unsold'
+                        : 'You are in the pool'
+                    : a.owner
+                      ? `${a.owner.squad} in your squad`
+                      : a.organiser && a.waiting && a.status !== 'done'
+                        ? `${a.waiting} ${a.waiting === 1 ? 'registration' : 'registrations'} waiting for your yes`
+                        : `${a.sold} of ${a.players} sold`;
+                  const status = a.status === 'live' ? (a.paused ? 'Paused' : 'Live') : a.status === 'done' ? 'Finished' : 'Not started';
+                  return (
+                    <Line
+                      key={a.code}
+                      icon="gavel"
+                      title={a.name}
+                      body={[role, extra].filter(Boolean).join(' · ')}
+                      tag={status}
+                      tagColor={a.status === 'live' && !a.paused ? liveColor : undefined}
+                      href={`/auction/${a.code}`}
+                    />
+                  );
+                })}
+            </Fold>
+          ))
         ) : (
           <Empty icon="gavel" text="No auctions you run, own a team in or play in." />
         )}
       </Section>
       {h.contacted.length ? (
         <Section title="Turfs you contacted">
-          {h.contacted.map((t) => (
-            <Line
-              key={t.id}
-              icon={t.lastKind === 'call' ? 'phone' : 'chat'}
-              title={t.name}
-              body={`${t.place ? `${t.place} · ` : ''}${t.lastKind === 'call' ? 'Call' : 'WhatsApp'} ${ago(t.lastAt, now)}`}
-              href={`/turf/${t.id}`}
-            />
-          ))}
+          <Fold label="Turfs" count={h.contacted.length} open={false}>
+            {h.contacted.map((t) => (
+              <Line
+                key={t.id}
+                icon={t.lastKind === 'call' ? 'phone' : 'chat'}
+                title={t.name}
+                body={`${t.place ? `${t.place} · ` : ''}${t.lastKind === 'call' ? 'Call' : 'WhatsApp'} ${ago(t.lastAt, now)}`}
+                href={`/turf/${t.id}`}
+              />
+            ))}
+          </Fold>
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
             From your Call and WhatsApp taps on tapturf.in while signed in. Only you see this.
           </ThemedText>

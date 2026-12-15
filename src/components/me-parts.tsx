@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Alert as RNAlert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -41,6 +42,27 @@ export function Section({ title, children, right }: { title: string; children: R
         ) : null}
       </View>
       {children}
+    </View>
+  );
+}
+
+/**
+ * A group that folds (the site owner, 15 Dec 2026: the Me tab's lists "clubbed" by state, like Turf requests): its
+ * name and count as a header that shows or hides what is under it. open: how it starts.
+ */
+export function Fold({ label, count, open = true, children }: { label: string; count: number; open?: boolean; children: React.ReactNode }) {
+  const [on, setOn] = useState(open);
+  const theme = useTheme();
+  if (!count) return null;
+  return (
+    <View style={styles.fold}>
+      <Pressable onPress={() => setOn((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityLabel={`${label}, ${count}`} style={styles.foldHead}>
+        <ThemedText type="smallBold">{`${label} · ${count}`}</ThemedText>
+        <ThemedText type="small" style={{ color: theme.textSecondary }}>
+          {on ? 'Hide' : 'Show'}
+        </ThemedText>
+      </Pressable>
+      {on ? children : null}
     </View>
   );
 }
@@ -122,6 +144,8 @@ export function TabBar<T extends string>({ tabs, tab, setTab, counts }: { tabs: 
 }
 
 export const partStyles = StyleSheet.create({
+  fold: { gap: Spacing.two },
+  foldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },

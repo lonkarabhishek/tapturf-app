@@ -27,14 +27,14 @@ export function Dot({ color, size = 10 }: { color: string; size?: number }) {
 }
 
 export function Photo({ a, p, size, radius }: { a: Auction; p: Player; size: number; radius?: number }) {
-  if (!p.photo) {
-    return (
-      <LinearGradient colors={['#3D5546', '#1D2A22']} style={[styles.initials, { width: size, height: size, borderRadius: radius ?? size / 2 }]}>
-        <Text style={{ fontSize: size * 0.38, fontWeight: '800', color: AU.soft }}>{p.name.slice(0, 1).toUpperCase()}</Text>
-      </LinearGradient>
-    );
-  }
-  return <Image source={{ uri: imageUrl(a.code, 'p', p.id, p.photo) }} style={{ width: size, height: size, borderRadius: radius ?? size / 2 }} contentFit="cover" />;
+  const r = radius ?? size / 2;
+  // The initial always sits underneath, so a photo that is slow or fails to load never leaves an empty hole.
+  return (
+    <LinearGradient colors={['#3D5546', '#1D2A22']} style={[styles.initials, { width: size, height: size, borderRadius: r, overflow: 'hidden' }]}>
+      <Text style={{ fontSize: size * 0.38, fontWeight: '800', color: AU.soft }}>{p.name.slice(0, 1).toUpperCase()}</Text>
+      {p.photo ? <Image source={{ uri: imageUrl(a.code, 'p', p.id, p.photo) }} style={[StyleSheet.absoluteFill, { borderRadius: r }]} contentFit="cover" /> : null}
+    </LinearGradient>
+  );
 }
 
 const statLine = (p: Player) =>

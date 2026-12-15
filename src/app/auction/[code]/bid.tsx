@@ -1,9 +1,9 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PlayerCard, useAuctionTags } from '@/components/player-card';
-import { Block, Dot, Feed, PlayerLine, SoundButton, Teams } from '@/components/auction';
+import { Block, Dot, Feed, Photo, SoundButton, Teams } from '@/components/auction';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { TextField } from '@/components/inputs';
@@ -18,7 +18,7 @@ import { ownerToken, readAuctionLink, saveOwner } from '@/lib/auctionStore';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction, useAuctionFeel } from '@/lib/useAuction';
 import { bidCheck, bidChoices, money, squadOf, teamMoney } from '@/shared/auction/rules';
-import { AUCTION_CODE_RE, OWNER_TOKEN_RE } from '@/shared/auction/types';
+import { AUCTION_CODE_RE, OWNER_TOKEN_RE, ROLE_LABEL, type Auction, type Team } from '@/shared/auction/types';
 
 /**
  * A team owner's room (website /auction/<code>/bid#t=<token>): the player
@@ -230,10 +230,7 @@ export default function OwnerBidScreen() {
       ) : null}
       {answer ? <ThemedText style={{ color: theme.danger }}>{answer}</ThemedText> : null}
 
-      <Card>
-        <ThemedText type="smallBold">Your squad</ThemedText>
-        {squadOf(a, me.id).length ? squadOf(a, me.id).map((p) => <PlayerLine key={p.id} a={a} p={p} onOpen={(x) => setCard(x.id)} />) : <ThemedText type="small">No players yet.</ThemedText>}
-      </Card>
+      <SquadCard a={a} team={me} onOpen={(id) => setCard(id)} />
       <Teams a={a} highlight={me.id} />
       <Feed a={a} />
       <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
@@ -241,7 +238,82 @@ export default function OwnerBidScreen() {
   );
 }
 
+/**
+ * The owner's own squad, in the app's colours so it reads on a light card and a dark one (the site owner, 15 Dec 2026:
+ * the old rows were the auction screen's dark-room colours on a light card). Totals first, then each player: photo, name,
+ * role and set (never the team: it is theirs), and what they went for.
+ */
+function SquadCard({ a, team, onOpen }: { a: Auction; team: Team; onOpen: (id: number) => void }) {
+  const theme = useTheme();
+  const squad = squadOf(a, team.id);
+  const m = teamMoney(team, a.players, a.settings);
+  const unit = a.settings.unit;
+  return (
+    <Card>
+      <View style={styles.squadHead}>
+        <View style={[styles.teamDot, { backgroundColor: team.color }]} />
+        <ThemedText type="smallBold" style={styles.flex}>
+          Your squad
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {`${squad.length} of ${a.settings.maxSquad}`}
+        </ThemedText>
+      </View>
+      <View style={[styles.totals, { backgroundColor: theme.backgroundSelected }]}>
+        <View style={styles.total}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Spent
+          </ThemedText>
+          <ThemedText type="smallBold">{money(m.spent, unit)}</ThemedText>
+        </View>
+        <View style={styles.total}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Left
+          </ThemedText>
+          <ThemedText type="smallBold">{money(m.left, unit)}</ThemedText>
+        </View>
+      </View>
+      {squad.length ? (
+        squad.map((p, i) => (
+          <Pressable
+            key={p.id}
+            onPress={() => onOpen(p.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.name}, ${money(p.price, unit)}, open their card`}
+            style={({ pressed }) => [styles.squadRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }, pressed && { opacity: 0.7 }]}>
+            <Photo a={a} p={p} size={40} radius={20} />
+            <View style={styles.flex}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                {p.name}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                {[p.role ? ROLE_LABEL[p.role] : null, p.set].filter(Boolean).join(' · ') || 'Player'}
+              </ThemedText>
+            </View>
+            {p.retained && !p.price ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Pre-selected
+              </ThemedText>
+            ) : (
+              <ThemedText type="smallBold">{money(p.price, unit)}</ThemedText>
+            )}
+          </Pressable>
+        ))
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          No players yet. Players you win show here.
+        </ThemedText>
+      )}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  squadHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  teamDot: { width: 12, height: 12, borderRadius: 6 },
+  totals: { flexDirection: 'row', borderRadius: 12, padding: Spacing.two, gap: Spacing.three },
+  total: { flex: 1, gap: 2 },
+  squadRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56, paddingVertical: Spacing.one },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   customRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
