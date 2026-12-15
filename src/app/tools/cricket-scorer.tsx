@@ -2,6 +2,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
+import { YourScores } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
 
 import { Button } from '@/components/button';
@@ -543,7 +544,13 @@ export default function CricketScorerScreen() {
 
   if (match === undefined) return <Screen key="wait">{null}</Screen>;
   // Different keys, so starting a match opens the scorer at the top, not where setup was scrolled to.
-  if (!match || !view) return <Screen key="setup">{<Setup onStart={save} />}</Screen>;
+  if (!match || !view)
+    return (
+      <Screen key="setup">
+        <YourScores kind="cricket" />
+        <Setup onStart={save} />
+      </Screen>
+    );
 
   const cur = view.current;
   const need = view.needs[0] ?? null;

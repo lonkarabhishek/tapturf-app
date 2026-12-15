@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { YourTournaments } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
 
 import { Button } from '@/components/button';
@@ -219,6 +220,7 @@ export default function NewTournamentScreen() {
           </ThemedText>
         </Card>
       ) : null}
+      <YourTournaments />
       <Assist
         form={form()}
         userId={session?.user.id ?? null}

@@ -5,7 +5,7 @@ import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-nati
 
 import { askGoogle } from '@/components/live-panel';
 import { NightLook, type LookProps } from '@/components/login-night';
-import { readKey, writeKey } from '@/lib/store';
+import { writeKey } from '@/lib/store';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { appleAvailable, currentAuth, signInWithApple } from '@/lib/auth';
 

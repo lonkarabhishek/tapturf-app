@@ -2,6 +2,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
+import { YourScores } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
 
 import { BoardSetup } from '@/components/board-setup';
@@ -167,6 +168,7 @@ export default function SportScoreboardScreen() {
   if (!board || !view)
     return (
       <Screen>
+        <YourScores kind="boards" />
         <BoardSetup onStart={save} first={first} wallNow={wallNow} />
       </Screen>
     );

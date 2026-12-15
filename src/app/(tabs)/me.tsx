@@ -17,6 +17,7 @@ import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { appleAvailable, signInWithApple, signOut, useSession } from '@/lib/auth';
+import { TOURNAMENT_GROUPS, tournamentGroup } from '@/components/yours-box';
 import { ago, fetchHome, fetchPlayed, fetchProfile, gameOver, type Home, type MyGame, type Played, type Profile } from '@/lib/me';
 import { ownTitle } from '@/lib/games';
 import { fetchPassport, type PlaceStamp } from '@/lib/passport';
@@ -643,18 +644,6 @@ function GamesTab({ d }: { d: Data }) {
 }
 
 /** The Me tab's tournaments and auctions grouped by state (the site owner, 15 Dec 2026): the ones that can still change open, finished ones folded. */
-type TournamentGroup = 'live' | 'on' | 'soon' | 'done';
-const TOURNAMENT_GROUPS: { key: TournamentGroup; label: string; open: boolean }[] = [
-  { key: 'live', label: 'Live now', open: true },
-  { key: 'on', label: 'In progress', open: true },
-  { key: 'soon', label: 'Not started', open: true },
-  { key: 'done', label: 'Finished', open: false },
-];
-function tournamentGroup(t: { played: number; fixtures: number; liveNow: number }): TournamentGroup {
-  if (t.liveNow > 0) return 'live';
-  if (t.fixtures > 0 && t.played >= t.fixtures) return 'done';
-  return t.played > 0 ? 'on' : 'soon';
-}
 type AuctionGroup = 'live' | 'paused' | 'soon' | 'done';
 const AUCTION_GROUPS: { key: AuctionGroup; label: string; open: boolean }[] = [
   { key: 'live', label: 'Live now', open: true },
