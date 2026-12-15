@@ -103,7 +103,7 @@ The privacy page (tapturf.in/privacy) already says that a phone sign-in's code i
 ```
 TapTurf helps people find sports turfs, join local games and score matches. No payments are taken in the app; players contact turfs directly by call or WhatsApp.
 
-No account is needed to look around: on the first screen tap "Explore as a guest". (The sign-in screen comes back each time the app is opened while signed out; "Explore as a guest" is always on it.)
+No account is needed to look around: on the first screen tap "Explore as a guest". The app then opens straight in for a week.
 - Turfs tab: turfs near you, a turf's page with Call and WhatsApp.
 - Tools tab: Cricket toss, Live cricket scorer, scoreboards for other sports, team generator. "Live" in Tools lists live scores, tournaments and player auctions.
 - The search icon at the top right of Home, Games, Tools and Me finds turfs, games, auctions and tools.
@@ -112,7 +112,7 @@ Signed in (Sign in with Apple is quickest): Games tab to ask to join or host a g
 
 The "auction" is a team draft for amateur cricket leagues: team owners pick players with points. Nothing is bought, sold or paid, and no money changes hands in the app.
 
-Safety: on any player's profile and on a join request, "Block or report". Settings > Blocked players to unblock. Reports reach us in the app.
+Safety: TapTurf's terms (tapturf.in/terms, linked on the sign-in screen) have zero tolerance for objectionable content and abusive users. On any player's profile, on a join request and on a game page there is "Block or report": a report reaches us at once and we act on it within 24 hours; a block stops both people from reaching each other (no join requests, no tags). Settings > Blocked players to unblock.
 Account deletion: Me > Settings > Delete my account.
 Home-screen widgets (My next game, Quick tools) are optional extras.
 ```

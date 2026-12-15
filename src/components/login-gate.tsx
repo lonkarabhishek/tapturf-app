@@ -5,7 +5,7 @@ import { AccessibilityInfo, Alert, Platform, StyleSheet, View } from 'react-nati
 
 import { askGoogle } from '@/components/live-panel';
 import { NightLook, type LookProps } from '@/components/login-night';
-import { writeKey } from '@/lib/store';
+import { readKey, writeKey } from '@/lib/store';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { appleAvailable, currentAuth, signInWithApple, warmGoogle } from '@/lib/auth';
 
@@ -15,16 +15,23 @@ export const GATE_KEY = 'tapturf_first_start_done_v1';
 const SITE = 'https://www.tapturf.in';
 
 /**
- * Should the sign-in screen show at this start? Whenever nobody is signed in, guests too (his ask, 15 Dec 2026:
- * "If not signed in, can we show Sign in screen please whenever someone opens?"). Explore as a guest is still on it.
- * Only at a cold start: coming back to the app from the background keeps a guest where they were.
+ * Should the sign-in screen show at this start? Whenever nobody is signed in (his ask, 15 Dec 2026: "If not signed
+ * in, can we show Sign in screen please whenever someone opens?"), except for 7 days after "Explore as a guest" was
+ * picked on this phone (his "Do all three" the same day, so a guest, and App Review, is not asked at every open).
+ * Only at a cold start: coming back to the app from the background keeps a guest where they were. A sign-in forgets
+ * the guest choice, so signing out brings the screen back at the next open.
  */
+const GUEST_KEY = 'tapturf_guest_at_v1';
+const GUEST_DAYS = 7;
+
 export async function needsGate(): Promise<boolean> {
   if (await currentAuth()) {
     await writeKey(GATE_KEY, '1');
+    await writeKey(GUEST_KEY, '');
     return false;
   }
-  return true;
+  const at = Number((await readKey(GUEST_KEY)) || 0);
+  return !(at > 0 && Date.now() - at < GUEST_DAYS * 24 * 3600 * 1000);
 }
 
 /**
@@ -97,7 +104,7 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
       void openPhoneSheet('signin').then((ok) => {
         if (ok) void finish();
       }),
-    onGuest: () => void finish(),
+    onGuest: () => void writeKey(GUEST_KEY, String(Date.now())).then(finish),
     onLegal: (path) => void WebBrowser.openBrowserAsync(`${SITE}${path}`).catch(() => {}),
   };
   return (
