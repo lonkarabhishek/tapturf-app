@@ -1,7 +1,7 @@
 import { deskSecret, ownerToken } from '@/lib/auctionStore';
 import { addDaysIST, todayIST } from '@/lib/games';
 import { fetchIncoming, fetchMyGames, gameOver, type GameRequest, type Home, type HomeAuction, type MyGame, type Played } from '@/lib/me';
-import { readKey } from '@/lib/store';
+import { readKey, writeKey } from '@/lib/store';
 import { derive, restoreMatch } from '@/shared/cricket/scoring';
 
 /**
@@ -39,12 +39,33 @@ export type Focus = {
 const MATCH_KEY = 'tapturf_app_match_v1';
 
 /** The cricket match on this phone's scorer, when one is under way. */
+const HIDDEN_KEY = 'tapturf_home_hidden_v1';
+
+/** A scorer match the person deleted the live scorecard of: Home no longer offers to resume it (the site owner, 15 Dec 2026). */
+export async function hideFromHome(matchId: string): Promise<void> {
+  let list: string[] = [];
+  try {
+    list = (JSON.parse((await readKey(HIDDEN_KEY)) || '[]') as unknown[]).filter((x): x is string => typeof x === 'string');
+  } catch {
+    list = [];
+  }
+  if (!list.includes(matchId)) await writeKey(HIDDEN_KEY, JSON.stringify([matchId, ...list].slice(0, 50)));
+}
+
+async function hidden(): Promise<string[]> {
+  try {
+    return (JSON.parse((await readKey(HIDDEN_KEY)) || '[]') as unknown[]).filter((x): x is string => typeof x === 'string');
+  } catch {
+    return [];
+  }
+}
+
 export async function scoringFocus(): Promise<Focus | null> {
   const raw = await readKey(MATCH_KEY).catch(() => null);
   if (!raw) return null;
   try {
     const m = restoreMatch(JSON.parse(raw));
-    if (!m) return null;
+    if (!m || (await hidden()).includes(m.id)) return null;
     const v = derive(m);
     if (v.status === 'done') return null;
     // A setup left alone for a day is not "in the middle of" anything.

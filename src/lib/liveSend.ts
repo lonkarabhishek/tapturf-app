@@ -5,6 +5,8 @@ import { AppState } from 'react-native';
 import { API_BASE } from '@/config';
 import { readKey, writeKey } from '@/lib/store';
 import { currentAuth } from '@/lib/auth';
+import { hideFromHome } from '@/lib/focus';
+import { forgetRecentLive } from '@/lib/recentLive';
 import { LIVE_CODE_RE, LIVE_RETRY_MS, LIVE_SEND_EVERY_MS, LIVE_SEND_TIMEOUT_MS, liveUrl } from '@/shared/live/types';
 
 /**
@@ -124,10 +126,15 @@ export async function deleteLive(code: string, secret: string): Promise<'ok' | s
   const all = await readSecrets();
   delete all[code];
   await writeKey(SECRETS_KEY, JSON.stringify(all));
+  await forgetRecentLive(code);
   for (const k of [keyFor('m'), keyFor('b')]) {
     try {
       const l = JSON.parse((await readKey(k)) || 'null') as LiveLink | null;
-      if (l && l.code === code) await writeKey(k, '');
+      if (l && l.code === code) {
+        await writeKey(k, '');
+        // Home stops offering to resume the match whose scorecard was deleted (src/lib/focus.ts).
+        await hideFromHome(l.matchId);
+      }
     } catch {
       /* nothing to clear */
     }

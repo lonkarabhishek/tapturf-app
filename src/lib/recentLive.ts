@@ -1,7 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { readAuction } from '@/lib/auctionApi';
+import { fetchFollowed } from '@/lib/follow';
 import { readKey, writeKey } from '@/lib/store';
+import { fetchTournament } from '@/lib/tournament';
 
 /**
  * The one live thing this phone looked at last (the site owner, 14 Dec 2026: "if someone was recently viewing some
@@ -30,12 +33,47 @@ async function read(): Promise<RecentLive | null> {
   }
 }
 
-/** The last one, read each time Home is shown. */
+/** Forget it: the person deleted or took down this live score, tournament or auction (the site owner, 15 Dec 2026). */
+export async function forgetRecentLive(code: string): Promise<void> {
+  const r = await read();
+  if (r && r.code === code) await writeKey(KEY, '').catch(() => {});
+}
+
+/** Whether it is still there on TapTurf (a deleted live score, a tournament or auction taken down is not). Unknown: kept. */
+async function stillThere(r: RecentLive): Promise<boolean> {
+  try {
+    if (r.kind === 'live') {
+      const f = await fetchFollowed(r.code);
+      return f.ok ? f.value.status !== 'stopped' && f.value.status !== 'expired' : !/does not exist/.test(f.error);
+    }
+    if (r.kind === 'tournament') {
+      const t = await fetchTournament(r.code);
+      return t.ok || (t.status !== 404 && t.status !== 410);
+    }
+    const a = await readAuction(r.code);
+    return a !== 'gone' && !(a && a.status === 'removed');
+  } catch {
+    return true;
+  }
+}
+
+/** The last one, read each time Home is shown, and dropped once TapTurf says it is gone. */
 export function useRecentLive(): RecentLive | null {
   const [r, setR] = useState<RecentLive | null>(null);
   useFocusEffect(
     useCallback(() => {
-      void read().then(setR);
+      let live = true;
+      void read().then(async (x) => {
+        if (!live) return;
+        setR(x);
+        if (x && !(await stillThere(x))) {
+          await forgetRecentLive(x.code);
+          if (live) setR(null);
+        }
+      });
+      return () => {
+        live = false;
+      };
     }, []),
   );
   return r;

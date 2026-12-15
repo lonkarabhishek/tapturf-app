@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { changeTournament } from '@/lib/tournamentDesk';
 import { forgetTournament } from '@/lib/tournamentHost';
+import { forgetRecentLive } from '@/lib/recentLive';
 import { NAME_MAX, SHORT_MAX, TEAM_MAX, type Op, type Tournament } from '@/shared/tournament/types';
 
 /**
@@ -98,6 +99,7 @@ export function ManageSheet({ open, onClose, t, role, onChanged }: { open: boole
           setBusy(false);
           if (!r.ok) return setNote({ text: r.error, bad: true });
           await forgetTournament(t.code);
+          await forgetRecentLive(t.code);
           onClose();
           router.replace('/live');
         },

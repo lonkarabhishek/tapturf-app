@@ -27,6 +27,7 @@ import type { PlayerHit } from '@/lib/gameEdit';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
 import { bidChoices, bidCheck, money, teamMoney, totals } from '@/shared/auction/rules';
+import { forgetRecentLive } from '@/lib/recentLive';
 import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
 
 /**
@@ -564,6 +565,7 @@ export default function AuctionDeskScreen() {
                   { op: 'remove' },
                   () => {
                     void forgetDesk(code);
+                    void forgetRecentLive(code);
                     router.replace('/auctions');
                   },
                 )
