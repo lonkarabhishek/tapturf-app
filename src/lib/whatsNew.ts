@@ -16,7 +16,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'Repeat a game every week or month when you host, or host a past game again.',
       'Block or report a player from their profile, a request or a game.',
       'Add players by name or tag TapTurf players when you set up a match to score.',
-      'Home shows a little sun, cloud or rain where you are, if location is on.',
     ],
   },
 ];
