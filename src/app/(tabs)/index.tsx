@@ -4,6 +4,7 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { SearchButton } from '@/components/search-button';
 import { askSignIn } from '@/components/live-panel';
 import { ModeSwitch } from '@/components/mode-switch';
 import { MyStatsCard } from '@/components/my-stats';
@@ -675,6 +676,7 @@ function PlayHome() {
             {signedIn && first ? first : 'TapTurf'}
           </ThemedText>
         </View>
+        <SearchButton />
         {signedIn ? (
           <Pressable onPress={() => router.push('/me')} accessibilityRole="button" accessibilityLabel="Open Me" style={[styles.helloAvatar, { backgroundColor: theme.primary }]}>
             {photo ? <Image source={{ uri: photo }} style={styles.helloAvatarImg} contentFit="cover" /> : <ThemedText style={styles.helloInitial}>{(first ?? 'T')[0].toUpperCase()}</ThemedText>}

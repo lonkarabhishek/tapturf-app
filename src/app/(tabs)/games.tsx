@@ -4,6 +4,7 @@ import { LayoutAnimation, Linking, Pressable, ScrollView, StyleSheet, View } fro
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SearchButton } from '@/components/search-button';
 import { AskButton } from '@/components/ask-panel';
 import { Card } from '@/components/card';
 import { FilterBar, FilterChip, FilterPicker } from '@/components/filter-bar';
@@ -212,7 +213,7 @@ export default function GamesScreen() {
 
   return (
     <View style={styles.page}>
-      <Screen title="Games" subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh} onScrollY={onScrollY}>
+      <Screen title="Games" titleRight={<SearchButton />} subtitle="Pickup games looking for players." refreshing={refreshing} onRefresh={refresh} onScrollY={onScrollY}>
         <BallSegmented
           options={[
             { value: 'discover', label: 'Discover' },

@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { SearchButton } from '@/components/search-button';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askGoogle, askSignIn } from '@/components/live-panel';
@@ -159,7 +160,16 @@ export default function MeScreen() {
   if (d.profile.closing) return <ClosingGate due={d.profile.closing} onKept={() => void read()} />;
 
   return (
-    <Screen title="Me" titleRight={<Bell count={inboxCounts(d).requests + inboxCounts(d).alerts} />} refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen
+      title="Me"
+      titleRight={
+        <View style={styles.topBtns}>
+          <SearchButton />
+          <Bell count={inboxCounts(d).requests + inboxCounts(d).alerts} />
+        </View>
+      }
+      refreshing={refreshing}
+      onRefresh={() => void refresh()}>
       <ProfileCard profile={d.profile} played={d.played} sports={d.sports} onSports={() => setTab('stats')} />
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
@@ -765,6 +775,7 @@ function MatchesTab({ d }: { d: Data }) {
 }
 
 const styles = StyleSheet.create({
+  topBtns: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   appleBtn: { height: 50, width: '100%' },
   flex: { flex: 1 },
   center: { textAlign: 'center' },

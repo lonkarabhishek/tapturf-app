@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { SearchButton } from '@/components/search-button';
 import { BatTabs } from '@/components/bat-tabs';
 import { Icon } from '@/components/icons';
 import { ScoreMatchCard } from '@/components/score-sheet';
@@ -55,7 +56,7 @@ export default function ToolsScreen() {
   };
 
   return (
-    <Screen title="Tools" subtitle="Free, and most need no sign-in. Tap the star on a tool to keep it in Favourites and on Home.">
+    <Screen title="Tools" titleRight={<SearchButton />} subtitle="Free, and most need no sign-in. Tap the star on a tool to keep it in Favourites and on Home.">
       <ScoreMatchCard />
       {ready && saved !== undefined ? (
         <>
