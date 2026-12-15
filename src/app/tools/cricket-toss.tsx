@@ -3,7 +3,7 @@ import { markStep } from '@/lib/started';
 import { useTossSound } from '@/lib/tossSound';
 import { SoundButton } from '@/components/auction';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/app-text';
 
@@ -73,6 +73,14 @@ export default function CricketTossScreen() {
   const [samples, setSamples] = useState(() => flight('heads', 'heads'));
   const [prog] = useState(() => new Animated.Value(1));
   const [lift] = useState(() => new Animated.Value(0));
+  // The landing's sound waits for the coin's first touch of the ground (the website's ting lands with it).
+  const landing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (landing.current) clearTimeout(landing.current);
+    },
+    [],
+  );
 
   // Match Mode's teams from last time, kept on this phone only (as the website keeps them in the browser).
   useEffect(() => {
@@ -104,6 +112,9 @@ export default function CricketTossScreen() {
     const face = flip();
     haptic.tap();
     sound.play('flick');
+    // Easing.bounce first meets the ground at 1/2.75 of its fall.
+    if (landing.current) clearTimeout(landing.current);
+    landing.current = setTimeout(() => sound.play('land'), FLIGHT_MS * (0.45 + 0.55 / 2.75));
     setFrom(rest);
     setSamples(flight(rest, face));
     setResult(null);
@@ -118,7 +129,6 @@ export default function CricketTossScreen() {
         Animated.timing(lift, { toValue: 0, duration: FLIGHT_MS * 0.55, easing: Easing.bounce, useNativeDriver: true }),
       ]),
     ]).start(() => {
-      sound.play('land');
       haptic.heavy();
       setTimeout(() => haptic.success(), 120);
       setRest(face);
