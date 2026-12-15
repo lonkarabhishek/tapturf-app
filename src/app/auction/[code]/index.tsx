@@ -432,6 +432,10 @@ export default function AuctionWatchScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {"Team owners: open your team's bid link (the organiser sends it) from the Auctions page to bid from this phone."}
       </ThemedText>
+      {/* Said where amounts show (App Review, 15 Dec 2026): no real money is involved. */}
+      <ThemedText type="small" themeColor="textSecondary">
+        {'A team draft for a local league: purses and bids are points or play money for the auction only. Nothing is paid, bought or won on TapTurf.'}
+      </ThemedText>
       <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
     </Screen>
   );
