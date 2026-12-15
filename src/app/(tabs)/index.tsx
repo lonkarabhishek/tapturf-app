@@ -18,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { dayTitle, GameCard } from '@/components/game-card';
 import { ToolTiles } from '@/components/tool-tiles';
-import { pickFocus, scoringFocus, type Focus } from '@/lib/focus';
+import { hideFromHome, pickFocus, scoringFocus, type Focus } from '@/lib/focus';
 import { loadNearbyGames, type Nearby } from '@/lib/nearby';
 import { feedNearby, feedPlayer, refreshWidgets } from '@/lib/widgets';
 import { useLiveCard } from '@/lib/liveCard';
@@ -338,7 +338,7 @@ const FOCUS_ICON: Record<Focus['kind'], IconName> = {
 };
 
 /** The one card Home leads with (lib/focus.ts): what you are in the middle of, and the way back into it. */
-function FocusCard({ f }: { f: Focus }) {
+function FocusCard({ f, onHide }: { f: Focus; /** Resume scoring only: take this match off Home. */ onHide?: () => void }) {
   const go = (href: string) => {
     haptic.tap();
     router.push(href as Href);
@@ -375,6 +375,18 @@ function FocusCard({ f }: { f: Focus }) {
           </Pressable>
         ) : null}
       </View>
+      {f.kind === 'scoring' && onHide ? (
+        <Pressable
+          onPress={() => void hideFromHome(f.key.slice('scoring-'.length)).then(onHide)}
+          accessibilityRole="button"
+          accessibilityHint="The match stays in the scorer; Home stops showing it"
+          hitSlop={8}
+          style={styles.focusHide}>
+          <ThemedText type="small" style={{ color: dark ? '#1A1206' : 'rgba(255,255,255,0.85)', textDecorationLine: 'underline' }}>
+            Remove from Home
+          </ThemedText>
+        </Pressable>
+      ) : null}
     </LinearGradient>
   );
 }
@@ -653,7 +665,15 @@ function PlayHome() {
 
       {showStarted ? <GetStarted done={steps} onClose={started.close} /> : null}
       {signedIn ? <CompleteProfile /> : null}
-      {focus ? <FocusCard f={focus} /> : null}
+      {focus ? (
+        <FocusCard
+          f={focus}
+          onHide={() => {
+            setLocalFocus(null);
+            void readMine();
+          }}
+        />
+      ) : null}
       <QuickActions />
 
       {recent ? <RecentLiveCard r={recent} /> : null}
@@ -770,6 +790,7 @@ function PlayHome() {
 }
 
 const styles = StyleSheet.create({
+  focusHide: { alignSelf: 'center', marginTop: Spacing.two, minHeight: 32, justifyContent: 'center' },
   recent: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, minHeight: 64 },
   recentIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   focus: { borderRadius: 24, padding: Spacing.three, gap: Spacing.two },

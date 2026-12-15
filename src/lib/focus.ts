@@ -2,6 +2,7 @@ import { deskSecret, ownerToken } from '@/lib/auctionStore';
 import { addDaysIST, todayIST } from '@/lib/games';
 import { fetchIncoming, fetchMyGames, gameOver, type GameRequest, type Home, type HomeAuction, type MyGame, type Played } from '@/lib/me';
 import { readKey, writeKey } from '@/lib/store';
+import { api } from '@/lib/api';
 import { derive, restoreMatch } from '@/shared/cricket/scoring';
 
 /**
@@ -60,12 +61,31 @@ async function hidden(): Promise<string[]> {
   }
 }
 
+/** The scorer match's live link, when it has one, no longer exists on TapTurf (deleted or turned off). Unknown: false. */
+async function liveTakenDown(matchId: string): Promise<boolean> {
+  try {
+    const l = JSON.parse((await readKey('tapturf_app_live_link_v1_m')) || 'null') as { matchId?: string; code?: string; closed?: boolean } | null;
+    if (!l || l.matchId !== matchId || typeof l.code !== 'string') return false;
+    if (l.closed) return true;
+    const r = await api<{ status?: string }>(`/api/live/${l.code}`);
+    if (!r.ok) return r.status === 404 || r.status === 410;
+    return r.body?.status === 'stopped' || r.body?.status === 'expired';
+  } catch {
+    return false;
+  }
+}
+
 export async function scoringFocus(): Promise<Focus | null> {
   const raw = await readKey(MATCH_KEY).catch(() => null);
   if (!raw) return null;
   try {
     const m = restoreMatch(JSON.parse(raw));
     if (!m || (await hidden()).includes(m.id)) return null;
+    // Its live scorecard was taken down (here, on tapturf.in or on another phone): not offered any more.
+    if (await liveTakenDown(m.id)) {
+      await hideFromHome(m.id);
+      return null;
+    }
     const v = derive(m);
     if (v.status === 'done') return null;
     // A setup left alone for a day is not "in the middle of" anything.
