@@ -6,7 +6,8 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
  * squashing under it. Drawn with views (a felt-yellow ball, two white seams),
  * so it looks the same on every phone. size: the ball's width.
  */
-export function TennisBall({ size = 28, bounce = true }: { size?: number; bounce?: boolean }) {
+/** spin: its own endless turn (off where something else turns it, as the sign-in screen's ball, which turns as it rolls). */
+export function TennisBall({ size = 28, bounce = true, spin: turning = true }: { size?: number; bounce?: boolean; spin?: boolean }) {
   const [spin] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
 
@@ -18,13 +19,13 @@ export function TennisBall({ size = 28, bounce = true }: { size?: number; bounce
         Animated.timing(hop, { toValue: 0, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
       ]),
     );
-    turn.start();
+    if (turning) turn.start();
     if (bounce) jump.start();
     return () => {
       turn.stop();
       jump.stop();
     };
-  }, [spin, hop, bounce]);
+  }, [spin, hop, bounce, turning]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const lift = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.6] });
@@ -34,7 +35,10 @@ export function TennisBall({ size = 28, bounce = true }: { size?: number; bounce
   const line = Math.max(1.5, size * 0.07);
 
   return (
-    <View style={{ alignItems: 'center', height: bounce ? size * 1.75 : size, justifyContent: 'flex-end' }} accessibilityRole="progressbar" accessibilityLabel="Loading">
+    <View
+      style={{ alignItems: 'center', height: bounce ? size * 1.75 : size, justifyContent: 'flex-end' }}
+      accessibilityRole={turning || bounce ? 'progressbar' : undefined}
+      accessibilityLabel={turning || bounce ? 'Loading' : undefined}>
       <Animated.View style={{ transform: [{ translateY: bounce ? lift : 0 }, { rotate }] }}>
         <View style={[styles.ball, { width: size, height: size, borderRadius: size / 2 }]}>
           <View style={[styles.seam, { width: seam, height: seam, borderRadius: seam / 2, borderWidth: line, left: -seam * 0.55, top: (size - seam) / 2 }]} />

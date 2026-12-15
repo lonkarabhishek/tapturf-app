@@ -122,11 +122,14 @@ function useIn(still: boolean, ms: number, delay = 0) {
   return v;
 }
 
-/** A value that swings 0 to 1 and back for ever (still: 0.5). */
+/** A value that swings 0 to 1 and back for ever (still: 0.5). Each round carries on from where the last ended: by
+ * default a loop puts the value back to the one it was made with before every round, and that was midway, so the
+ * beams jumped there each time (his report from a phone, 15 Dec 2026: "its glitching i guess its restarting"). */
 function useSwing(still: boolean, ms: number) {
-  const [v] = useState(() => new Animated.Value(0.5));
+  const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (still) return v.setValue(0.5);
+    v.setValue(0);
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, {
@@ -142,6 +145,7 @@ function useSwing(still: boolean, ms: number) {
           useNativeDriver: true,
         }),
       ]),
+      { iterations: -1, resetBeforeIteration: false },
     );
     loop.start();
     return () => loop.stop();

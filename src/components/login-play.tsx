@@ -338,7 +338,7 @@ export function useNightPlay({
             },
           ],
         }}>
-        <TennisBall size={BALL} bounce={false} />
+        <TennisBall size={BALL} bounce={false} spin={false} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.count, { top: picH * 0.24, opacity: countFade }]}>
         <Text style={styles.countNum}>{count >= 2 ? String(count) : ''}</Text>
