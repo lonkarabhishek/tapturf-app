@@ -7,7 +7,7 @@ import { Text } from '@/components/app-text';
 import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { askSignIn } from '@/components/live-panel';
+import { askGoogle } from '@/components/live-panel';
 import { LoginTurf } from '@/components/login-turf';
 import { Spacing } from '@/constants/theme';
 import { readKey, writeKey } from '@/lib/store';
@@ -105,7 +105,8 @@ export function LoginGate({ onDone }: { onDone: () => void }) {
     if (busy) return;
     setBusy('google');
     try {
-      if (await askSignIn()) await finish();
+      // Straight into Google: this screen already offers Apple, Google and phone, so no second chooser (his report, 15 Dec 2026).
+      if (await askGoogle()) await finish();
     } finally {
       setBusy(null);
     }
