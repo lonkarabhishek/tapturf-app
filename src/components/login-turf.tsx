@@ -5,7 +5,8 @@ import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Polygon, Rad
  * fencing, a striped pitch, its lines and both goals. Drawn in the app (no
  * photo whose rights we'd need), in TapTurf's greens and cream.
  */
-export function LoginTurf({ width, height }: { width: number; height: number }) {
+/** ball: the small white ball on the spot (off on the sign-in screen, where the tennis ball is the one to play with). */
+export function LoginTurf({ width, height, ball = true }: { width: number; height: number; ball?: boolean }) {
   // The pitch in perspective: far edge at y 150 (narrow), near edge at y 330 (wide).
   const top = 150;
   const bot = 330;
@@ -92,8 +93,12 @@ export function LoginTurf({ width, height }: { width: number; height: number }) 
       </G>
 
       {/* A ball on the spot. */}
-      <Circle cx="198" cy="214" r="6" fill="#FFFDF6" />
-      <Ellipse cx="198" cy="221" rx="7" ry="2" fill="#0A120D" opacity="0.35" />
+      {ball ? (
+        <>
+          <Circle cx="198" cy="214" r="6" fill="#FFFDF6" />
+          <Ellipse cx="198" cy="221" rx="7" ry="2" fill="#0A120D" opacity="0.35" />
+        </>
+      ) : null}
     </Svg>
   );
 }

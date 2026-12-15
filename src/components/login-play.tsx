@@ -19,6 +19,7 @@ const GRAVITY = 2300; // px/s/s
 const KICK = 1150; // px/s up on a tap
 const BOUNCE = 0.42; // speed kept off the ground
 const WALL = 0.6; // speed kept off a side
+const ROLL = 240; // px/s/s the grass takes off a rolling ball
 const FINGER = 10; // half the width of the shadow a finger casts
 
 type P = { x: number; y: number };
@@ -195,11 +196,12 @@ export function useNightPlay({
       if (v.y > 260) {
         if (v.y > 900) tap(false);
         v.y = -v.y * BOUNCE;
-        v.x *= 0.8;
+        v.x *= 0.92;
       } else {
+        // On the ground it rolls on with what speed it has, slowed by the grass, until it comes to rest.
         v.y = 0;
-        v.x *= 0.9;
-        if (Math.abs(v.x) < 6) moving = false;
+        v.x -= Math.sign(v.x) * Math.min(Math.abs(v.x), ROLL * dt);
+        if (Math.abs(v.x) < 3) moving = false;
       }
     }
     turn.current += (v.x * dt * 180) / (Math.PI * R);

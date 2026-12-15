@@ -258,7 +258,7 @@ export function NightLook(p: LookProps) {
   return (
     <View ref={root} onLayout={onLayout} {...handlers} style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: '#030604' }]}>
       <Animated.View style={[styles.nightPic, { height: picH, opacity: lights }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <LoginTurf width={width} height={picH} />
+        <LoginTurf width={width} height={picH} ball={false} />
         {/* Shadow first: the night closes in from the top and the sides. */}
         <LinearGradient colors={['rgba(3,6,4,0.85)', 'rgba(3,6,4,0)']} style={[styles.vTop, { height: picH * 0.35 }]} />
         <LinearGradient colors={['rgba(3,6,4,0.7)', 'rgba(3,6,4,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.vSide, { left: 0, width: width * 0.22 }]} />

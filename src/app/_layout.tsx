@@ -95,11 +95,16 @@ export default function RootLayout() {
     setNews(null);
   };
   useEffect(() => {
-    needsGate()
+    // Read before needsGate, which marks it: is this the phone's first start?
+    const first = readKey(GATE_KEY)
+      .then((k) => k !== '1')
+      .catch(() => false);
+    first
+      .then(() => needsGate())
       .catch(() => false)
       // The sign-in screen is the first thing a new install shows: get today's version first (src/lib/launchUpdate.ts).
       .then(async (show) => {
-        if (show && Platform.OS !== 'web') await freshStartUpdate();
+        if (show && (await first) && Platform.OS !== 'web') await freshStartUpdate();
         return show;
       })
       .then((show) => {

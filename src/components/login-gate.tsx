@@ -9,17 +9,17 @@ import { readKey, writeKey } from '@/lib/store';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { appleAvailable, currentAuth, signInWithApple } from '@/lib/auth';
 
-/** Set once the first-start screen is done: signed in, or skipped. */
+/** Set once the sign-in screen was first done on this phone (signed in, or skipped): marks a first start (What's New, the update check). */
 export const GATE_KEY = 'tapturf_first_start_done_v1';
 
 const SITE = 'https://www.tapturf.in';
 
 /**
- * Should the first-start screen show? Only when it was never done on this
- * phone and nobody is signed in (people already signed in skip it).
+ * Should the sign-in screen show at this start? Whenever nobody is signed in, guests too (his ask, 15 Dec 2026:
+ * "If not signed in, can we show Sign in screen please whenever someone opens?"). Explore as a guest is still on it.
+ * Only at a cold start: coming back to the app from the background keeps a guest where they were.
  */
 export async function needsGate(): Promise<boolean> {
-  if ((await readKey(GATE_KEY)) === '1') return false;
   if (await currentAuth()) {
     await writeKey(GATE_KEY, '1');
     return false;
