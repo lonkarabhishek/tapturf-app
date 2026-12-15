@@ -118,7 +118,7 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
     const next: Last = { ...last, [sport]: { teamA: a, teamB: b, rules } };
     void writeKey(LAST_KEY, JSON.stringify(next));
     haptic.success();
-    markStep('score');
+    markStep('tool');
     onStart(
       newBoard(
         sport,

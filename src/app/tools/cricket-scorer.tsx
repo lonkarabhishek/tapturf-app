@@ -105,7 +105,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
         m = { ...m, events: [...m.events, { type: 'addPlayer', team, player, name: p.name, ...(p.tag ? { tag: { u: p.tag.u } } : {}) }] };
       }
     }
-    markStep('score');
+    markStep('tool');
     logToolUse('live_scorer', 'started', { once: m.id });
     // The tournament link is kept before the match starts, so the scorer finds it at once.
     if (handoff) void rememberLink(m.id, handoff).finally(() => onStart(m));

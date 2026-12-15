@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { markStep } from '@/lib/started';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
@@ -55,6 +56,7 @@ function flight(from: Face, to: Face) {
 }
 
 export default function CricketTossScreen() {
+  useEffect(() => markStep('tool'), []);
   const theme = useTheme();
   const [call, setCall] = useState<Face | null>(null);
   const [nudged, setNudged] = useState(false);

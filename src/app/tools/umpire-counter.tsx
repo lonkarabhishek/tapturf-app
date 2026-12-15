@@ -1,4 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { markStep } from '@/lib/started';
 import { useLiveCard } from '@/lib/liveCard';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
@@ -54,6 +55,7 @@ function buzz(kind: TapKind | 'undo' | 'innings', overDone: boolean) {
 }
 
 export default function UmpireCounterScreen() {
+  useEffect(() => markStep('tool'), []);
   const theme = useTheme();
   const [state, setState] = useState<UmpireState | null>(null);
   const [prefs, setPrefs] = useState<UmpirePrefs>(DEFAULT_PREFS);

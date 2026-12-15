@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { markStep } from '@/lib/started';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -16,6 +17,7 @@ const toRuns = (s: string) => (s === '' ? null : Number(s));
 
 /** Runs and overs for both sides in, run rates and net run rate out (the website's NrrCalculator). */
 export default function NrrCalculatorScreen() {
+  useEffect(() => markStep('tool'), []);
   const theme = useTheme();
   const [runsFor, setRunsFor] = useState('');
   const [oversFor, setOversFor] = useState('');

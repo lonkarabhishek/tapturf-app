@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { markStep } from '@/lib/started';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
@@ -15,6 +16,7 @@ import { DRAFT_KEY, EXPENSE_COPY as C, extraLine, freshSplit, headline, LIMITS, 
 
 /** Who played and what was paid in, who pays whom out (the website's ExpenseSplitter, same maths). */
 export default function ExpenseSplitterScreen() {
+  useEffect(() => markStep('tool'), []);
   const theme = useTheme();
   const [split, setSplit] = useState<Split | null>(null);
   const [copied, setCopied] = useState(false);

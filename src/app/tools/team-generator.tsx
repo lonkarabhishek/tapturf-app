@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { useMemo, useState } from 'react';
+import { markStep } from '@/lib/started';
+import { useMemo, useState, useEffect } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -19,6 +20,7 @@ const MAX_PLAYERS = 40;
 
 /** Names in, fair teams out (the website's TeamGenerator, same split logic). */
 export default function TeamGeneratorScreen() {
+  useEffect(() => markStep('tool'), []);
   const theme = useTheme();
   const [text, setText] = useState('');
   const [count, setCount] = useState<'2' | '3' | '4'>('2');

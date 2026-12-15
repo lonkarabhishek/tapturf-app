@@ -1,4 +1,5 @@
 import * as Sharing from 'expo-sharing';
+import { markStep } from '@/lib/started';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/app-text';
@@ -120,6 +121,7 @@ function ResultCard({ c, k }: { c: Form; k: number }) {
 }
 
 export default function ScorecardMakerScreen() {
+  useEffect(() => markStep('tool'), []);
   const [f, setF] = useState<Form>(EMPTY);
   const [battedFirst, setBattedFirst] = useState<'a' | 'b'>('a');
   const [ownResult, setOwnResult] = useState(false);

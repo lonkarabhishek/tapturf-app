@@ -8,16 +8,24 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import type { Step } from '@/lib/started';
 
-/** Home's "Get started" card for someone new (src/lib/started.ts): three real first steps, ticked as they happen. */
-const STEPS: { step: Step; icon: IconName; title: string; body: string; href: Href }[] = [
-  { step: 'turf', icon: 'pin', title: 'Find a turf near you', body: 'Prices, hours and a Call button', href: '/turfs' },
+/** Home's "Get started" card (src/lib/started.ts): real first steps, ticked as they happen. The photo step is for signed-in accounts. */
+const STEPS: { step: Step; icon: IconName; title: string; body: string; href: Href; account?: boolean }[] = [
+  { step: 'photo', icon: 'camera', title: 'Add a photo of you', body: "Players feel easier joining a game when they can see who's coming.", href: '/edit-profile', account: true },
   { step: 'game', icon: 'people', title: 'Join or host a game', body: 'Open spots near you, or post your own', href: '/games' },
-  { step: 'score', icon: 'bat', title: 'Score a match', body: 'Ball by ball, with a live link to share', href: '/tools/cricket-scorer' },
+  { step: 'turf', icon: 'pin', title: 'Find a turf near you', body: 'Prices, hours and a Call button', href: '/turfs' },
+  { step: 'tool', icon: 'bat', title: 'Try a free tool', body: 'Toss a coin, split teams or score a match', href: '/tools' },
 ];
 
-export function GetStarted({ done, onClose }: { done: Record<Step, boolean>; onClose: () => void }) {
+/** The steps shown: all of them signed in, the photo step only then. */
+export function stepsFor(signedIn: boolean) {
+  return STEPS.filter((s) => signedIn || !s.account);
+}
+
+export function GetStarted({ done, onClose, signedIn }: { done: Record<Step, boolean>; onClose: () => void; signedIn: boolean }) {
   const theme = useTheme();
-  const n = STEPS.filter((s) => done[s.step]).length;
+  const steps = stepsFor(signedIn);
+  const n = steps.filter((s) => done[s.step]).length;
+  const total = steps.length;
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
       <View style={styles.head}>
@@ -26,7 +34,7 @@ export function GetStarted({ done, onClose }: { done: Record<Step, boolean>; onC
             Get started
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {n === 0 ? 'Three things to try first' : `${n} of 3 done`}
+            {n === 0 ? `${total} things to try first` : `${n} of ${total} done`}
           </ThemedText>
         </View>
         <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Hide Get started" style={styles.close}>
@@ -34,9 +42,9 @@ export function GetStarted({ done, onClose }: { done: Record<Step, boolean>; onC
         </Pressable>
       </View>
       <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={[styles.fill, { width: `${(n / 3) * 100}%`, backgroundColor: theme.accent }]} />
+        <View style={[styles.fill, { width: `${(n / total) * 100}%`, backgroundColor: theme.accent }]} />
       </View>
-      {STEPS.map((s) => {
+      {steps.map((s) => {
         const on = done[s.step];
         return (
           <Pressable
@@ -56,7 +64,7 @@ export function GetStarted({ done, onClose }: { done: Record<Step, boolean>; onC
               <ThemedText type="smallBold" style={on && { textDecorationLine: 'line-through', color: theme.textSecondary }}>
                 {s.title}
               </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
                 {s.body}
               </ThemedText>
             </View>

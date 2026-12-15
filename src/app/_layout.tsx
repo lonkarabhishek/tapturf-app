@@ -14,6 +14,7 @@ import { Text } from '@/components/app-text';
 import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
 import { PhoneSheetHost } from '@/components/phone-sign-in';
 import { askAfterSignIn } from '@/lib/profileAsks';
+import { afterWelcome } from '@/lib/welcome';
 import { currentAuth, onAuthChange } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -50,6 +51,9 @@ export default function RootLayout() {
     let asking = false;
     const onSignedIn = async () => {
       await resumePush();
+      // Not over the welcome (src/components/welcome.tsx): its first time in the app, an account sees that first.
+      const who = await currentAuth();
+      if (who) await afterWelcome(who.userId);
       // The one-time asks for a missing phone number or email (src/lib/profileAsks.ts): after the notifications
       // question when that is asked now, else once the sign-in settles. Never two questions at once.
       if (asking || !(await pushNeverAsked())) {

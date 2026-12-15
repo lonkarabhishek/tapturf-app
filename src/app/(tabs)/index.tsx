@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { askSignIn } from '@/components/live-panel';
@@ -28,7 +28,9 @@ import { addDaysIST, ownTitle, todayIST } from '@/lib/games';
 import { loadAwards, type AwardItem } from '@/lib/home';
 import { fetchLiveBrowse, LIVE_POLL_MS, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { fetchHome, fetchPlayed, fetchProfile, type Played, type Profile } from '@/lib/me';
-import { GetStarted } from '@/components/get-started';
+import { GetStarted, stepsFor } from '@/components/get-started';
+import { Welcome } from '@/components/welcome';
+import { markWelcomeSeen, welcomeSeen } from '@/lib/welcome';
 import { useGetStarted } from '@/lib/started';
 import { useRecentLive, type RecentLive } from '@/lib/recentLive';
 import { CompleteProfile } from '@/components/complete-profile';
@@ -595,6 +597,18 @@ function PlayHome() {
   const today = todayIST();
   const signedIn = !!session;
   const d = mine.kind === 'ok' ? mine.data : null;
+  // The welcome, once per account on this phone (src/components/welcome.tsx), once the account is read.
+  const [welcome, setWelcome] = useState<{ id: string; name: string | null } | null>(null);
+  const accountId = d?.profile.id ?? null;
+  const accountName = d?.profile.name ?? null;
+  useEffect(() => {
+    if (!accountId) return;
+    let live = true;
+    void welcomeSeen(accountId).then((seen) => live && !seen && setWelcome({ id: accountId, name: accountName }));
+    return () => {
+      live = false;
+    };
+  }, [accountId, accountName]);
   const meta = session?.user.user_metadata as { full_name?: string; name?: string; avatar_url?: string } | undefined;
   const first = ((d?.profile.name || meta?.full_name || meta?.name || '').trim().split(/\s+/)[0] || null) as string | null;
   const photo = d?.profile.profile_image_url ?? null;
@@ -603,12 +617,14 @@ function PlayHome() {
   const focus = d ? d.focus : localFocus;
   const focusId = focus ? focus.key.slice(focus.key.indexOf('-') + 1) : null;
   const nextShown = d ? d.next.filter((e) => !focusId || !Object.values(e.href.params).includes(focusId)) : [];
-  // Get started: for someone new, until the three steps are done or the card is closed. Signed in, it waits for the
-  // account's numbers (no flash), counts a game the account already has, and stays away from regular players.
+  // Get started: for every account on its first time in the app (his word, 15 Dec 2026), until its steps are done or the
+  // card is closed. Signed in, it waits for the account's numbers (no flash) and ticks what the account already did.
   const st = started.state;
   const gameDone = !!st?.game || (d?.played?.games ?? 0) > 0 || !!d?.next.some((e) => e.kind === 'game');
-  const steps = { turf: !!st?.turf, game: gameDone, score: !!st?.score };
-  const showStarted = !!st && !st.closed && !(steps.turf && steps.game && steps.score) && (!signedIn || (!!d && (d.played?.games ?? 0) < 3));
+  // Already done on tapturf.in counts too: a photo on the account, a game played, joined or hosted.
+  const steps = { photo: !!st?.photo || !!d?.profile.profile_image_url, turf: !!st?.turf, game: gameDone, tool: !!st?.tool };
+  const allDone = stepsFor(signedIn).every((x) => steps[x.step]);
+  const showStarted = !!st && !st.closed && !allDone && (!signedIn || !!d);
 
   return (
     <Screen
@@ -663,7 +679,16 @@ function PlayHome() {
         </View>
       ) : null}
 
-      {showStarted ? <GetStarted done={steps} onClose={started.close} /> : null}
+      {welcome ? (
+        <Welcome
+          name={welcome.name}
+          onDone={() => {
+            void markWelcomeSeen(welcome.id);
+            setWelcome(null);
+          }}
+        />
+      ) : null}
+      {showStarted ? <GetStarted done={steps} onClose={started.close} signedIn={signedIn} /> : null}
       {signedIn ? <CompleteProfile /> : null}
       {focus ? (
         <FocusCard
