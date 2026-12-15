@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
+import { freshenPaused, LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
 import { Icon, sportIconName } from '@/components/icons';
 import { Loading, Notice } from '@/components/notice';
 import { ScoreSheet } from '@/components/score-sheet';
@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
-import { longPaused, splitDemos } from '@/lib/auctionDemo';
+import { longPaused, PAUSE_GRACE_MS, splitDemos } from '@/lib/auctionDemo';
 import { haptic } from '@/lib/haptics';
 import { fetchLastUpdates, fetchLiveBrowse, LIVE_POLL_MS, QUIET_MATCH_MS, stampText, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { useNow } from '@/components/game-parts';
@@ -231,7 +231,8 @@ export default function LiveScreen() {
       setError(r.error);
     }
     if (a.ok) {
-      const list = readAuctionBrowse(a.body)?.list ?? [];
+      // An auction resumed a moment ago is checked against its own fresh state (components/auction-cards.tsx).
+      const list = await freshenPaused(readAuctionBrowse(a.body)?.list ?? [], PAUSE_GRACE_MS);
       setAuctions(list);
       setBlocks(
         await readBlocks(

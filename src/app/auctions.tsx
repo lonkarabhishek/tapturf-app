@@ -9,7 +9,7 @@ import { Button } from '@/components/button';
 import { useNow } from '@/components/game-parts';
 import { Icon, type IconName } from '@/components/icons';
 import { Segmented } from '@/components/inputs';
-import { LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
+import { freshenPaused, LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
 import { Line, Section } from '@/components/me-parts';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -19,7 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/auth';
 import { myAuctions } from '@/lib/auctionApi';
-import { longPaused, splitDemos } from '@/lib/auctionDemo';
+import { longPaused, PAUSE_GRACE_MS, splitDemos } from '@/lib/auctionDemo';
 import { haptic } from '@/lib/haptics';
 import { stampText } from '@/lib/live';
 import { myDesks, readAuctionLink, saveOwner } from '@/lib/auctionStore';
@@ -97,7 +97,8 @@ export default function AuctionsScreen() {
       const b = readAuctionBrowse(r.body);
       const at = (r.body as { at?: unknown } | null)?.at;
       if (typeof at === 'number' && Number.isFinite(at)) setSkew(at - clock());
-      const all = b?.list ?? [];
+      // An auction resumed a moment ago is checked against its own fresh state (components/auction-cards.tsx).
+      const all = await freshenPaused(b?.list ?? [], PAUSE_GRACE_MS);
       setList(all);
       setError(null);
       setBlocks(await readBlocks(all.filter((c) => c.status === 'live' && !c.paused).map((c) => c.code)));

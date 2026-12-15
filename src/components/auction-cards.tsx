@@ -35,6 +35,37 @@ export async function readBlocks(codes: string[]): Promise<Record<string, OnBloc
   return out;
 }
 
+/**
+ * The shared list (GET /api/auction/browse) is kept up to half a minute and can be handed out a minute more while it
+ * is fetched again, so an auction resumed a moment ago can still read as paused for up to about 90 seconds (his
+ * report, 15 Dec 2026: "paused auction is live but didnt move to live ... I have to refresh twice or thrice"). The
+ * auctions it shows as paused or quiet (the 8 changed last) are read again from their own state, kept one second, and their
+ * status, pause and last change taken from there. Anything that cannot be read keeps what the list said.
+ */
+export async function freshenPaused(list: BrowseAuction[], quietMs: number): Promise<BrowseAuction[]> {
+  const now = Date.now();
+  // The ones changed most recently first: a short break that just ended is the usual case (an auction paused for days
+  // is warned and then finished by the website's 24-hour rule).
+  const doubt = list
+    .filter((c) => c.status === 'live' && (c.paused || now - c.updated >= quietMs - 60_000))
+    .sort((x, y) => y.updated - x.updated)
+    .slice(0, 8);
+  if (!doubt.length) return list;
+  const fresh = new Map<string, { status: BrowseAuction['status']; paused: boolean; updated: number } | 'removed'>();
+  await Promise.all(
+    doubt.map(async (c) => {
+      const v = await readAuction(c.code).catch(() => null);
+      if (!v) return;
+      if (v === 'gone' || v.status === 'removed') return void fresh.set(c.code, 'removed');
+      fresh.set(c.code, { status: v.status, paused: v.paused, updated: Math.max(c.updated, v.updated) });
+    }),
+  );
+  return list.flatMap((c) => {
+    const f = fresh.get(c.code);
+    return f === 'removed' ? [] : f ? [{ ...c, ...f }] : [c];
+  });
+}
+
 /** The auction's own logo (the website's lib/logo/logo.ts logoUrl), served by tapturf.in; only for a version over 0. */
 export const auctionLogoUrl = (code: string, v: number) => `${API_BASE}/api/auction/${encodeURIComponent(code)}/logo?v=${v}`;
 
