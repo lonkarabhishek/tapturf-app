@@ -26,7 +26,7 @@ import { OwnerTagField } from '@/components/owner-tag-field';
 import type { PlayerHit } from '@/lib/gameEdit';
 import { useSound, useStageSounds } from '@/lib/auctionSound';
 import { useAuction } from '@/lib/useAuction';
-import { bidChoices, bidCheck, money, totals } from '@/shared/auction/rules';
+import { bidChoices, bidCheck, money, teamMoney, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE, MAX_TEAMS, PLAYER_MAX, ROLE_LABEL, ROLES, type Manage, type Op, type Role } from '@/shared/auction/types';
 
 /**
@@ -281,79 +281,125 @@ export default function AuctionDeskScreen() {
           {a.status !== 'setup' ? <Block a={a} now={now} /> : null}
 
           {running && lot && lotPlayer ? (
-            <Card>
-              <ThemedText type="smallBold">Record a bid</ThemedText>
-              <View style={styles.wrap}>
-                {a.teams.map((x) => {
-                  const leads = lot.team === x.id;
-                  return (
-                    <Pressable
-                      key={x.id}
-                      onPress={() => setTeam(x.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: team === x.id }}
-                      style={[
-                        styles.teamChip,
-                        {
-                          borderColor: team === x.id ? theme.text : 'transparent',
-                          backgroundColor: theme.backgroundSelected,
-                          opacity: leads ? 0.5 : 1,
-                        },
-                      ]}>
-                      <Dot color={x.color} />
-                      <ThemedText type="small">{x.short || x.name}</ThemedText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View style={styles.row}>
-                {choices.map((c) => (
+            <>
+              <Card>
+                <ThemedText type="smallBold">Who raised?</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Tap the team that raised in the room. It records their bid of {money(choices[0] ?? 0, a.settings.unit)}, the next step.
+                </ThemedText>
+                <View style={styles.grid}>
+                  {a.teams.map((x) => {
+                    const leads = lot.team === x.id;
+                    const next = choices[0] ?? 0;
+                    const why = leads ? null : bidCheck(a, x, next, now);
+                    const can = !leads && why === 'ok' && !busy;
+                    const purse = teamMoney(x, a.players, a.settings).left;
+                    return (
+                      <Pressable
+                        key={x.id}
+                        onPress={() => {
+                          if (!can) return;
+                          haptic.tap();
+                          void run({ op: 'bid', player: lotPlayer.id, team: x.id, amount: next });
+                        }}
+                        disabled={!can}
+                        accessibilityRole="button"
+                        accessibilityLabel={leads ? `${x.name}, leading at ${money(lot.bid, a.settings.unit)}` : `${x.name} bids ${money(next, a.settings.unit)}`}
+                        accessibilityState={{ disabled: !can }}
+                        style={({ pressed }) => [
+                          styles.raiseTile,
+                          { backgroundColor: leads ? theme.backgroundSelected : theme.background, borderColor: leads ? theme.link : theme.border, opacity: !can && !leads ? 0.45 : 1 },
+                          pressed && { transform: [{ scale: 0.97 }] },
+                        ]}>
+                        <View style={[styles.raiseBar, { backgroundColor: x.color }]} />
+                        <ThemedText type="smallBold" numberOfLines={1}>
+                          {x.short || x.name}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                          {money(purse, a.settings.unit)} left
+                        </ThemedText>
+                        <ThemedText type="smallBold" style={{ color: leads ? theme.link : theme.text }} numberOfLines={1}>
+                          {leads ? 'Leading' : why === 'ok' ? `Bid ${money(next, a.settings.unit)}` : why === 'purse' ? 'No purse' : why === 'squad' ? 'Squad full' : '—'}
+                        </ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Card>
+              <Card>
+                <ThemedText type="smallBold">Record a bid</ThemedText>
+                <View style={styles.wrap}>
+                  {a.teams.map((x) => {
+                    const leads = lot.team === x.id;
+                    return (
+                      <Pressable
+                        key={x.id}
+                        onPress={() => setTeam(x.id)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: team === x.id }}
+                        style={[
+                          styles.teamChip,
+                          {
+                            borderColor: team === x.id ? theme.text : 'transparent',
+                            backgroundColor: theme.backgroundSelected,
+                            opacity: leads ? 0.5 : 1,
+                          },
+                        ]}>
+                        <Dot color={x.color} />
+                        <ThemedText type="small">{x.short || x.name}</ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={styles.row}>
+                  {choices.map((c) => (
+                    <Button
+                      key={c}
+                      label={money(c, a.settings.unit)}
+                      variant="secondary"
+                      onPress={() =>
+                        chosen
+                          ? void run({
+                              op: 'bid',
+                              player: lotPlayer.id,
+                              team: chosen.id,
+                              amount: c,
+                            })
+                          : Alert.alert('Pick a team', 'Tap the team that called this bid first.')
+                      }
+                      disabled={busy || !chosen || bidCheck(a, chosen, c, now) !== 'ok'}
+                    />
+                  ))}
+                </View>
+                {chosen && choices[0] && bidCheck(a, chosen, choices[0], now) !== 'ok' && bidCheck(a, chosen, choices[0], now) !== 'low' ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {errorText(bidCheck(a, chosen, choices[0], now) as never)}
+                  </ThemedText>
+                ) : null}
+                <View style={styles.row}>
                   <Button
-                    key={c}
-                    label={money(c, a.settings.unit)}
+                    label={lot.bid != null ? `Sold for ${money(lot.bid, a.settings.unit)}` : 'Sold'}
+                    onPress={() => void run({ op: 'sold', player: lotPlayer.id }, () => setTeam(null))}
+                    disabled={busy || lot.bid == null}
+                  />
+                  <Button
+                    label="Unsold"
                     variant="secondary"
                     onPress={() =>
-                      chosen
-                        ? void run({
-                            op: 'bid',
-                            player: lotPlayer.id,
-                            team: chosen.id,
-                            amount: c,
-                          })
-                        : Alert.alert('Pick a team', 'Tap the team that called this bid first.')
+                      // With a bid on the table, Unsold throws it away: ask first. With none, it is the usual next step.
+                      lot.bid != null
+                        ? confirm('Mark unsold?', `The bid of ${money(lot.bid, a.settings.unit)} will be dropped.`, 'Unsold', { op: 'unsold', player: lotPlayer.id }, () => setTeam(null))
+                        : void run({ op: 'unsold', player: lotPlayer.id }, () => setTeam(null))
                     }
-                    disabled={busy || !chosen || bidCheck(a, chosen, c, now) !== 'ok'}
+                    disabled={busy}
                   />
-                ))}
-              </View>
-              {chosen && choices[0] && bidCheck(a, chosen, choices[0], now) !== 'ok' && bidCheck(a, chosen, choices[0], now) !== 'low' ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {errorText(bidCheck(a, chosen, choices[0], now) as never)}
-                </ThemedText>
-              ) : null}
-              <View style={styles.row}>
-                <Button
-                  label={lot.bid != null ? `Sold for ${money(lot.bid, a.settings.unit)}` : 'Sold'}
-                  onPress={() => void run({ op: 'sold', player: lotPlayer.id }, () => setTeam(null))}
-                  disabled={busy || lot.bid == null}
-                />
-                <Button
-                  label="Unsold"
-                  variant="secondary"
-                  onPress={() =>
-                    // With a bid on the table, Unsold throws it away: ask first. With none, it is the usual next step.
-                    lot.bid != null
-                      ? confirm('Mark unsold?', `The bid of ${money(lot.bid, a.settings.unit)} will be dropped.`, 'Unsold', { op: 'unsold', player: lotPlayer.id }, () => setTeam(null))
-                      : void run({ op: 'unsold', player: lotPlayer.id }, () => setTeam(null))
-                  }
-                  disabled={busy}
-                />
-              </View>
-              <View style={styles.row}>
-                <Button label="+10 s" variant="secondary" onPress={() => void run({ op: 'extend', seconds: 10 })} disabled={busy || a.paused} />
-                <Button label={a.paused ? 'Resume' : 'Pause'} variant="secondary" onPress={() => void run({ op: a.paused ? 'resume' : 'pause' })} disabled={busy} />
-              </View>
-            </Card>
+                </View>
+                <View style={styles.row}>
+                  <Button label="+10 s" variant="secondary" onPress={() => void run({ op: 'extend', seconds: 10 })} disabled={busy || a.paused} />
+                  <Button label={a.paused ? 'Resume' : 'Pause'} variant="secondary" onPress={() => void run({ op: a.paused ? 'resume' : 'pause' })} disabled={busy} />
+                </View>
+              </Card>
+            </>
           ) : null}
 
           {running && !lot ? (
@@ -646,6 +692,9 @@ export default function AuctionDeskScreen() {
 }
 
 const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  raiseTile: { width: '48%', flexGrow: 1, minHeight: 92, borderRadius: 16, borderWidth: 1.5, padding: Spacing.three, paddingTop: Spacing.three + 4, gap: 2, overflow: 'hidden' },
+  raiseBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 5 },
   takeDown: {
     minHeight: 48,
     borderWidth: 1.5,

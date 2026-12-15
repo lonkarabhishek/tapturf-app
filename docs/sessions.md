@@ -1053,3 +1053,4 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - If the phone already holds another match, it asks first; the old match stops here and its live link keeps its last score (never deleted).
 - Checked in a browser with a stand-in tournament: the desk, the filled-in scorer, the live link and the link request (live_link, id 6, the link's code). Not tested on a phone or against the real tournament.
 - Not yet in the app (still on tapturf.in): typing a result by hand, "Start again with a new scorecard", putting an existing scorecard on a match, Toss from a match, editing or moving matches, settings, helpers, awards.
+- Auction desk: "Who raised?" grid above Record a bid: one big tile per team (colour, purse left, the next bid); one tap records that team's bid at the next step. Leading team and teams that can't bid are greyed with the reason. Web run with a stand-in: the tap sent bid team=2 at the next amount.
