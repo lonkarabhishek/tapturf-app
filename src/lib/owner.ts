@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { useSession } from '@/lib/auth';
+import { currentAuth, useSession } from '@/lib/auth';
 import { readKey, writeKey } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { parseOwner, type OwnerSlots, type SlotChange } from '@/shared/availability/slots';
@@ -12,8 +12,9 @@ import { parseOwner, type OwnerSlots, type SlotChange } from '@/shared/availabil
  * (public._caller_key: a Google sign-in, amr oauth, which is how the app
  * signs in) and checks the turf's ownership on the server, so nothing here
  * grants access: a call for a turf this account does not manage answers
- * { error: 'forbidden' }. p_token is null because the app has no phone
- * (Firebase) sign-in.
+ * { error: 'forbidden' }. A phone sign-in sends its Firebase ID token as
+ * p_token, which the database checks with Google (as the website's lib/my/client.ts does); a Google or Apple sign-in
+ * sends null and rides along as the Supabase session.
  *
  * Who manages a turf is decided only by TapTurf: a claim approved by the
  * admin (or matched to the turf's listed number on the website). The app
@@ -21,7 +22,8 @@ import { parseOwner, type OwnerSlots, type SlotChange } from '@/shared/availabil
  */
 
 export async function ownerRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, { p_token: null, ...args });
+  const a = await currentAuth();
+  const { data, error } = await supabase().rpc(fn, { p_token: a?.via === 'phone' ? a.token : null, ...args });
   if (error) throw new Error(error.message);
   return data as T;
 }
@@ -72,7 +74,7 @@ async function claimedTurfs(): Promise<Venue[]> {
 
 /**
  * Why the last check found nothing to manage, for the Me tab: 'not_signed'
- * when the database did not take this session as a Google sign-in, 'error'
+ * when the database did not take this sign-in (Google, Apple or phone), 'error'
  * when the call failed, null when it answered.
  */
 let lastProblem: { kind: 'not_signed' | 'error'; detail: string } | null = null;

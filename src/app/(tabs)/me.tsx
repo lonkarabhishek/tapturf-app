@@ -196,8 +196,7 @@ function OwnerAccess() {
     );
   }
   if (owner?.pending.length) return <Line icon="hourglass" title="Turf claim waiting" body={`TapTurf is checking: ${owner.pending.map((p) => p.name).join(', ')}`} />;
-  if (problem?.kind === 'not_signed')
-    return <Line icon="warning" title="Turf tools could not confirm this sign-in" body="TapTurf did not take this session as a Google sign-in. Sign out and sign in with Google again." />;
+  if (problem?.kind === 'not_signed') return <Line icon="warning" title="Turf tools could not confirm this sign-in" body="TapTurf could not confirm who is signed in. Sign out and sign in again." />;
   if (problem?.kind === 'error') return <Line icon="warning" title="Could not check turf owner access" body={problem.detail.slice(0, 160)} />;
   return null;
 }
