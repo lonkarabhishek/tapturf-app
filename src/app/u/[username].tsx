@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { BlockSheet } from '@/components/block-sheet';
@@ -20,7 +20,7 @@ import { fetchProfile } from '@/lib/me';
 import { shortDay } from '@/lib/passport';
 import { fetchProfileExtras, fetchPublicProfile, joined, profileUrl, type ProfileExtras, type PublicProfile } from '@/lib/profile';
 import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/career';
-import { KindChips } from '@/components/kind-chips';
+import { KindSelect } from '@/components/kind-chips';
 import type { MatchKind } from '@/shared/cricket/kind';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
@@ -147,12 +147,21 @@ export default function ProfileScreen() {
     ...(n?.turfers ? [{ label: n.turfers === 1 ? 'Turfer' : 'Turfers', value: n.turfers }] : []),
   ];
   const imp = x?.imported ? importedTiles(x.imported.n) : null;
+  // The stats filter's choices: each type played, with its matches (the top card's pill and the stats section's).
+  const kindOptions = (x?.careerByKind ?? []).map((k) => ({ kind: k.kind, matches: k.career.matches }));
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen options={{ title: p.name }} />
-      <Hero p={p} tone={top ? (TONE[top.art.tone] ?? null) : null} medalId={top?.id ?? null} streak={n?.streak ?? 0} founding={!!x?.founding} big={big} />
-      <KindChips kinds={(x?.careerByKind ?? []).map((k) => k.kind)} value={kind} onChange={setKind} always={!!x?.career} />
+      <Hero
+        p={p}
+        tone={top ? (TONE[top.art.tone] ?? null) : null}
+        medalId={top?.id ?? null}
+        streak={n?.streak ?? 0}
+        founding={!!x?.founding}
+        big={big}
+        filter={x?.career ? <KindSelect kinds={kindOptions} total={x.career.matches} value={kind} onChange={setKind} dark /> : null}
+      />
 
       {together ? (
         <Card style={styles.row}>
@@ -214,7 +223,8 @@ export default function ProfileScreen() {
 
       {career && hero && tiles ? (
         <Section title={STATS_COPY.heading} right={STATS_COPY.record(career)}>
-          {/* Matches, runs and wickets are in the top card (above), for the type picked there. */}
+          {/* Matches, runs and wickets are in the top card (above); the same pick, changeable here too. */}
+          <KindSelect kinds={kindOptions} total={x?.career?.matches ?? 0} value={kind} onChange={setKind} align="start" />
           {career.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(career.potm)}</ThemedText> : null}
           <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
           <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
@@ -295,7 +305,24 @@ export default function ProfileScreen() {
   );
 }
 
-function Hero({ p, tone, medalId, streak, founding, big }: { p: PublicProfile; tone: [string, string] | null; medalId: string | null; streak: number; founding: boolean; big: { label: string; value: number }[] }) {
+function Hero({
+  p,
+  tone,
+  medalId,
+  streak,
+  founding,
+  big,
+  filter,
+}: {
+  p: PublicProfile;
+  tone: [string, string] | null;
+  medalId: string | null;
+  streak: number;
+  founding: boolean;
+  big: { label: string; value: number }[];
+  /** Which cricket the numbers are for, right above them (KindSelect). */
+  filter?: ReactNode;
+}) {
   const since = joined(p.since);
   const colors: [string, string, string] = tone ? [tone[0], tone[1], '#17211C'] : ['#4E7A5E', '#2A3B30', '#16211A'];
   return (
@@ -342,8 +369,9 @@ function Hero({ p, tone, medalId, streak, founding, big }: { p: PublicProfile; t
           <ThemedText style={styles.chipText}>Founding player</ThemedText>
         </View>
       ) : null}
+      {filter ? <View style={styles.filter}>{filter}</View> : null}
       {big.length ? (
-        <View style={styles.bigRow}>
+        <View style={[styles.bigRow, filter ? styles.bigRowTight : null]}>
           {big.map((b, i) => (
             <View key={b.label} style={[styles.bigCell, i > 0 ? styles.bigDivider : null]}>
               <ThemedText style={styles.bigNum}>{b.value.toLocaleString('en-IN')}</ThemedText>
@@ -427,6 +455,8 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, marginTop: 2 },
   chipText: { color: '#fff', fontSize: 12, lineHeight: 16, fontWeight: 700 },
   bigRow: { flexDirection: 'row', alignSelf: 'stretch', marginTop: Spacing.three, maxWidth: 320, alignItems: 'stretch', justifyContent: 'center', marginHorizontal: 'auto' },
+  bigRowTight: { marginTop: Spacing.two },
+  filter: { alignSelf: 'stretch', marginTop: Spacing.three },
   bigCell: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   bigDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: 'rgba(255,255,255,0.45)' },
   bigNum: { color: '#fff', fontSize: 24, lineHeight: 30, fontWeight: 800, ...shadow },

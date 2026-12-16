@@ -63,6 +63,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     answer "Delete stats too": the deleted match's player stats go too. Needs website and database changes; proposal
     sent for his yes before anything is built on the server.
 
+## Added 17 Dec 2026
+
+26. "Cricket Stats filter lives at the top! Over medals. Bro this is bad redesign it nicely pls" (his screenshot of
+    /u/turfer15). Done on public profiles (web test: the pill inside the card, the choices with their matches, the
+    numbers change). Same control on the Me box, Stats tab and player sheet: built, not seen (needs a sign-in).
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and

@@ -38,7 +38,7 @@ import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, sportIconName } from '@/components/icons';
 import { ownerPhoto } from '@/lib/turfPhotos';
 import { fetchMyStats } from '@/lib/stats';
-import { KindChips, useMyStatsKind } from '@/components/kind-chips';
+import { KindSelect, useMyStatsKind } from '@/components/kind-chips';
 import type { Career } from '@/shared/stats/career';
 
 /**
@@ -492,6 +492,12 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
           <Icon name="calendar" size={17} color="#fff" />
         </Pressable>
       </View>
+      {played && career && career.matches > 0 ? (
+        // Which cricket the numbers under it are for, inside the box (the same pick as the Stats tab).
+        <View style={styles.boxFilter}>
+          <KindSelect kinds={kinds.map((k) => ({ kind: k.kind!, matches: k.matches }))} total={career.matches} value={boxKind} onChange={setBoxKind} dark />
+        </View>
+      ) : null}
       {played ? (
         <View style={styles.stats}>
           {/* The site owner, 16 Dec 2026: cricket stats in place of games played, 0 when there are none. */}
@@ -502,12 +508,6 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
           <Stat n={shown.wickets} label={shown.wickets === 1 ? 'Wicket' : 'Wickets'} hint="Open your cricket stats" onPress={onSports} />
           <View style={styles.statLine} />
           <Stat n={played.people} label="Turfers" hint="Open the people you played with" onPress={() => router.push({ pathname: '/passport', params: { tab: 'turfers' } })} />
-        </View>
-      ) : null}
-      {played && career && career.matches > 0 ? (
-        // Two or more types of cricket played: the player picks which one the box shows (the same pick as the Stats tab).
-        <View style={styles.sportScroll}>
-          <KindChips kinds={kinds.map((k) => k.kind!)} value={boxKind} onChange={setBoxKind} dark always />
         </View>
       ) : null}
       {sports && sports.length ? (
@@ -824,6 +824,7 @@ const styles = StyleSheet.create({
   streakText: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: 700 },
   stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: Spacing.three, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 18, paddingVertical: Spacing.two + 4 },
   stat: { flex: 1, alignItems: 'center', minHeight: 48, justifyContent: 'center' },
+  boxFilter: { alignSelf: 'stretch', marginTop: Spacing.two },
   sportScroll: { alignSelf: 'stretch', marginTop: Spacing.two },
   sportRow: { gap: Spacing.two, paddingHorizontal: 2 },
   sportChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 999, paddingHorizontal: 12, minHeight: 36 },

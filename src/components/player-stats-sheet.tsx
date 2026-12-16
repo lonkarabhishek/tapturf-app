@@ -9,7 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { fetchProfileExtras, fetchPublicProfile, USERNAME_RE, type ProfileExtras, type PublicProfile } from '@/lib/profile';
-import { KindChips } from '@/components/kind-chips';
+import { KindSelect } from '@/components/kind-chips';
 import type { MatchKind } from '@/shared/cricket/kind';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
@@ -182,7 +182,9 @@ function PlayerStatsSheet({ username, onClose }: { username: string; onClose: ()
               <View style={styles.titleRow}>
                 <ThemedText type="smallBold">{SOURCE_COPY.tapturf}</ThemedText>
               </View>
-              <KindChips kinds={kinds.map((k) => k.kind)} value={kind} onChange={setKind} always={!!c} />
+              {got.kind === 'ok' && got.x?.career ? (
+                <KindSelect kinds={kinds.map((k) => ({ kind: k.kind, matches: k.career.matches }))} total={got.x.career.matches} value={kind} onChange={setKind} align="start" inline />
+              ) : null}
               <View style={styles.row}>
                 {cell(c?.matches ?? 0, 'Matches')}
                 {cell(c?.bat.runs ?? 0, 'Runs')}

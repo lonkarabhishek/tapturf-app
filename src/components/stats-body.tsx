@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { FormDots, loadStats, type StatsData } from '@/components/my-stats';
 import { Loading } from '@/components/notice';
-import { KindChips, useMyStatsKind } from '@/components/kind-chips';
+import { KindSelect, useMyStatsKind } from '@/components/kind-chips';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -56,7 +56,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
       <Section title={STATS_COPY.heading} right={hasCareer(c) ? STATS_COPY.record(c) : undefined}>
         {hero && c && tiles ? (
           <>
-            <KindChips kinds={byKind.map((x) => x.kind)} value={kind} onChange={setKind} always />
+            <KindSelect kinds={byKind.map((x) => ({ kind: x.kind, matches: x.career.matches }))} total={s?.career?.matches ?? 0} value={kind} onChange={setKind} align="start" />
             <View style={[styles.hero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               {hero.big.map((t) => (
                 <View key={t.label} style={styles.heroCell}>
