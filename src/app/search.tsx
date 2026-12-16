@@ -77,7 +77,7 @@ export default function SearchScreen() {
   useEffect(() => {
     let live = true;
     if (query.length < 2) return;
-    void searchTurfs(query).then((list) => live && setTurfs({ q: query, list }));
+    void searchTurfs(query, true).then((list) => live && setTurfs({ q: query, list }));
     if (session) void searchPlayers(query).then((list) => live && setPeople({ q: query, list }));
     return () => {
       live = false;

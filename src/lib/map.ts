@@ -1,5 +1,6 @@
 import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { isOwnerPhoto } from '@/lib/turfPhotos';
 import { coord, obj, toMapTurf, type HeatPoint, type MapTurf, type Trending } from '@/lib/mapData';
 import { enoughTrending, parseTrendWindow, parseTrending } from '@/shared/map/trendWire';
 
@@ -30,14 +31,39 @@ export function loadMapTurfs(): Promise<MapTurf[] | null> {
     const out: MapTurf[] = [];
     for (const raw of r.body.turfs) {
       const t = toMapTurf(raw);
-      if (t && !seen.has(t.k)) {
+      // Only turfs their owners have claimed (the site owner, 16 Dec 2026: "in the turfs section on the app, only
+      // show which are claimed"). The rest stay in the database and on the website; the app's browsing leaves them out.
+      if (t && t.claimed && !seen.has(t.k)) {
         seen.add(t.k);
         out.push(t);
       }
     }
-    return out;
+    return withOwnerPhotos(out);
   });
   return turfsOnce;
+}
+
+/**
+ * The map's list carries one photo per turf, its cover, which for most claimed turfs is a copy of a Google photo
+ * the app does not show (src/lib/turfPhotos.ts). The app lists only claimed turfs (a few dozen), so it reads their
+ * photos once and shows each one's first owner-uploaded photo instead; none, and the tile keeps its placeholder.
+ */
+async function withOwnerPhotos(list: MapTurf[]): Promise<MapTurf[]> {
+  if (!list.length) return list;
+  try {
+    const { data } = await supabase().from('turfs').select('id, slug, images').eq('claimed', true).eq('is_active', true).limit(500);
+    const own = new Map<string, string>();
+    for (const r of (data ?? []) as { id: string; slug: string | null; images: unknown }[]) {
+      const first = Array.isArray(r.images) ? (r.images as unknown[]).find(isOwnerPhoto) : undefined;
+      if (typeof first === 'string') {
+        own.set(r.id, first);
+        if (r.slug) own.set(r.slug, first);
+      }
+    }
+    return list.map((t) => ({ ...t, photo: own.get(t.k) ?? (isOwnerPhoto(t.photo) ? t.photo : null) }));
+  } catch {
+    return list;
+  }
 }
 
 export function loadHeat(): Promise<HeatPoint[] | null> {

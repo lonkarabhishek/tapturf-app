@@ -25,7 +25,7 @@ import { addDaysIST, fetchTurfGames, ownTitle, todayIST, type GameRow } from '@/
 import { haptic } from '@/lib/haptics';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { fetchExtras, fetchFreeHours, trendRank, type Review, type TurfExtras } from '@/lib/turfExtras';
-import { call, cityLabel, directions, fetchNearTurfs, fetchTurf, resolveTurfId, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
+import { call, cityLabel, directions, fetchTurf, resolveTurfId, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
@@ -34,6 +34,8 @@ import { countContactTap, countTurfView } from '@/lib/turfCounts';
 import { signedInOrAsk } from '@/lib/signedIn';
 import { Icon, sportIconName } from '@/components/icons';
 import { ownerPhotos } from '@/lib/turfPhotos';
+import { loadMapTurfs } from '@/lib/map';
+import { mapCard, placeAll } from '@/lib/turfList';
 
 /**
  * A turf's page: its photos big at the top (they stretch when pulled, drift when scrolled, and open full screen),
@@ -188,10 +190,14 @@ function TurfView() {
   useEffect(() => {
     if (lat == null || lng == null) return;
     let live = true;
-    void fetchNearTurfs(lat, lng, 9).then((r) => {
+    // Claimed turfs only (the map's list, src/lib/map.ts), as the Turfs tab shows; within 100 km.
+    void loadMapTurfs().then((all) => {
       if (!live) return;
-      if (!r.ok) return setNearState('none');
-      const list = r.body.turfs.filter((t) => t.id !== id && t.id !== turfUuid && (!slug || t.slug !== slug)).slice(0, 8);
+      if (!all) return setNearState('none');
+      const list = placeAll(all, { lat, lng })
+        .filter((t) => t.km <= 100 && t.k !== id && t.k !== turfUuid && (!slug || t.k !== slug))
+        .slice(0, 8)
+        .map(mapCard);
       remember(list);
       setNearby(list);
       setNearState(list.length ? 'done' : 'none');

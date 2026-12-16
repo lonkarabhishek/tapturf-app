@@ -43,10 +43,13 @@ export type HostGame = {
 };
 
 /** TapTurf turfs by name or address, as the website's turf search (active ones, at most 20). */
-export async function searchTurfs(query: string): Promise<TurfPick[]> {
+export async function searchTurfs(query: string, claimedOnly = false): Promise<TurfPick[]> {
   const q = query.replace(/[%_\\(),"'.*]/g, '').trim();
   if (q.length < 2) return [];
-  const { data } = await supabase().from('turfs').select('id, name, area, city').eq('is_active', true).or(`name.ilike.%${q}%,address.ilike.%${q}%`).order('name').limit(20);
+  // Browsing (the global search) shows claimed turfs only, as the Turfs tab does; picking a game's venue searches them all.
+  let req = supabase().from('turfs').select('id, name, area, city').eq('is_active', true);
+  if (claimedOnly) req = req.eq('claimed', true);
+  const { data } = await req.or(`name.ilike.%${q}%,address.ilike.%${q}%`).order('name').limit(20);
   return (data ?? []) as TurfPick[];
 }
 

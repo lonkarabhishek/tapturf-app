@@ -193,7 +193,9 @@ export default function TurfsScreen() {
           ) : null}
           <Pressable onPress={() => search()} accessibilityRole="button" style={({ pressed }) => [styles.mapBtn, { backgroundColor: theme.text }, pressed && styles.pressed]}>
             <Text style={[styles.mapBtnText, { color: theme.background }]}>
-              Show {within ? `all ${within.toLocaleString('en-IN')}` : 'all'} {sport ? `${sport.toLowerCase()} ` : ''}turfs on the map
+              {within === 1
+                ? `Show this ${sport ? `${sport.toLowerCase()} ` : ''}turf on the map`
+                : `Show ${within ? `all ${within.toLocaleString('en-IN')}` : 'all'} ${sport ? `${sport.toLowerCase()} ` : ''}turfs on the map`}
             </Text>
           </Pressable>
         </>

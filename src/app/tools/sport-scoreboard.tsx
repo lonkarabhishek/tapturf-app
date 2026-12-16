@@ -122,8 +122,9 @@ export default function SportScoreboardScreen() {
   }, [board, view?.status, liveCode]);
 
   const save = (b: Board | null) => {
-    // A cleared match takes its live link down with it.
-    if (!b && liveLink.state.kind === 'on') void liveLink.stop().then((ok) => (ok ? null : liveLink.forget()));
+    // A cleared match leaves its live link on (the site owner, 16 Dec 2026: matches were being lost): followers keep
+    // its score, and TapTurf keeps it 30 days after its last update. This phone just stops sending to it.
+    if (!b && liveLink.state.kind === 'on') liveLink.forget();
     setBoard(b);
     setResumed(null);
     setNow(wallNow());
@@ -159,10 +160,16 @@ export default function SportScoreboardScreen() {
   };
 
   const newMatch = () =>
-    Alert.alert('New match', 'Clear this score from the phone and set up a new match?', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Clear it', style: 'destructive', onPress: () => save(null) },
-    ]);
+    Alert.alert(
+      'New match',
+      liveLink.state.kind === 'on'
+        ? 'Clear this score from the phone and set up a new match? Its live link stays online, so followers keep the score.'
+        : 'Clear this score from the phone and set up a new match? It has no live link, so it is kept nowhere else.',
+      [
+        { text: 'Keep it', style: 'cancel' },
+        { text: 'Clear it', style: 'destructive', onPress: () => save(null) },
+      ],
+    );
 
   if (board === undefined) return <Screen>{null}</Screen>;
   if (!board || !view)
