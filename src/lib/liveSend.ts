@@ -140,6 +140,12 @@ export async function deleteLive(code: string, secret: string): Promise<'ok' | s
     if (err === 'slow') return 'Too many tries. Wait a minute and try again.';
     return PROBLEMS[String(err)] ?? PROBLEMS.unavailable.replace(' Retrying.', ' Try again.');
   }
+  await forgetLiveOnPhone(code);
+  return 'ok';
+}
+
+/** After a scorecard is gone from TapTurf: this phone forgets its secret, its recent entry and any tool's link to it. */
+export async function forgetLiveOnPhone(code: string): Promise<void> {
   const all = await readSecrets();
   delete all[code];
   await writeKey(SECRETS_KEY, JSON.stringify(all));
@@ -156,7 +162,6 @@ export async function deleteLive(code: string, secret: string): Promise<'ok' | s
       /* nothing to clear */
     }
   }
-  return 'ok';
 }
 
 export function liveLinkUrl(code: string): string {

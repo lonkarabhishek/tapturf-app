@@ -11,6 +11,7 @@ import { Icon, type IconName } from '@/components/icons';
 import { Segmented } from '@/components/inputs';
 import { freshenPaused, LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
 import { Line, Section } from '@/components/me-parts';
+import { useDeleteItem } from '@/components/delete-sheet';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -75,6 +76,11 @@ export default function AuctionsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [desks, setDesks] = useState<{ code: string; name: string }[]>([]);
   const [mine, setMine] = useState<MineItem[]>([]);
+  // Delete on the same first screen (the site owner, 16 Dec 2026); the server checks it is yours.
+  const del = useDeleteItem((_k, code) => {
+    setDesks((d) => d.filter((x) => x.code !== code));
+    setMine((m) => m.filter((x) => x.code !== code));
+  });
   const [blocks, setBlocks] = useState<Record<string, OnBlock>>({});
   const [link, setLink] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -164,7 +170,7 @@ export default function AuctionsScreen() {
       {desks.length || kept.length ? (
         <Section title="Yours">
           {desks.map((d) => (
-            <Line key={d.code} icon="gavel" title={d.name || d.code} body="Run from this phone" href={{ pathname: '/auction/[code]/manage', params: { code: d.code } }} />
+            <Line key={d.code} icon="gavel" title={d.name || d.code} body="Run from this phone" href={{ pathname: '/auction/[code]/manage', params: { code: d.code } }} onDelete={() => del.start('auction', d.code)} />
           ))}
           {kept.map((m) => (
             <Line
@@ -173,8 +179,10 @@ export default function AuctionsScreen() {
               title={m.name}
               body={`${m.teams} teams · ${m.players} players${m.waiting ? ` · ${m.waiting} waiting` : ''} · kept with your account`}
               href={{ pathname: '/auction/[code]/manage', params: { code: m.code } }}
+              onDelete={() => del.start('auction', m.code)}
             />
           ))}
+          {del.sheet}
         </Section>
       ) : null}
 

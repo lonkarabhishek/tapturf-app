@@ -5,6 +5,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { BallSwitch } from '@/components/ball-switch';
+import { SCORER_SWITCH } from '@/shared/live/scorer';
+import { api } from '@/lib/api';
 import { Segmented } from '@/components/inputs';
 import { ask, LIVE_RED } from '@/components/me-parts';
 import { Screen } from '@/components/screen';
@@ -49,6 +51,8 @@ export default function SettingsScreen() {
   const haptics = useHapticsOn();
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  // "Scored by" on scorecards you score (his "Go with all five": on by default, with a switch). null: not read yet.
+  const [scorerShow, setScorerShow] = useState<boolean | null>(null);
   const themePref = useThemePref();
   const font = useFontPref();
 
@@ -57,6 +61,7 @@ export default function SettingsScreen() {
     let on = true;
     void fetchProfile().then((r) => on && r.ok && setProfile(r.data));
     void mergeOpen().then((ok) => on && setLinkOpen(ok));
+    void api<{ show?: unknown }>('/api/account/scorer-name', { auth: true }).then((r) => on && r.ok && typeof r.body.show === 'boolean' && setScorerShow(r.body.show));
     return () => {
       on = false;
     };
@@ -212,6 +217,25 @@ export default function SettingsScreen() {
             title="Notifications"
             body="Join requests, replies and changes to your games, on this phone."
             right={<BallSwitch value={pushOn} onChange={(v) => void (pushBusy ? null : togglePush(v))} accessibilityLabel="Notifications on this phone" />}
+          />
+        ) : null}
+        {session && scorerShow !== null ? (
+          <Item
+            icon="user"
+            title={SCORER_SWITCH.label}
+            body={SCORER_SWITCH.note}
+            right={
+              <BallSwitch
+                value={scorerShow}
+                onChange={(v) => {
+                  setScorerShow(v);
+                  void api<{ show?: unknown }>('/api/account/scorer-name', { auth: true, method: 'POST', body: JSON.stringify({ show: v }) }).then((r) => {
+                    if (!r.ok) setScorerShow(!v);
+                  });
+                }}
+                accessibilityLabel={SCORER_SWITCH.label}
+              />
+            }
           />
         ) : null}
       </Group>

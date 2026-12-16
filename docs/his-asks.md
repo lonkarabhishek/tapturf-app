@@ -102,6 +102,13 @@ Added items, as of the second 17 Dec update ("17 Dec · mine first"):
     opening its breakdown.
 23. Done for the cricket scorer and the Live Scoreboard (web-tested). Built for Host a tournament and Auctions but
     not driven in the web test (they need a signed-in account or a desk on the phone).
-24. Not done: needs a website and database change. Proposal sent (Q5 waits on him).
-25. Not done: needs website and database changes. Proposal sent (Q1 to Q4 wait on him). Today Delete on Your
-    matches can take a scorecard offline, but its stats stay.
+24. Done (17 Dec, third update): "Scored by <name> ›" under the score in the app and on tapturf.in, only for a
+    scorer signed in with a public profile, switch in Settings and on the website's Profile. Checked on the real
+    scorecard u13w1r7nwtjp (opens /u/turfer15); the Tri-Series names nobody (its scorer is not public or was not
+    signed in).
+25. Done (17 Dec, third update), with one gap. Delete on the mine-first lists (Your scores, Your matches, Your
+    tournaments, Auctions' Yours), the server says what goes, then Delete typed, the stats go too, a tournament
+    takes its matches, at once. Privacy and terms updated. Checked: PGlite (1181 checks), a web test against a
+    stand-in server. Gap: not run for real on a production item (nothing of ours to delete), and a non-owner's
+    refusal was checked in PGlite only. The website has no Delete button for tournaments and auctions yet (the app
+    has them; the API is shared).

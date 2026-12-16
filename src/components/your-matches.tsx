@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
-import { deleteLive, ownedSecret } from '@/lib/liveSend';
+import { useDeleteItem } from '@/components/delete-sheet';
 import { boardShelf, cricketShelf, type ShelfEntry } from '@/lib/matchShelf';
 import { ago } from '@/lib/me';
 import { kindLabel, readKind } from '@/shared/cricket/kind';
@@ -47,6 +47,11 @@ export function YourMatches({
   }, [store]);
   useEffect(load, [load, reload]);
 
+  // Delete from TapTurf too (the site owner, 16 Dec 2026, "Delete stats too"): the typed confirm, then off this phone.
+  const del = useDeleteItem((_k, code) => {
+    const e = (list ?? []).find((x) => x.code === code);
+    if (e) void store.remove(e.id).then(load);
+  });
   const shown = (list ?? []).filter((e) => e.id !== current);
   const count = list ? shown.length : null;
   useEffect(() => {
@@ -57,32 +62,17 @@ export function YourMatches({
     haptic.tap();
     void store.remove(e.id).then(load);
   };
-  // Delete from the phone only, or (a match with a live link this phone started) also take its scorecard off TapTurf.
+  // Delete from the phone only, or (a match with a live link) also delete it from TapTurf, with its players' stats.
   const remove = (e: ShelfEntry) =>
     Alert.alert(
       'Delete this match?',
       e.code
-        ? `${e.title}. Delete it from this phone only (its scorecard stays online and players keep their stats), or also take its scorecard off TapTurf.`
+        ? `${e.title}. Delete it from this phone only (its scorecard stays online and players keep their stats), or delete it from TapTurf too: the scorecard and its players' stats go.`
         : `${e.title}. It is kept only on this phone, so it cannot be brought back.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: e.code ? 'This phone only' : 'Delete', style: 'destructive', onPress: () => fromPhone(e) },
-        ...(e.code
-          ? [
-              {
-                text: 'Also take it offline',
-                style: 'destructive' as const,
-                onPress: () =>
-                  void (async () => {
-                    const secret = await ownedSecret(e.code!);
-                    if (!secret) return Alert.alert("Not this phone's link", 'Only the phone that started the live link can take it offline.');
-                    const r = await deleteLive(e.code!, secret);
-                    if (r !== 'ok') return Alert.alert('Could not take it offline', r);
-                    fromPhone(e);
-                  })(),
-              },
-            ]
-          : []),
+        ...(e.code ? [{ text: 'From TapTurf too', style: 'destructive' as const, onPress: () => del.start('match', e.code!) }] : []),
       ],
     );
   return (
@@ -118,6 +108,7 @@ export function YourMatches({
           </View>
         );
       })}
+      {del.sheet}
     </Section>
   );
 }

@@ -13,6 +13,7 @@ import { Segmented } from '@/components/inputs';
 import { openPlayer } from '@/components/player-stats-sheet';
 import { useSquads, withSquads } from '@/lib/squadLinks';
 import { ReportLink } from '@/components/report-link';
+import { ScoredBy } from '@/components/scored-by';
 import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
 import { fetchLiveBrowse } from '@/lib/live';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
@@ -355,13 +356,14 @@ export default function FollowScreen() {
       {ok && !data && !error ? <Loading kind="stage" /> : null}
       {error && !data ? <Notice title="Could not load the score" body={error} onRetry={refresh} /> : null}
       {data?.status === 'waiting' ? <Notice title="Waiting for the first ball" body="The scorer has not sent a score yet. Pull down to check again." /> : null}
-      {data && (data.status === 'stopped' || data.status === 'expired') ? <Notice title="This live score has ended" body="The scorer turned the link off." /> : null}
+      {data && (data.status === 'stopped' || data.status === 'expired') ? <Notice title="This live score has ended" body="The scorer turned the link off or deleted it." /> : null}
       {fresh ? (
         <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.primary : theme.textSecondary }}>
           {fresh.text}
           {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Updates by itself.` : ''}
         </ThemedText>
       ) : null}
+      {ok && view ? <ScoredBy code={code} /> : null}
       {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} title={tour?.title ?? null} /> : null}
       {view?.board ? <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} /> : null}
       {ok && view ? <AskButton title="Ask about this match" ctx={{ live: code }} /> : null}

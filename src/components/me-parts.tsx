@@ -80,7 +80,26 @@ export function Empty({ text, icon, action }: { text: string; icon?: IconName; a
   );
 }
 
-export function Line({ title, body, tag, href, tagColor, icon, bodyLines = 2 }: { title: string; body?: string; tag?: string; href?: Href; tagColor?: string; icon?: IconName; bodyLines?: number }) {
+export function Line({
+  title,
+  body,
+  tag,
+  href,
+  tagColor,
+  icon,
+  bodyLines = 2,
+  onDelete,
+}: {
+  title: string;
+  body?: string;
+  tag?: string;
+  href?: Href;
+  tagColor?: string;
+  icon?: IconName;
+  bodyLines?: number;
+  /** The scorer's or organiser's own item: a Delete under it (the site owner, 16 Dec 2026: delete "in the same first screen"). */
+  onDelete?: () => void;
+}) {
   const theme = useTheme();
   return (
     <Pressable
@@ -110,6 +129,13 @@ export function Line({ title, body, tag, href, tagColor, icon, bodyLines = 2 }: 
         </View>
       ) : href ? (
         <ThemedText style={[styles.chev, { color: theme.textSecondary }]}>›</ThemedText>
+      ) : null}
+      {onDelete ? (
+        <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={`Delete ${title}`} hitSlop={8} style={({ pressed }) => [styles.del, pressed && styles.pressed]}>
+          <ThemedText type="small" style={{ color: theme.danger }}>
+            Delete
+          </ThemedText>
+        </Pressable>
       ) : null}
     </Pressable>
   );
@@ -164,6 +190,7 @@ export const partStyles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three },
   lineIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   chev: { fontSize: 24, lineHeight: 26 },
+  del: { minHeight: 44, minWidth: 52, alignItems: 'center', justifyContent: 'center' },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   tagText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
