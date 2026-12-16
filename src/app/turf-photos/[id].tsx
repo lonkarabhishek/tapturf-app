@@ -1,3 +1,4 @@
+import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -224,6 +225,14 @@ export default function TurfPhotosScreen() {
             ? ownerPhotoMessage('too_many', undefined, 0)
             : `Up to ${list.maxBatch} at a time, ${list.maxMine} in all. Real photos of the ground, the nets and the lights work best. We remove the location details from each photo.`}
         </ThemedText>
+        {/* The site owner, 16 Dec 2026 ("Publish"): the owner's confirmation, as the Terms say under For venue owners. */}
+        <ThemedText type="small" themeColor="textSecondary">
+          By adding photos you confirm you have the right to share them and let TapTurf show them (
+          <ThemedText type="small" style={styles.termsLink} onPress={() => void WebBrowser.openBrowserAsync('https://www.tapturf.in/terms#owner-photos').catch(() => {})} accessibilityRole="link">
+            Terms
+          </ThemedText>
+          ).
+        </ThemedText>
 
         {uploads.length > 0 ? (
           <View style={[styles.box, { backgroundColor: theme.backgroundElement }]}>
@@ -372,6 +381,7 @@ export default function TurfPhotosScreen() {
 }
 
 const styles = StyleSheet.create({
+  termsLink: { textDecorationLine: 'underline' },
   pad: { flex: 1, padding: Spacing.four },
   scroll: { paddingBottom: Spacing.five },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },

@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import { KIND_NOT_SET, kindLabel, readKind } from '@/shared/cricket/kind';
+import { KIND_NOT_SET, kindLabel, readKind, type MatchKind } from '@/shared/cricket/kind';
 import type { Career, KindLine } from '@/shared/stats/career';
 import { readImported, type Imported } from '@/shared/stats/imported';
 
@@ -57,7 +57,15 @@ export const profileUrl = (u: string) => `https://www.tapturf.in/u/${encodeURICo
 export type ProfileNumbers = { games: number; hosted: number; turfs: number; cities: number; sports: number; reviews: number; bestStreak: number; streak: number; turfers: number | null };
 export type ProfileMedal = { id: string; name: string; blurb: string };
 export type ProfileReview = { turfId: string; name: string; cityLabel: string | null; rating: number };
-export type ProfileExtras = { numbers: ProfileNumbers | null; medals: ProfileMedal[]; reviewed: ProfileReview[]; career: Career | null; imported: Imported | null; founding: boolean };
+export type ProfileExtras = {
+  numbers: ProfileNumbers | null;
+  medals: ProfileMedal[];
+  reviewed: ProfileReview[];
+  career: Career | null;
+  /** A full career per type of cricket played (the website's careerByKind), for the stats filter. */ careerByKind: { kind: MatchKind; career: Career }[];
+  imported: Imported | null;
+  founding: boolean;
+};
 
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 const whole = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
@@ -113,6 +121,16 @@ export function readCareer(x: unknown): Career | null {
   };
 }
 
+function readCareerByKind(x: unknown): { kind: MatchKind; career: Career }[] {
+  if (!Array.isArray(x)) return [];
+  return x.slice(0, 12).flatMap((v) => {
+    const o = obj(v);
+    const kind = readKind(o?.kind);
+    const career = kind ? readCareer(o?.career) : null;
+    return kind && career ? [{ kind, career }] : [];
+  });
+}
+
 /** The website's career.byKind (lib/stats/career.ts), its labels made again here from the kind. */
 function readByKind(x: unknown): KindLine[] {
   if (!Array.isArray(x)) return [];
@@ -143,5 +161,5 @@ export async function fetchProfileExtras(u: string): Promise<ProfileExtras | nul
     .filter((x): x is Record<string, unknown> => !!x && typeof x.turfId === 'string' && typeof x.name === 'string')
     .map((x) => ({ turfId: String(x.turfId), name: text(x.name, 60), cityLabel: typeof x.cityLabel === 'string' ? text(x.cityLabel, 40) : null, rating: Math.min(5, whole(x.rating)) }))
     .slice(0, 30);
-  return { numbers: readNumbers(p?.numbers), medals, reviewed, career: readCareer(b.career), imported: readImported(b.imported ?? null), founding: b.founding === true };
+  return { numbers: readNumbers(p?.numbers), medals, reviewed, career: readCareer(b.career), careerByKind: readCareerByKind(b.careerByKind), imported: readImported(b.imported ?? null), founding: b.founding === true };
 }

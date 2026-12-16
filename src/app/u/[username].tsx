@@ -20,7 +20,8 @@ import { fetchProfile } from '@/lib/me';
 import { shortDay } from '@/lib/passport';
 import { fetchProfileExtras, fetchPublicProfile, joined, profileUrl, type ProfileExtras, type PublicProfile } from '@/lib/profile';
 import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/career';
-import { KindBreakdown } from '@/components/stats-body';
+import { KindChips } from '@/components/kind-chips';
+import type { MatchKind } from '@/shared/cricket/kind';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /**
@@ -55,6 +56,8 @@ export default function ProfileScreen() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [allMedals, setAllMedals] = useState(false);
+  /** The stats filter: one type of cricket, or all (null). */
+  const [kind, setKind] = useState<MatchKind | null>(null);
   // Block or report: for someone signed in looking at another player's profile.
   const session = useSession();
   const [mine, setMine] = useState<string | null | undefined>(undefined);
@@ -139,7 +142,8 @@ export default function ProfileScreen() {
         .map((t) => ({ label: t.label, value: t.label === 'Best streak' ? `${t.value} wk` : t.value.toLocaleString('en-IN') }))
     : [];
   const medals = (x?.medals ?? []).filter((m) => MEDAL_BY_ID.has(m.id));
-  const career = x?.career ?? null;
+  const picked = kind ? x?.careerByKind.find((k) => k.kind === kind) : undefined;
+  const career = picked?.career ?? x?.career ?? null;
   const hero = career ? heroOf(career) : null;
   const tiles = career ? careerTiles(career) : null;
   const imp = x?.imported ? importedTiles(x.imported.n) : null;
@@ -209,6 +213,7 @@ export default function ProfileScreen() {
 
       {career && hero && tiles ? (
         <Section title={STATS_COPY.heading} right={STATS_COPY.record(career)}>
+          <KindChips kinds={(x?.careerByKind ?? []).map((k) => k.kind)} value={kind} onChange={setKind} />
           <View style={[styles.statHero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
             {hero.big.map((t) => (
               <View key={t.label} style={styles.statCell}>
@@ -220,7 +225,6 @@ export default function ProfileScreen() {
             ))}
           </View>
           {career.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(career.potm)}</ThemedText> : null}
-          <KindBreakdown lines={career.byKind} />
           <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
           <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
           <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />

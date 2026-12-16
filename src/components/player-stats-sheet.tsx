@@ -9,7 +9,8 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { fetchProfileExtras, fetchPublicProfile, USERNAME_RE, type ProfileExtras, type PublicProfile } from '@/lib/profile';
-import { kindLineWords, STATS_COPY } from '@/shared/stats/career';
+import { KindChips } from '@/components/kind-chips';
+import type { MatchKind } from '@/shared/cricket/kind';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /**
@@ -54,6 +55,7 @@ type Got = { kind: 'loading' } | { kind: 'hidden' } | { kind: 'error' } | { kind
 function PlayerStatsSheet({ username, onClose }: { username: string; onClose: () => void }) {
   const theme = useTheme();
   const [got, setGot] = useState<Got>({ kind: 'loading' });
+  const [kind, setKind] = useState<MatchKind | null>(null);
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -71,7 +73,9 @@ function PlayerStatsSheet({ username, onClose }: { username: string; onClose: ()
   }, [username]);
 
   const first = got.kind === 'ok' ? got.p.name.split(' ')[0] || got.p.name : '';
-  const c = got.kind === 'ok' ? got.x?.career : null;
+  const kinds = got.kind === 'ok' ? (got.x?.careerByKind ?? []) : [];
+  const picked = kind ? kinds.find((k) => k.kind === kind) : undefined;
+  const c = got.kind === 'ok' ? (picked?.career ?? got.x?.career) : null;
   const imp = got.kind === 'ok' && got.x?.imported ? importedTiles(got.x.imported.n) : null;
   const cell = (n: string | number, label: string) => (
     <View style={[styles.cell, { backgroundColor: theme.backgroundElement }]}>
@@ -106,6 +110,7 @@ function PlayerStatsSheet({ username, onClose }: { username: string; onClose: ()
               <View style={styles.titleRow}>
                 <ThemedText type="smallBold">{SOURCE_COPY.tapturf}</ThemedText>
               </View>
+              <KindChips kinds={kinds.map((k) => k.kind)} value={kind} onChange={setKind} />
               <View style={styles.row}>
                 {cell(c?.matches ?? 0, 'Matches')}
                 {cell(c?.bat.runs ?? 0, 'Runs')}
@@ -118,21 +123,7 @@ function PlayerStatsSheet({ username, onClose }: { username: string; onClose: ()
                   {cell(c.bowl.best ?? '-', 'Best bowling')}
                 </View>
               ) : null}
-              {c?.byKind?.length ? (
-                <View style={styles.kinds}>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {STATS_COPY.byKind}
-                  </ThemedText>
-                  {c.byKind.map((k) => (
-                    <View key={k.kind ?? 'none'} style={[styles.kindRow, { borderColor: theme.border }]}>
-                      <ThemedText type={k.kind ? 'smallBold' : 'small'} style={styles.flex}>
-                        {k.label}
-                      </ThemedText>
-                      <ThemedText type="small">{kindLineWords(k)}</ThemedText>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
+
               <ThemedText type="small" themeColor="textSecondary">
                 {c ? SOURCE_COPY.tapturfLine(first) : `No matches scored on TapTurf with ${first} tagged yet.`}
               </ThemedText>

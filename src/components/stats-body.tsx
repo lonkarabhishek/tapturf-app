@@ -4,11 +4,12 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { FormDots, loadStats, type StatsData } from '@/components/my-stats';
 import { Loading } from '@/components/notice';
+import { KindChips, useMyStatsKind } from '@/components/kind-chips';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { todayIST } from '@/lib/games';
-import { careerTiles, dayWords, hasCareer, heroOf, kindLineWords, resWord, rowLine, rowTitle, scorecardHref, STATS_COPY, type KindLine, type StatTile } from '@/shared/stats/career';
+import { careersByKind, careerTiles, dayWords, hasCareer, heroOf, kindLineWords, resWord, rowLine, rowTitle, scorecardHref, STATS_COPY, type KindLine, type StatTile } from '@/shared/stats/career';
 import { importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 import { Icon, sportIconName } from '@/components/icons';
 
@@ -25,6 +26,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
   const theme = useTheme();
   const [data, setData] = useState<StatsData | null>(null);
   const [all, setAll] = useState(false);
+  const [kind, setKind] = useMyStatsKind();
   const today = todayIST();
 
   useEffect(() => {
@@ -38,7 +40,10 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
   if (!data) return <Loading kind="page" />;
 
   const s = data.stats;
-  const c = s?.career;
+  // The filter (the site owner, 16 Dec 2026: "Instead of this, give nice filter ... For stats"): All cricket, or one type.
+  const byKind = s ? (careersByKind(s.rows) ?? []) : [];
+  const picked = kind ? byKind.find((x) => x.kind === kind) : undefined;
+  const c = picked ? picked.career : s?.career;
   const p = data.passport;
   const tiles = hasCareer(c) ? careerTiles(c) : null;
   const hero = hasCareer(c) ? heroOf(c) : null;
@@ -51,6 +56,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
       <Section title={STATS_COPY.heading} right={hasCareer(c) ? STATS_COPY.record(c) : undefined}>
         {hero && c && tiles ? (
           <>
+            <KindChips kinds={byKind.map((x) => x.kind)} value={kind} onChange={setKind} />
             <View style={[styles.hero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               {hero.big.map((t) => (
                 <View key={t.label} style={styles.heroCell}>
@@ -65,10 +71,9 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
               <ThemedText type="small" themeColor="textSecondary">
                 {STATS_COPY.form}
               </ThemedText>
-              <FormDots rows={s!.rows} />
+              <FormDots rows={picked ? s!.rows.filter((r) => r.kind === picked.kind) : s!.rows} />
             </View>
             {c.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(c.potm)}</ThemedText> : null}
-            <KindBreakdown lines={c.byKind} />
             <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
             <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
             <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />

@@ -123,7 +123,7 @@ export default function SportScoreboardScreen() {
 
   const save = (b: Board | null) => {
     // A cleared match leaves its live link on (the site owner, 16 Dec 2026: matches were being lost): followers keep
-    // its score, and TapTurf keeps it 30 days after its last update. This phone just stops sending to it.
+    // its score, and TapTurf keeps its scorecard. This phone just stops sending to it.
     if (!b && liveLink.state.kind === 'on') liveLink.forget();
     setBoard(b);
     setResumed(null);

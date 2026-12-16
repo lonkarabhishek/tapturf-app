@@ -14,7 +14,7 @@ import { kindLabel, readKind } from '@/shared/cricket/kind';
 export const WHERE_SAVED = {
   phone: 'Saved on this phone only',
   online: 'Saved on this phone, and online with its live link',
-  note: 'Every match you score stays here until you delete it. A match with a live link is also saved online: anyone with the link can follow it, and TapTurf keeps its scorecard for 30 days after its last update. A match without a link is kept on this phone only, so it is gone if you delete the app.',
+  note: "Every match you score stays here until you delete it. A match with a live link is also saved online, and TapTurf keeps its scorecard, so the stats of the players in it always make sense. A match without a link is kept on this phone only, so it is gone if you delete the app. Deleting a match here only takes it off this phone: its online scorecard and players' stats stay.",
 };
 
 /**
@@ -36,17 +36,23 @@ export function YourMatches({ current, onOpen, reload = 0 }: { current: string |
   const shown = (list ?? []).filter((e) => e.id !== current);
   if (!shown.length) return null;
   const remove = (e: ShelfEntry) =>
-    Alert.alert('Delete this match from the phone?', e.code ? `${e.title}. Its live link stays online for followers until it expires.` : `${e.title}. It is kept only on this phone, so it cannot be brought back.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          haptic.tap();
-          void removeShelved(e.id).then(load);
+    Alert.alert(
+      'Delete this match from the phone?',
+      e.code
+        ? `${e.title}. This only takes it off this phone: its scorecard stays online and the players\' stats stay.`
+        : `${e.title}. It is kept only on this phone, so it cannot be brought back. Players\' stats from a match without a live link were never counted.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            haptic.tap();
+            void removeShelved(e.id).then(load);
+          },
         },
-      },
-    ]);
+      ],
+    );
   return (
     <Section title="Your matches" right={String(shown.length)}>
       <ThemedText type="small" themeColor="textSecondary">

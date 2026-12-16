@@ -37,7 +37,6 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
   const mine = useMyTurfs();
   const photo = pitchFirst(ownerPhotos([...(t.images ?? []), t.cover_image]))[0] ?? null;
   const price = priceLabel(t);
-  const owner = !!t.claimed;
   const away = km(t.distanceKm)?.replace(' away', '');
   const place = [t.area, cityLabel(t.city)].filter(Boolean).join(', ') || t.address || '';
   const fav = !!mine?.favs.some((f) => f.id === t.id || f.id === t.slug);
@@ -51,8 +50,8 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
         void idOf(t).then((id) => id && router.push({ pathname: '/turf/[id]', params: { id } }));
       }}
       accessibilityRole="button"
-      accessibilityLabel={[t.name, place, away, t.rating ? `rated ${t.rating.toFixed(1)}` : null, price, rank ? `trending number ${rank}` : null, owner ? 'owner on TapTurf' : null].filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement, width }, owner && styles.ownerCard, pressed && styles.pressed]}>
+      accessibilityLabel={[t.name, place, away, t.rating ? `rated ${t.rating.toFixed(1)}` : null, price, rank ? `trending number ${rank}` : null].filter(Boolean).join(', ')}
+      style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement, width }, pressed && styles.pressed]}>
       <View style={{ height: tall }}>
         {photo ? (
           <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
@@ -64,11 +63,6 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.78)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
         <View style={styles.topRow} pointerEvents="box-none">
           <View style={styles.chips}>
-            {owner ? (
-              <LinearGradient colors={['#00C9B7', '#00897B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pill, styles.seal]}>
-                <Text style={styles.pillText}>✓ Owner on TapTurf</Text>
-              </LinearGradient>
-            ) : null}
             {rank ? (
               <View style={[styles.pill, styles.trend]}>
                 <Text style={styles.pillText}>Trending #{rank}</Text>
@@ -125,13 +119,6 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
           </Text>
         ) : null}
       </View>
-      {owner ? (
-        <LinearGradient colors={['rgba(0,166,153,0.16)', 'rgba(0,166,153,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ownerStrip}>
-          <Text style={[styles.ownerText, { color: theme.text }]} numberOfLines={1}>
-            <Text style={{ color: OWNER, fontWeight: 800 }}>★ Run by the owner on TapTurf</Text>
-          </Text>
-        </LinearGradient>
-      ) : null}
     </Pressable>
   );
 }

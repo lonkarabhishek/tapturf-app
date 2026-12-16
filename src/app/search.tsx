@@ -15,6 +15,9 @@ import { searchPlayers, type PlayerHit } from '@/lib/gameEdit';
 import { fetchOpenGames, ownTitle, type GameRow } from '@/lib/games';
 import { searchTurfs, type TurfPick } from '@/lib/host';
 import { TOOLS } from '@/lib/tools';
+import { loadMapTurfs, type MapTurf } from '@/lib/map';
+import { useRecentSearches } from '@/lib/recentSearches';
+import { RecentChips } from '@/components/recent-chips';
 import { readAuctionBrowse, type BrowseAuction } from '@/shared/auction/browse';
 
 /**
@@ -58,11 +61,15 @@ export default function SearchScreen() {
   const [turfs, setTurfs] = useState<{ q: string; list: TurfPick[] } | null>(null);
   const [people, setPeople] = useState<{ q: string; list: PlayerHit[] } | null>(null);
   const [all, setAll] = useState<Record<string, boolean>>({});
+  const { recent, remember, clear } = useRecentSearches('all');
+  const [turfPicks, setTurfPicks] = useState<MapTurf[] | null>(null);
 
   // Games and auctions: one read each, matched here as the person types.
   useEffect(() => {
     let live = true;
     void fetchOpenGames().then((r) => live && setGames(r.data));
+    // Before anything is typed: a few turfs on TapTurf (claimed only, the map's list), best rated first.
+    void loadMapTurfs().then((t) => live && setTurfPicks(t ? [...t].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 4) : []));
     void api<unknown>('/api/auction/browse').then((r) => {
       if (!live) return;
       const list = r.ok ? (readAuctionBrowse(r.body)?.list ?? []) : [];
@@ -93,6 +100,16 @@ export default function SearchScreen() {
   const waiting = ready && (turfs?.q !== query || (!!session && people?.q !== query) || games === null || auctions === null);
   const none = ready && !waiting && !tools.length && !gameHits.length && !auctionHits.length && !turfHits.length && !peopleHits.length;
 
+  // A search is remembered (on this phone only) once it has settled and found something.
+  const settled = useDebounced(q.trim(), 1500);
+  useEffect(() => {
+    if (settled.length >= 2 && settled === query && !waiting && !none) remember(settled);
+  }, [settled, query, waiting, none, remember]);
+
+  const liveAuctions = (auctions ?? []).filter((a) => a.status === 'live' || a.status === 'setup').slice(0, 3);
+  const soonGames = (games ?? []).slice(0, 3);
+  const popularTools = [TOOLS.scorer, TOOLS.toss, TOOLS.teams, TOOLS.auctions];
+
   const cut = <T,>(key: string, list: T[]) => (all[key] ? list : list.slice(0, SHOWN));
   const more = (key: string, n: number) =>
     n > SHOWN && !all[key] ? (
@@ -106,9 +123,45 @@ export default function SearchScreen() {
       <Stack.Screen options={{ title: 'Search' }} />
       <TextField label="Search TapTurf" value={q} onChangeText={setQ} autoFocus autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={40} placeholder="Players, turfs, games, tools" />
       {!ready ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          Type at least 2 letters. Find a player by name or @username, a turf by name or area, a game by sport or place, an auction, or a tool.
-        </ThemedText>
+        // Before anything is typed (the site owner, 16 Dec 2026: "in the search, show some recommendations. Looks super plain").
+        <>
+          <RecentChips recent={recent} onPick={setQ} onClear={clear} />
+          {liveAuctions.length ? (
+            <Section title="Auctions on now and coming up">
+              {liveAuctions.map((a) => (
+                <Line key={a.code} icon="gavel" title={a.name} body={[a.status === 'live' ? (a.paused ? 'Paused' : 'Live now') : 'Coming up', `${a.teams} teams`].join(' · ')} href={`/auction/${a.code}`} />
+              ))}
+            </Section>
+          ) : null}
+          {soonGames.length ? (
+            <Section title="Games coming up">
+              {soonGames.map((g) => (
+                <Line
+                  key={g.id}
+                  icon="ticket"
+                  title={ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}
+                  body={[dayWords(g.date), g.start_time?.slice(0, 5), g.turf?.name ?? g.venue_name].filter(Boolean).join(' · ')}
+                  href={`/game/${g.id}`}
+                />
+              ))}
+            </Section>
+          ) : null}
+          {turfPicks?.length ? (
+            <Section title="Turfs on TapTurf">
+              {turfPicks.map((t) => (
+                <Line key={t.k} icon="venue" title={t.name} body={[t.place, t.rating ? `★ ${t.rating.toFixed(1)}` : null].filter(Boolean).join(' · ') || undefined} href={`/turf/${t.k}`} />
+              ))}
+            </Section>
+          ) : null}
+          <Section title="Tools">
+            {popularTools.map((t) => (
+              <Line key={t.id} icon={t.icon} title={t.title} body={t.body} href={t.href} />
+            ))}
+          </Section>
+          <ThemedText type="small" themeColor="textSecondary">
+            Or type 2 letters or more: a player by name or @username, a turf, a game by sport or place, an auction, or a tool.
+          </ThemedText>
+        </>
       ) : null}
 
       {tools.length ? (

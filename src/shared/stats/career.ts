@@ -1,4 +1,4 @@
-// Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/stats/career.ts at 22cb11c. Keep in step with it.
+// Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/stats/career.ts at 6751ede. Keep in step with it.
 import { KIND_NOT_SET, kindLabel, readKind, type MatchKind } from "../cricket/kind";
 import { USERNAME_RE } from "../account/tag";
 import { battingAverage, bowlingAverage, economy, oversOf, strikeRate } from "../cricket/rates";
@@ -208,6 +208,20 @@ function kindLines(rows: readonly StatRow[]): KindLine[] | undefined {
   return [...by.values()].sort((a, b) => (a.kind === null ? 1 : 0) - (b.kind === null ? 1 : 0) || b.matches - a.matches);
 }
 
+/**
+ * The whole career for each type of cricket played (only typed matches; a match with no type counts in the totals
+ * alone), most matches first: what a stats filter shows when one type is picked (the site owner, 16 Dec 2026:
+ * "Instead of this, give nice filter ... For stats"). Absent when no counted match has a type.
+ */
+export function careersByKind(rows: readonly StatRow[]): { kind: MatchKind; career: Career }[] | undefined {
+  const kinds = [...new Set(rows.filter((x) => !x.hidden && x.kind).map((x) => x.kind as MatchKind))];
+  if (!kinds.length) return undefined;
+  return kinds
+    .map((kind) => ({ kind, career: careerOf(rows.filter((x) => x.kind === kind)) }))
+    .filter((x) => x.career.matches > 0)
+    .sort((a, b) => b.career.matches - a.career.matches);
+}
+
 /** "8 matches · 210 runs · 6 wickets". */
 export function kindLineWords(l: KindLine): string {
   return [count(l.matches, "match", "matches"), count(l.runs, "run"), count(l.wickets, "wicket")].join(" · ");
@@ -261,21 +275,17 @@ export const STATS_COPY = {
   scorerNote: "With the live link on, this match counts on their TapTurf stats once it is finished.",
 } as const;
 
-/** A live link's match is cleared 30 days after its last update: a scorecard is linked a little less long. */
-export const SCORECARD_DAYS = 28;
-
 /**
- * The scorecard of a match in the player's own list, while it is still
- * kept: /live/<code>. Shown to that player alone (they were tagged in
- * it, and need to see it to say "Not me"), never on a public page. null
- * once the match is older than SCORECARD_DAYS. today: India's date.
+ * The scorecard of a match in the player's own list: /live/<code>. Shown to that player alone (they were tagged in
+ * it, and need to see it to say "Not me"), never on a public page. Scorecards are kept (20270121_live_keep_scorecards.sql;
+ * the site owner, 16 Dec 2026: "Keep forever"), so every match links to its own; one cleared before that, or turned off
+ * by its scorer, says so on its page. null for a day that has not come. today: India's date.
  */
 export function scorecardHref(row: Pick<StatRow, "code" | "on">, today: string): string | null {
   const a = Date.parse(`${row.on}T00:00:00Z`);
   const b = Date.parse(`${today}T00:00:00Z`);
   if (Number.isNaN(a) || Number.isNaN(b)) return null;
-  const days = Math.round((b - a) / 86_400_000);
-  return days >= 0 && days <= SCORECARD_DAYS ? `/live/${row.code}` : null;
+  return Math.round((b - a) / 86_400_000) >= 0 ? `/live/${row.code}` : null;
 }
 
 /** "Titans v Strikers", or what there is of it. */

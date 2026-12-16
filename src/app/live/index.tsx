@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useEffect } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,6 +7,8 @@ import { freshenPaused, LiveCard, readBlocks, SoonCard, type OnBlock } from '@/c
 import { Icon, sportIconName } from '@/components/icons';
 import { Loading, Notice } from '@/components/notice';
 import { ScoreSheet } from '@/components/score-sheet';
+import { useRecentSearches } from '@/lib/recentSearches';
+import { RecentChips } from '@/components/recent-chips';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing, Type } from '@/constants/theme';
@@ -213,6 +215,14 @@ export default function LiveScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [q, setQ] = useState('');
+  // Recent searches on this screen, kept on this phone only: one is remembered once typing has stopped for 1.5 s.
+  const { recent, remember, clear } = useRecentSearches('live');
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) return;
+    const id = setTimeout(() => remember(t), 1500);
+    return () => clearTimeout(id);
+  }, [q, remember]);
   const [tab, setTab] = useState<Tab>('all');
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false, demo: false });
@@ -330,6 +340,7 @@ export default function LiveScreen() {
               accessibilityLabel="Search live matches, tournaments, auctions and results"
               style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
             />
+            {!q.trim() ? <RecentChips recent={recent} onPick={setQ} onClear={clear} /> : null}
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsBleed} contentContainerStyle={styles.tabs}>
               {TABS.map((t) => {

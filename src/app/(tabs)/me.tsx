@@ -38,8 +38,7 @@ import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, sportIconName } from '@/components/icons';
 import { ownerPhoto } from '@/lib/turfPhotos';
 import { fetchMyStats } from '@/lib/stats';
-import { readKey, writeKey } from '@/lib/store';
-import { kindLabel, readKind, type MatchKind } from '@/shared/cricket/kind';
+import { KindChips, useMyStatsKind } from '@/components/kind-chips';
 import type { Career } from '@/shared/stats/career';
 
 /**
@@ -422,27 +421,8 @@ function ClosingGate({ due, onKept }: { due: string; onKept: () => void }) {
   );
 }
 
-const BOX_KIND_KEY = 'tapturf_profile_box_kind_v1';
-
-/** Which type of cricket the profile box shows (null: all), kept on this phone. */
-function useBoxKind(): [MatchKind | null, (k: MatchKind | null) => void] {
-  const [k, setK] = useState<MatchKind | null>(null);
-  useEffect(() => {
-    let live = true;
-    void readKey(BOX_KIND_KEY).then((v) => live && setK(readKind(v)));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const set = useCallback((v: MatchKind | null) => {
-    setK(v);
-    void writeKey(BOX_KIND_KEY, v ?? '');
-  }, []);
-  return [k, set];
-}
-
 function ProfileCard({ profile, played, career, sports, onSports }: { profile: Profile; played: Played | null; career: Career | null; sports: PlaceStamp[] | null; onSports: () => void }) {
-  const [boxKind, setBoxKind] = useBoxKind();
+  const [boxKind, setBoxKind] = useMyStatsKind();
   const kinds = (career?.byKind ?? []).filter((k) => k.kind);
   const line = boxKind ? kinds.find((k) => k.kind === boxKind) : null;
   const shown = line ? { matches: line.matches, runs: line.runs, wickets: line.wickets } : { matches: career?.matches ?? 0, runs: career?.bat.runs ?? 0, wickets: career?.bowl.wickets ?? 0 };
@@ -520,25 +500,10 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
         </View>
       ) : null}
       {played && kinds.length >= 2 ? (
-        // Two or more types of cricket played: the player picks which one the box shows (kept on this phone).
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow} style={styles.sportScroll} accessibilityRole="radiogroup" accessibilityLabel="Which cricket your stats show">
-          {[null, ...kinds.map((k) => k.kind)].map((k) => {
-            const on = (line ? boxKind : null) === k;
-            return (
-              <Pressable
-                key={k ?? 'all'}
-                onPress={() => {
-                  haptic.select();
-                  setBoxKind(k);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                style={({ pressed }) => [styles.sportChip, on && styles.kindOn, pressed && styles.pressed]}>
-                <ThemedText style={[styles.sportChipText, on && styles.kindOnText]}>{k ? kindLabel(k) : 'All cricket'}</ThemedText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        // Two or more types of cricket played: the player picks which one the box shows (the same pick as the Stats tab).
+        <View style={styles.sportScroll}>
+          <KindChips kinds={kinds.map((k) => k.kind!)} value={boxKind} onChange={setBoxKind} dark />
+        </View>
       ) : null}
       {sports && sports.length ? (
         // Every sport played, most games first: a tap opens Stats, where each sport has its own line.

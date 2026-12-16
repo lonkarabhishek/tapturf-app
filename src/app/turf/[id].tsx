@@ -354,7 +354,6 @@ function TurfView() {
           <View style={styles.inner}>
             <View style={styles.head}>
               <View style={styles.badges}>
-                {extras?.claimed ? <Badge text="✓ Owner on TapTurf" bg="#E6F7F5" fg="#00796B" /> : null}
                 {rank ? (
                   <Pressable
                     onPress={() => {

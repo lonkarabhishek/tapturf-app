@@ -32,7 +32,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
   const away = awayText(t.km);
   const fav = !!mine?.favs.some((f) => f.id === t.k || (f.name === t.name && f.place === place));
   const price = t.hourly ? `from ${rupees(t.hourly)}/hr` : t.reported ? `~${rupees(t.reported)}/hr` : null;
-  const chip = badge ?? (t.claimed ? '✓ Owner on TapTurf' : null);
+  const chip = badge ?? null;
   const idOf = async () => (UUID.test(t.k) ? t.k : await turfIdFor(t.k));
   return (
     <Pressable
@@ -43,7 +43,7 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
       accessibilityRole="button"
       accessibilityLabel={[t.name, place, away ? `${away} away` : null, price, t.rating ? `rated ${t.rating.toFixed(1)}` : null, chip].filter(Boolean).join(', ')}
       style={({ pressed }) => [{ width }, styles.wrap, pressed && styles.pressed]}>
-      <View style={[styles.photoBox, width ? { height: width } : styles.fullPhoto, t.claimed && styles.ownerRing]}>
+      <View style={[styles.photoBox, width ? { height: width } : styles.fullPhoto]}>
         {ownerPhoto(t.photo) ? (
           <Image source={ownerPhoto(t.photo)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
@@ -90,7 +90,6 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
         </ThemedText>
         <ThemedText type="small" numberOfLines={1}>
           {price ? <Text style={{ fontWeight: 800, color: theme.text }}>{price}</Text> : <Text style={{ color: theme.textSecondary }}>Call for prices</Text>}
-          {t.claimed && !badge ? null : t.claimed ? <Text style={{ color: OWNER, fontWeight: 700 }}> · ✓ Owner on TapTurf</Text> : null}
         </ThemedText>
       </View>
     </Pressable>

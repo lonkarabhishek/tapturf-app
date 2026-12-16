@@ -164,7 +164,7 @@ export default function TurfsScreen() {
       {source && pool ? (
         <>
           {owners.length ? (
-            <Row title="Owner-managed" hint="Run by the turf’s own team on TapTurf" onMore={() => search({ owner: '1' })}>
+            <Row title={source.kind === 'gps' ? 'Turfs near you' : `Turfs in ${source.city.label}`} onMore={() => search()}>
               {owners.map((t) => (
                 <TurfTile key={t.k} t={t} width={TILE_W} />
               ))}
@@ -187,7 +187,7 @@ export default function TurfsScreen() {
           {!owners.length && !areas.length && !courts.length ? (
             <Notice
               title={sport ? `No ${sport.toLowerCase()} turfs on the app here yet` : 'No turfs on the app here yet'}
-              body="The app lists turfs whose owners run their page on TapTurf. Find more turfs on tapturf.in, or pick another city."
+              body="Find more turfs on tapturf.in, or pick another city."
               actionLabel="Find more turfs on tapturf.in"
               onRetry={() => moreTurfs(source)}
             />
@@ -198,7 +198,7 @@ export default function TurfsScreen() {
               accessibilityLabel="Find more turfs on tapturf.in, opens the website"
               style={({ pressed }) => [styles.moreLink, { borderColor: theme.border }, pressed && styles.pressed]}>
               <Text style={[styles.moreText, { color: theme.text }]}>Find more turfs on tapturf.in</Text>
-              <Text style={[styles.moreSub, { color: theme.textSecondary }]}>The app lists turfs run by their owners on TapTurf. The website lists more.</Text>
+              <Text style={[styles.moreSub, { color: theme.textSecondary }]}>Every turf TapTurf lists, on the website.</Text>
             </Pressable>
           )}
           <Pressable onPress={() => search()} accessibilityRole="button" style={({ pressed }) => [styles.mapBtn, { backgroundColor: theme.text }, pressed && styles.pressed]}>
