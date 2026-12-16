@@ -74,7 +74,7 @@ export type TurfDetail = TurfCard & {
 };
 
 const DETAIL_COLUMNS =
-  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone, start_time, end_time, is_24x7, closed_days, roof, formats, number_of_grounds, surface_type';
+  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, claimed, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone, start_time, end_time, is_24x7, closed_days, roof, formats, number_of_grounds, surface_type';
 
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : []);
 const https = (x: string[]) => x.filter((u) => u.startsWith('https://'));

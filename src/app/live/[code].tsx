@@ -97,7 +97,7 @@ function matchAwardCards(v: MatchView): AwardCard[] {
     if (!a) return null;
     const team = v.teams[a.side]?.name ?? null;
     const figures = (a.text.startsWith(a.name) ? a.text.slice(a.name.length) : a.text).replace(/^[\s,·:-]+/, '').trim();
-    return { key, title, name: a.name, sub: [team, figures].filter(Boolean).join(' · ') || null };
+    return { key, title, name: a.name, sub: [team, figures].filter(Boolean).join(' · ') || null, tag: a.tag?.u ?? null };
   };
   return [card('potm', 'Player of the match', v.awards.potm), card('top', 'Top scorer', v.awards.topScorer), card('bowl', 'Best bowler', v.awards.bestBowler)].filter((c): c is AwardCard => !!c);
 }

@@ -323,7 +323,7 @@ export default function LiveScreen() {
             <TextInput
               value={q}
               onChangeText={setQ}
-              placeholder="Search a team, tournament, auction or place"
+              placeholder="Search teams, auctions, places"
               placeholderTextColor={theme.textSecondary}
               returnKeyType="search"
               clearButtonMode="while-editing"

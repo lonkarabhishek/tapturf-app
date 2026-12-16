@@ -1,3 +1,4 @@
+import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -185,12 +186,21 @@ export default function TurfsScreen() {
           ))}
           {!owners.length && !areas.length && !courts.length ? (
             <Notice
-              title={sport ? `No ${sport.toLowerCase()} turfs close by yet` : 'No turfs close by yet'}
-              body="Search any turf in India by name or area, or pick another city."
-              actionLabel="Search turfs"
-              onRetry={() => search({ focus: '1' })}
+              title={sport ? `No ${sport.toLowerCase()} turfs on the app here yet` : 'No turfs on the app here yet'}
+              body="The app lists turfs whose owners run their page on TapTurf. Find more turfs on tapturf.in, or pick another city."
+              actionLabel="Find more turfs on tapturf.in"
+              onRetry={() => moreTurfs(source)}
             />
-          ) : null}
+          ) : (
+            <Pressable
+              onPress={() => moreTurfs(source)}
+              accessibilityRole="link"
+              accessibilityLabel="Find more turfs on tapturf.in, opens the website"
+              style={({ pressed }) => [styles.moreLink, { borderColor: theme.border }, pressed && styles.pressed]}>
+              <Text style={[styles.moreText, { color: theme.text }]}>Find more turfs on tapturf.in</Text>
+              <Text style={[styles.moreSub, { color: theme.textSecondary }]}>The app lists turfs run by their owners on TapTurf. The website lists more.</Text>
+            </Pressable>
+          )}
           <Pressable onPress={() => search()} accessibilityRole="button" style={({ pressed }) => [styles.mapBtn, { backgroundColor: theme.text }, pressed && styles.pressed]}>
             <Text style={[styles.mapBtnText, { color: theme.background }]}>
               {within === 1
@@ -287,7 +297,20 @@ function Chooser() {
   );
 }
 
+/**
+ * The website's turfs for the city on screen (the site owner, 16 Dec 2026: the app lists claimed turfs only; "say to
+ * find more turfs and give the link"). Opened in the in-app browser, which never hands a tapturf.in link back to the
+ * app, so the website's other turfs stay on the website.
+ */
+function moreTurfs(source: { kind: string; city?: { id: string } } | null) {
+  const city = source && source.kind === 'city' && source.city && /^[a-z-]{2,40}$/.test(source.city.id) ? source.city.id : null;
+  void WebBrowser.openBrowserAsync(city ? `https://www.tapturf.in/${city}` : 'https://www.tapturf.in/turfs');
+}
+
 const styles = StyleSheet.create({
+  moreLink: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 2 },
+  moreText: { fontSize: 16, fontWeight: '700' },
+  moreSub: { fontSize: 13 },
   flex: { flex: 1 },
   pressed: { opacity: 0.85 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

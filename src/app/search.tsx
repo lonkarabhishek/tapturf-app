@@ -104,7 +104,7 @@ export default function SearchScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Search' }} />
-      <TextField label="Search TapTurf" value={q} onChangeText={setQ} autoFocus autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={40} placeholder="People, turfs, games, auctions, tools" />
+      <TextField label="Search TapTurf" value={q} onChangeText={setQ} autoFocus autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={40} placeholder="Players, turfs, games, tools" />
       {!ready ? (
         <ThemedText type="small" themeColor="textSecondary">
           Type at least 2 letters. Find a player by name or @username, a turf by name or area, a game by sport or place, an auction, or a tool.

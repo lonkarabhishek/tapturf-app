@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
+import { openPlayerStats } from '@/components/player-stats-sheet';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { qualifyWord, type Resolution } from '@/shared/tournament/standings';
@@ -91,7 +92,7 @@ export function TournamentStrip({ code, name, match }: { code: string; name: str
   );
 }
 
-export type AwardCard = { key: string; title: string; name: string | null; sub: string | null; label?: string | null };
+export type AwardCard = { key: string; title: string; name: string | null; sub: string | null; label?: string | null; /** A tagged player's username: the card opens their stats. */ tag?: string | null };
 
 /** Awards as cards: the first one big on lilac, the rest two across. Nothing when there are none. */
 export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; heading?: string }) {
@@ -101,18 +102,30 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
   return (
     <View style={styles.awards}>
       <ThemedText style={styles.h}>{heading}</ThemedText>
-      <View style={styles.big} accessibilityLabel={`${first.title}: ${first.name ?? 'to be named'}`}>
+      <Pressable
+        disabled={!first.tag}
+        onPress={first.tag ? () => openPlayerStats(first.tag!) : undefined}
+        accessibilityRole={first.tag ? 'button' : undefined}
+        accessibilityLabel={`${first.title}: ${first.name ?? 'to be named'}${first.tag ? '. Open their stats' : ''}`}
+        style={({ pressed }) => [styles.big, pressed && styles.pressed]}>
         <ThemedText style={styles.bigKicker}>{first.title.toUpperCase()}</ThemedText>
         <ThemedText style={styles.bigName} numberOfLines={2}>
           {first.name ?? 'To be named'}
         </ThemedText>
         {first.sub ? <ThemedText style={styles.bigSub}>{first.sub}</ThemedText> : null}
         {first.label ? <ThemedText style={styles.bigLabel}>{first.label}</ThemedText> : null}
-      </View>
+        {first.tag ? <ThemedText style={styles.bigSub}>{`@${first.tag} · see stats ›`}</ThemedText> : null}
+      </Pressable>
       {rest.length ? (
         <View style={styles.grid}>
           {rest.map((c) => (
-            <View key={c.key} style={[styles.small, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityLabel={`${c.title}: ${c.name ?? 'to be named'}`}>
+            <Pressable
+              key={c.key}
+              disabled={!c.tag}
+              onPress={c.tag ? () => openPlayerStats(c.tag!) : undefined}
+              accessibilityRole={c.tag ? 'button' : undefined}
+              accessibilityLabel={`${c.title}: ${c.name ?? 'to be named'}${c.tag ? '. Open their stats' : ''}`}
+              style={({ pressed }) => [styles.small, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
               <ThemedText style={[styles.kicker, { color: theme.textSecondary }]} numberOfLines={2}>
                 {c.title.toUpperCase()}
               </ThemedText>
@@ -129,7 +142,8 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
                   {c.label}
                 </ThemedText>
               ) : null}
-            </View>
+              {c.tag ? <ThemedText type="small" style={{ color: theme.primary }}>{`@${c.tag} ›`}</ThemedText> : null}
+            </Pressable>
           ))}
         </View>
       ) : null}

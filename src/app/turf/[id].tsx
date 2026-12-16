@@ -1,3 +1,4 @@
+import * as WebBrowser from 'expo-web-browser';
 import { AskButton } from '@/components/ask-panel';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -276,6 +277,21 @@ function TurfView() {
     if (turf.surface_type) facts.push(`${cap(turf.surface_type)}`);
     for (const f of turf.formats.slice(0, 4)) facts.push(`${cap(f)}`);
   }
+
+  // A turf its owner has not claimed is not shown in the app (the site owner, 16 Dec 2026: the app lists claimed turfs
+  // only). Reached from a game, Ask, an old favourite or a link, it says so and opens the website's page instead.
+  if (turf && turf.claimed !== true)
+    return (
+      <View style={[styles.flex, styles.notHere, { backgroundColor: theme.background }]}>
+        <Stack.Screen options={{ title: name }} />
+        <Notice
+          title={`${name} isn't on the app yet`}
+          body="The app lists turfs whose owners run their page on TapTurf. You can see this turf on tapturf.in."
+          actionLabel="Open on tapturf.in"
+          onRetry={() => void WebBrowser.openBrowserAsync(pageUrl)}
+        />
+      </View>
+    );
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
@@ -870,6 +886,7 @@ function ReviewCard({ r, votedOn }: { r: Review; votedOn: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  notHere: { padding: Spacing.four, justifyContent: 'center' },
   askRow: { flexDirection: 'row', marginTop: 6 },
   reviewActions: { flexDirection: 'row', gap: Spacing.four, marginTop: 4 },
   slotOff: { opacity: 0.55 },
