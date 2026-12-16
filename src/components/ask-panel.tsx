@@ -17,6 +17,7 @@ import { haptic } from '@/lib/haptics';
 import { whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
 import { useTurfPlace } from '@/lib/turfPlace';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * Ask TapTurf in the app, drawn as the website's chat draws it
@@ -517,7 +518,11 @@ function TurfCard({ t, n, first, onPress }: { t: AskTurf; n?: number; first: boo
       accessibilityLabel={`${t.name}${t.price ? `, ${t.price}` : ''}. Open`}
       style={({ pressed }) => [styles.tcard, { borderColor: theme.border, backgroundColor: theme.background }, pressed && styles.pressed]}>
       <View style={[styles.tphoto, { backgroundColor: theme.backgroundSelected }]}>
-        {t.image ? <Image source={{ uri: t.image }} style={StyleSheet.absoluteFill} contentFit="cover" priority={first ? 'high' : 'normal'} /> : <Icon name="venue" size={28} color={theme.textSecondary} />}
+        {ownerPhoto(t.image) ? (
+          <Image source={{ uri: ownerPhoto(t.image)! }} style={StyleSheet.absoluteFill} contentFit="cover" priority={first ? 'high' : 'normal'} />
+        ) : (
+          <Icon name="venue" size={28} color={theme.textSecondary} />
+        )}
         {t.reviews > 0 && t.rating ? (
           <View style={styles.rating}>
             <Text style={styles.ratingText}>{`★ ${t.rating.toFixed(1)}`}</Text>

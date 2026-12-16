@@ -11,6 +11,7 @@ import { turfIdFor } from '@/lib/map';
 import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { cityLabel, fromPrice, km, pitchFirst, rupees, type TurfCard as Turf } from '@/lib/turfs';
 import { Icon, sportIconName } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A card from the map's list carries the turf's slug: its id is looked up (public column) when needed. */
@@ -34,7 +35,7 @@ function priceLabel(t: Turf): string | null {
 export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; width?: number }) {
   const theme = useTheme();
   const mine = useMyTurfs();
-  const photo = (t.images?.length ? pitchFirst(t.images)[0] : null) ?? (t.cover_image?.startsWith('https://') ? t.cover_image : null);
+  const photo = pitchFirst(ownerPhotos([...(t.images ?? []), t.cover_image]))[0] ?? null;
   const price = priceLabel(t);
   const owner = !!t.claimed;
   const away = km(t.distanceKm)?.replace(' away', '');

@@ -14,6 +14,7 @@ import { buildIndex, openZoom, regionAt, spotsIn, zoomOf, type Region, type Spot
 import { MAP_COLORS, avgPriceShort, avgPriceWords, countText } from '@/shared/map/clusters';
 import { trendLegend } from '@/shared/map/trendWire';
 import { Icon } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * The turf map (the website's /map, drawn with the phone's own map: Apple
@@ -402,8 +403,8 @@ function TurfCardSheet({ t, rank, level, onClose }: { t: MapTurf; rank: number |
   return (
     <View style={[styles.card, { backgroundColor: theme.background, borderColor: theme.border }]}>
       <Pressable onPress={() => void open()} style={styles.cardRow} accessibilityRole="button" accessibilityLabel={`Open ${t.name}`}>
-        {t.photo ? (
-          <Image source={{ uri: t.photo }} style={styles.photo} contentFit="cover" />
+        {ownerPhoto(t.photo) ? (
+          <Image source={{ uri: ownerPhoto(t.photo)! }} style={styles.photo} contentFit="cover" />
         ) : (
           <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
             <Icon name="venue" size={18} color={theme.textSecondary} />

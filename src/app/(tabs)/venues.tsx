@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { completeness, fetchDashboard, refreshOwner, setVenue, sum, useMode, type Dashboard, type Venue } from '@/lib/owner';
 import { Icon } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * Manage mode's Turfs: every turf this account may manage (its approved
@@ -99,8 +100,8 @@ function VenueCard({ v, d, current, onManage }: { v: Venue; d: Dashboard | null 
   const c = d ? completeness(d.turf) : null;
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: current ? theme.primary : theme.border }]}>
-      {v.cover ? (
-        <Image source={{ uri: v.cover }} style={styles.photo} contentFit="cover" />
+      {ownerPhoto(v.cover) ? (
+        <Image source={{ uri: ownerPhoto(v.cover)! }} style={styles.photo} contentFit="cover" />
       ) : (
         <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
           <Icon name="venue" size={26} color={theme.textSecondary} />

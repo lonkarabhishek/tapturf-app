@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { clearRecent, toggleFav, useMyTurfs, type SavedTurf } from '@/lib/myTurfs';
 import { Icon, type IconName } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * The Turfs tab's two round buttons beside its title: 🕘 Recently viewed and ❤️ Your favourites, each opening a
@@ -115,8 +116,8 @@ function Row({ t, onPress, onRemove }: { t: SavedTurf; onPress: () => void; onRe
   return (
     <View style={styles.rowWrap}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${t.name}${t.place ? `, ${t.place}` : ''}`} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        {t.photo ? (
-          <Image source={t.photo} style={styles.photo} contentFit="cover" transition={150} />
+        {ownerPhoto(t.photo) ? (
+          <Image source={ownerPhoto(t.photo)} style={styles.photo} contentFit="cover" transition={150} />
         ) : (
           <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
             <Icon name="venue" size={20} color={theme.textSecondary} />

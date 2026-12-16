@@ -33,6 +33,7 @@ import { markStep } from '@/lib/started';
 import { countContactTap, countTurfView } from '@/lib/turfCounts';
 import { signedInOrAsk } from '@/lib/signedIn';
 import { Icon, sportIconName } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * A turf's page: its photos big at the top (they stretch when pulled, drift when scrolled, and open full screen),
@@ -202,7 +203,7 @@ function TurfView() {
 
   const name = turf?.name ?? card?.name ?? 'Turf';
   const width = Math.min(Dimensions.get('window').width, MaxContentWidth);
-  const images = pitchFirst(turf?.images ?? card?.images ?? []).slice(0, 12);
+  const images = pitchFirst(ownerPhotos(turf?.images ?? card?.images ?? [])).slice(0, 12);
   const hours = hoursLines(turf?.opening_hours ?? null);
   const away = km(card?.distanceKm);
   const mine = useMyTurfs();

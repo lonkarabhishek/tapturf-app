@@ -11,6 +11,7 @@ import { turfIdFor } from '@/lib/map';
 import type { Hot } from '@/lib/turfList';
 import { cityLabel } from '@/lib/turfs';
 import { Icon } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 const MEDAL = ['#E0A800', '#9AA5B1', '#C07A3E'];
 
@@ -61,8 +62,8 @@ export function HotList({ hot, title, hint, onSeeAll }: { hot: Hot[]; title?: st
             accessibilityLabel={`Number ${i + 1}, ${t.name}, ${place}${away ? `, ${away} away` : ''}, ${tag}${t.claimed ? ', owner on TapTurf' : ''}`}
             style={({ pressed }) => [styles.row, (i > 0 || !!title) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }, pressed && { opacity: 0.7 }]}>
             <Text style={[styles.num, { color: MEDAL[i] ?? theme.textSecondary }]}>{i + 1}</Text>
-            {t.photo ? (
-              <Image source={t.photo} style={styles.photo} contentFit="cover" transition={150} />
+            {ownerPhoto(t.photo) ? (
+              <Image source={ownerPhoto(t.photo)} style={styles.photo} contentFit="cover" transition={150} />
             ) : (
               <View style={[styles.photo, styles.noPhoto, { backgroundColor: theme.backgroundSelected }]}>
                 <Icon name="venue" size={18} color={theme.textSecondary} />

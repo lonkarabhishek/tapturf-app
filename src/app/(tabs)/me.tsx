@@ -36,6 +36,7 @@ import { canManage, ownerProblem, setMode, useOwner } from '@/lib/owner';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, sportIconName } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -230,8 +231,8 @@ function SavedTurfs() {
             accessibilityRole="button"
             accessibilityLabel={`${t.name}, ${t.place}`}
             style={({ pressed }) => [styles.turfRow, i < Math.min(3, favs.length) - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }, pressed && styles.pressed]}>
-            {t.photo ? (
-              <Image source={{ uri: t.photo }} style={styles.turfPhoto} contentFit="cover" />
+            {ownerPhoto(t.photo) ? (
+              <Image source={{ uri: ownerPhoto(t.photo)! }} style={styles.turfPhoto} contentFit="cover" />
             ) : (
               <View style={[styles.turfPhoto, styles.turfNoPhoto, { backgroundColor: theme.backgroundSelected }]}>
                 <Icon name="venue" size={18} color={theme.textSecondary} />

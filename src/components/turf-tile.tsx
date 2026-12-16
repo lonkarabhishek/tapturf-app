@@ -13,6 +13,7 @@ import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import type { Placed } from '@/lib/turfList';
 import { cityLabel, rupees } from '@/lib/turfs';
 import { Icon, sportIconName } from '@/components/icons';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 const OWNER = '#2A3B30';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,8 +44,8 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
       accessibilityLabel={[t.name, place, away ? `${away} away` : null, price, t.rating ? `rated ${t.rating.toFixed(1)}` : null, chip].filter(Boolean).join(', ')}
       style={({ pressed }) => [{ width }, styles.wrap, pressed && styles.pressed]}>
       <View style={[styles.photoBox, width ? { height: width } : styles.fullPhoto, t.claimed && styles.ownerRing]}>
-        {t.photo ? (
-          <Image source={t.photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
+        {ownerPhoto(t.photo) ? (
+          <Image source={ownerPhoto(t.photo)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
           <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
             <Icon name={t.sports[0] ? sportIconName(t.sports[0]) : 'venue'} size={52} strokeWidth={1.3} color="rgba(255,255,255,0.4)" />

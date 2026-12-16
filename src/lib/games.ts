@@ -5,6 +5,7 @@ import { pitchFirst, rememberedTurf } from '@/lib/turfs';
 import { CITIES } from '@/shared/cities';
 import { callNumber, contactFieldsOf, contactLinks, whatsAppNumber } from '@/shared/utils/contact';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
+import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * Open games, read straight from Supabase with the anon key, as the
@@ -116,7 +117,7 @@ function gameTurf(row: Record<string, unknown> | null): GameTurf | null {
   const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
   const list = (x: unknown): string[] => (Array.isArray(x) ? x.filter((u): u is string => typeof u === 'string') : []);
   const seen = rememberedTurf(row.id)?.images ?? [];
-  const photos = pitchFirst([...new Set([...seen, ...[str(row.cover_image) ?? '', ...list(row.images)].filter((u) => u.startsWith('https://'))])]);
+  const photos = pitchFirst(ownerPhotos([...new Set([...seen, ...[str(row.cover_image) ?? '', ...list(row.images)].filter((u) => u.startsWith('https://'))])]));
   const fields = contactFieldsOf(row);
   return {
     id: row.id,
