@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -223,7 +223,8 @@ export default function LiveScreen() {
     const id = setTimeout(() => remember(t), 1500);
     return () => clearTimeout(id);
   }, [q, remember]);
-  const [tab, setTab] = useState<Tab>('all');
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(asked === 'matches' || asked === 'tournaments' || asked === 'auctions' ? asked : 'all');
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false, demo: false });
   const busy = useRef(false);

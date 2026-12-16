@@ -12,14 +12,23 @@ import { resolve } from '@/shared/tournament/standings';
  * tournaments, your scores, etc inside those tiles as well"). Read from the same GET /api/me/home the Me tab uses, so
  * signed-in only; nothing shows for a guest or while it loads, and a failed read just leaves it out.
  */
-function useHome(): Home | null {
+let shared: { uid: string; at: number; read: Promise<Home | null> } | null = null;
+/** One read for every box on a screen (a tool screen asks twice: its list and whether to show its form). */
+function readHome(uid: string): Promise<Home | null> {
+  if (!shared || shared.uid !== uid || Date.now() - shared.at > 15_000) {
+    shared = { uid, at: Date.now(), read: fetchHome().then((r) => (r.ok ? r.data : null)) };
+  }
+  return shared.read;
+}
+
+export function useHome(): Home | null {
   const session = useSession();
   const [home, setHome] = useState<Home | null>(null);
   const uid = session?.user.id ?? null;
   useEffect(() => {
     let live = true;
     if (!uid) return;
-    void fetchHome().then((r) => live && r.ok && setHome(r.data));
+    void readHome(uid).then((d) => live && d && setHome(d));
     return () => {
       live = false;
     };
@@ -109,6 +118,14 @@ export function TournamentRow({ t }: { t: HomeTournament }) {
 
 /** A cricket match (the scorer) or another sport's (the scoreboards). */
 const isCricket = (l: HomeLive) => l.tool === 'cricket' || (!l.sport && l.tool !== 'scoreboard') || l.sport === 'cricket';
+
+/** Whether Your scores would show anything (matches scored or played in), for a tool's mine-first screen. */
+export function useHasScores(kind: 'cricket' | 'boards'): boolean {
+  const h = useHome();
+  if (!h) return false;
+  const pick = (l: HomeLive) => (kind === 'cricket' ? isCricket(l) : !isCricket(l));
+  return h.live.some(pick) || h.tagged.some(pick);
+}
 
 /** Your scores, in the cricket scorer or the scoreboards: matches you score, live ones open, finished ones folded. */
 export function YourScores({ kind }: { kind: 'cricket' | 'boards' }) {

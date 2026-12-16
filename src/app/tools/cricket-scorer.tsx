@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
-import { YourScores } from '@/components/yours-box';
+import { useHasScores, YourScores } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
 
 import { Button } from '@/components/button';
@@ -418,6 +418,10 @@ function WicketPanel({ view, extra, onBall, onClose }: { view: MatchView; extra:
 export default function CricketScorerScreen() {
   const theme = useTheme();
   const [match, setMatch] = useState<Match | null | undefined>(undefined);
+  const [keptCount, setKeptCount] = useState(0);
+  const hasScores = useHasScores('cricket');
+  // Setup shows at once with nothing of yours to list, or after Score a new match (or New match on a match).
+  const [starting, setStarting] = useState(false);
   const [extra, setExtra] = useState<Extra>('none');
   const [wicket, setWicket] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
@@ -554,6 +558,7 @@ export default function CricketScorerScreen() {
     setMatch(null);
     setResumed(null);
     await writeKey(MATCH_KEY, '');
+    setStarting(true);
     setShelfTick((n) => n + 1);
   };
 
@@ -600,9 +605,10 @@ export default function CricketScorerScreen() {
   if (!match || !view)
     return (
       <Screen key="setup">
-        <Setup onStart={save} />
-        <YourMatches current={null} onOpen={(id) => void openKept(id)} reload={shelfTick} />
+        {/* Mine first (his ask, 16 Dec 2026: "Put them in one screen and have a button to score another"): your matches, then the button, then setup. */}
+        <YourMatches current={null} onOpen={(id) => void openKept(id)} reload={shelfTick} onCount={setKeptCount} />
         <YourScores kind="cricket" />
+        {(keptCount || hasScores) && !starting ? <Button label="Score a new match" onPress={() => setStarting(true)} /> : <Setup onStart={save} />}
       </Screen>
     );
 

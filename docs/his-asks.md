@@ -47,6 +47,22 @@ Status is filled in at the end of the night's work; see the bottom section for h
 19. Critiques after updates, thinking about privacy and user experience fully.
 20. Point 4 (photos waiting for their owner's confirmation: keep showing or hide): waiting on him.
 
+## Added 16 Dec 2026, 17:37 to 17:44 UTC
+
+21. "Finished scores, tournament or auctions can be shown nicely too!!": a results view for a finished match,
+    tournament (winner, final, awards, table) and auction (squads, top buys), the result obvious at the top, photos,
+    tappable players.
+22. "Things which are big can be clickable as well": a big item can be a card that opens its own screen, besides
+    dropdowns.
+23. "Put them in one screen and have a button to score another. Like if i click on Host a tournament show my
+    tournaments first below that Start a new tournament button and then the rest. Same for auctions, same for live
+    scores etc": each tool opens on my items, then a Start new button, then the rest.
+24. "For scores, show who is the scorer on the scorecard".
+25. "Give option to delete matches, tournaments etc for the scorer, organiser", "As well in the same first screen",
+    "confirm twice and thrice with way like type Delete to confirm delete", "Update privacy accordingly", and his
+    answer "Delete stats too": the deleted match's player stats go too. Needs website and database changes; proposal
+    sent for his yes before anything is built on the server.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
@@ -75,3 +91,17 @@ Android bundle exports. The web build is not a phone: the phone check is his, on
 13. to 18. Done on 16 Dec (each tested then; see docs/sessions.md).
 19. Done on 16 Dec: an independent review, its safe fixes shipped, his answers applied.
 20. Not done: waiting on his answer. Unconfirmed owner photos keep showing.
+
+Added items, as of the second 17 Dec update ("17 Dec · mine first"):
+
+21. Partly done. A finished match shows the result hero, awards and innings switch. A finished auction already
+    had a Results view (sold, unsold, spent, dearest buy with photo, top buys; checked on IDPL yqfwdo2cedpn).
+    A finished tournament shows Champions in the hero and awards with photos. Not yet: a final match card at the
+    top of a finished tournament, and squads in the auction's Results.
+22. Partly done. Your tournaments, matches and auctions are cards that open their own screens. Not yet: a stat
+    opening its breakdown.
+23. Done for the cricket scorer and the Live Scoreboard (web-tested). Built for Host a tournament and Auctions but
+    not driven in the web test (they need a signed-in account or a desk on the phone).
+24. Not done: needs a website and database change. Proposal sent (Q5 waits on him).
+25. Not done: needs website and database changes. Proposal sent (Q1 to Q4 wait on him). Today Delete on Your
+    matches can take a scorecard offline, but its stats stay.

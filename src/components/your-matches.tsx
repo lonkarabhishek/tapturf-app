@@ -27,11 +27,13 @@ export function YourMatches({
   onOpen,
   reload = 0,
   shelf = 'cricket',
+  onCount,
 }: {
   current: string | null;
   onOpen: (id: string) => void;
   reload?: number;
   /** board: the Live Scoreboard's other sports. */ shelf?: 'cricket' | 'board';
+  /** Told how many matches are listed, once read (a tool's mine-first screen). */ onCount?: (n: number) => void;
 }) {
   const store = shelf === 'board' ? boardShelf : cricketShelf;
   const theme = useTheme();
@@ -46,6 +48,10 @@ export function YourMatches({
   useEffect(load, [load, reload]);
 
   const shown = (list ?? []).filter((e) => e.id !== current);
+  const count = list ? shown.length : null;
+  useEffect(() => {
+    if (count !== null) onCount?.(count);
+  }, [count, onCount]);
   if (!shown.length) return null;
   const fromPhone = (e: ShelfEntry) => {
     haptic.tap();

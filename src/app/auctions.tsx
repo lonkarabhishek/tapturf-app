@@ -160,6 +160,24 @@ export default function AuctionsScreen() {
       }}>
       <Stack.Screen options={{ title: 'Auctions' }} />
 
+      {/* Mine first (his ask, 16 Dec 2026: "Same for auctions"): yours, then the Start button, then the rest. */}
+      {desks.length || kept.length ? (
+        <Section title="Yours">
+          {desks.map((d) => (
+            <Line key={d.code} icon="gavel" title={d.name || d.code} body="Run from this phone" href={{ pathname: '/auction/[code]/manage', params: { code: d.code } }} />
+          ))}
+          {kept.map((m) => (
+            <Line
+              key={m.code}
+              icon="gavel"
+              title={m.name}
+              body={`${m.teams} teams · ${m.players} players${m.waiting ? ` · ${m.waiting} waiting` : ''} · kept with your account`}
+              href={{ pathname: '/auction/[code]/manage', params: { code: m.code } }}
+            />
+          ))}
+        </Section>
+      ) : null}
+
       <View style={styles.hero}>
         <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <Text style={styles.kicker}>PLAYER AUCTIONS</Text>
@@ -188,23 +206,6 @@ export default function AuctionsScreen() {
         </View>
         {linkError ? <Text style={styles.linkError}>{linkError}</Text> : <Text style={styles.heroNote}>A follow link, a team owner&apos;s bid link or a registration link.</Text>}
       </View>
-
-      {desks.length || kept.length ? (
-        <Section title="Yours">
-          {desks.map((d) => (
-            <Line key={d.code} icon="gavel" title={d.name || d.code} body="Run from this phone" href={{ pathname: '/auction/[code]/manage', params: { code: d.code } }} />
-          ))}
-          {kept.map((m) => (
-            <Line
-              key={m.code}
-              icon="gavel"
-              title={m.name}
-              body={`${m.teams} teams · ${m.players} players${m.waiting ? ` · ${m.waiting} waiting` : ''} · kept with your account`}
-              href={{ pathname: '/auction/[code]/manage', params: { code: m.code } }}
-            />
-          ))}
-        </Section>
-      ) : null}
 
       <TextInput
         value={query}

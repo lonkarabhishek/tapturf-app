@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { YourTournaments } from '@/components/yours-box';
+import { useHome, YourTournaments } from '@/components/yours-box';
 import { KindPicker, useLastKind } from '@/components/kind-picker';
 import { Text } from '@/components/app-text';
 
@@ -91,6 +91,11 @@ export default function NewTournamentScreen() {
   const [more, setMore] = useState(false);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Mine first (his ask, 16 Dec 2026: "show my tournaments first below that Start a new tournament button and then the rest"):
+  // with tournaments of your own, the form waits behind Start a new tournament.
+  const home = useHome();
+  const hasMine = !!home && home.tournaments.length + (home.playedIn?.length ?? 0) > 0;
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // From an auction's desk ("Start a tournament with these teams", the website's /tournament/new?auction=<code>):
   // the auction's name and teams fill the form, and the new tournament is linked to the auction once it is made.
@@ -225,219 +230,228 @@ export default function NewTournamentScreen() {
         </Card>
       ) : null}
       <YourTournaments />
-      <Assist
-        form={form()}
-        userId={session?.user.id ?? null}
-        onApply={(d) => {
-          if (d.starts !== starts || d.ends !== ends || JSON.stringify(d.points) !== JSON.stringify(points)) setMore(true);
-          setError(null);
-          applyForm(d);
-        }}
-        onBusy={setReading}
-        disabled={busy}
-      />
-
-      <View style={[styles.gap, reading ? styles.held : null]} pointerEvents={reading ? 'none' : 'auto'}>
-        <TextField label="Tournament name" value={name} onChangeText={setName} maxLength={60} placeholder="Sunday Box League" />
-
-        <ThemedText type="smallBold">Format</ThemedText>
-        <View style={styles.grid}>
-          {KINDS.map((k) => {
-            const on = kind === k.value;
-            return (
-              <Pressable
-                key={k.value}
-                onPress={() => pick(k.value)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                style={[styles.kind, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.backgroundSelected : theme.background }]}>
-                <ThemedText type="smallBold">{k.label}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {k.blurb}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
+      {hasMine && !starting && !auctionName ? (
+        <View style={styles.gap}>
+          <Button label="Start a new tournament" onPress={() => setStarting(true)} />
+          <Button label="See other tournaments" variant="secondary" onPress={() => router.push({ pathname: '/live', params: { tab: 'tournaments' } })} />
         </View>
+      ) : (
+        <>
+          <Assist
+            form={form()}
+            userId={session?.user.id ?? null}
+            onApply={(d) => {
+              if (d.starts !== starts || d.ends !== ends || JSON.stringify(d.points) !== JSON.stringify(points)) setMore(true);
+              setError(null);
+              applyForm(d);
+            }}
+            onBusy={setReading}
+            disabled={busy}
+          />
 
-        <Choices
-          kind={kind}
-          teams={teams.length}
-          legs={legs}
-          onLegs={setLegs}
-          each={leagueEach(teams.length, each, legs).each}
-          onEach={(n) => {
-            const p = pickEach(teams.length, n);
-            setEach(p.each);
-            setLegs(p.legs);
-          }}
-          series={series}
-          onSeries={setSeries}
-          playoffs={kind === 'playoffs' ? (teams.length < 4 ? 'final' : playoffs) : null}
-          onPlayoffs={(v) => v !== 'none' && setPlayoffs(v)}
-          triFinal={triFinal}
-          onTriFinal={setTriFinal}
-        />
+          <View style={[styles.gap, reading ? styles.held : null]} pointerEvents={reading ? 'none' : 'auto'}>
+            <TextField label="Tournament name" value={name} onChangeText={setName} maxLength={60} placeholder="Sunday Box League" />
 
-        <View style={styles.between}>
-          <ThemedText type="smallBold">Teams</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {teams.length}
-            {fixed ? '' : ` of ${maxTeams}`}
-          </ThemedText>
-        </View>
-        {teams.map((t, i) => (
-          <View key={i} style={styles.teamRow}>
-            <Text style={[styles.teamNo, { color: theme.textSecondary }]}>{i + 1}</Text>
-            <TextInput
-              value={t.name}
-              onChangeText={(s) => setTeams(teams.map((x, j) => (j === i ? { ...x, name: s } : x)))}
-              placeholder={PLACEHOLDERS[i] ?? `Team ${i + 1}`}
-              placeholderTextColor={theme.textSecondary}
-              maxLength={30}
-              accessibilityLabel={`Team ${i + 1} name`}
-              style={[styles.input, styles.flex, styles.minW, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
+            <ThemedText type="smallBold">Format</ThemedText>
+            <View style={styles.grid}>
+              {KINDS.map((k) => {
+                const on = kind === k.value;
+                return (
+                  <Pressable
+                    key={k.value}
+                    onPress={() => pick(k.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    style={[styles.kind, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.backgroundSelected : theme.background }]}>
+                    <ThemedText type="smallBold">{k.label}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {k.blurb}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Choices
+              kind={kind}
+              teams={teams.length}
+              legs={legs}
+              onLegs={setLegs}
+              each={leagueEach(teams.length, each, legs).each}
+              onEach={(n) => {
+                const p = pickEach(teams.length, n);
+                setEach(p.each);
+                setLegs(p.legs);
+              }}
+              series={series}
+              onSeries={setSeries}
+              playoffs={kind === 'playoffs' ? (teams.length < 4 ? 'final' : playoffs) : null}
+              onPlayoffs={(v) => v !== 'none' && setPlayoffs(v)}
+              triFinal={triFinal}
+              onTriFinal={setTriFinal}
             />
-            <TextInput
-              value={t.short}
-              onChangeText={(s) =>
-                setTeams(
-                  teams.map((x, j) =>
-                    j === i
-                      ? {
-                          ...x,
-                          short: s
-                            .toUpperCase()
-                            .replace(/[^A-Z0-9]/g, '')
-                            .slice(0, 4),
-                        }
-                      : x,
-                  ),
-                )
-              }
-              placeholder="Code"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="characters"
-              accessibilityLabel={`Team ${i + 1} short code, optional`}
-              style={[styles.input, styles.code, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
-            />
-            {!fixed && teams.length > 3 ? (
-              <Pressable onPress={() => setTeams(teams.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove team ${i + 1}`} style={styles.remove}>
-                <Text style={{ color: theme.danger, fontSize: 18 }}>✕</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ))}
-        {!fixed && teams.length < Math.min(MAX_TEAMS, maxTeams) ? (
-          <Pressable onPress={() => setTeams([...teams, { name: '', short: '' }])} accessibilityRole="button" style={styles.add}>
-            <ThemedText type="smallBold" style={{ color: theme.link }}>
-              ＋ Add a team
-            </ThemedText>
-          </Pressable>
-        ) : null}
 
-        <ThemedText type="smallBold">Overs a side</ThemedText>
-        <View style={styles.wrapRow}>
-          {oversShown.map((n) => (
-            <Pressable key={n} onPress={() => setOvers(n)} accessibilityRole="radio" accessibilityState={{ selected: overs === n }} accessibilityLabel={`${n} overs`} style={[styles.numBtn, ...chip(overs === n)]}>
-              <Text style={[styles.numText, ...chipText(overs === n)]}>{n}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <ThemedText type="small" themeColor="textSecondary">
-          The live scorer starts with these; a side bowled out counts the full overs for NRR.
-        </ThemedText>
-
-        <KindPicker value={cricket} onChange={setCricket} note="Every match takes it, and players' stats are kept apart by type. You can skip it." />
-
-        <ThemedText type="smallBold">{AWARDS_COPY.heading}</ThemedText>
-        <View style={styles.wrapRow}>
-          {AWARD_KEYS.map((k) => {
-            const on = awards.includes(k);
-            return (
-              <Pressable key={k} onPress={() => setAwards(AWARD_KEYS.filter((x) => (x === k ? !on : awards.includes(x))))} accessibilityRole="switch" accessibilityState={{ checked: on }} style={chip(on)}>
-                <Text style={chipText(on)}>
-                  {on ? '✓ ' : ''}
-                  {awardTitle(k, settings.format)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <ThemedText type="small" themeColor="textSecondary">
-          {AWARDS_COPY.setup}
-        </ThemedText>
-
-        <Card onPress={() => setMore((v) => !v)} accessibilityLabel="Venue, dates and points">
-          <View style={styles.between}>
-            <View style={styles.flex}>
-              <ThemedText type="smallBold">Venue, dates and points</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {[venue?.name, whenLabel({ format: settings.format, starts: starts || null, ends: settings.ends }), `win ${points.win}, tie ${points.tie}, no result ${points.nr}`].filter(Boolean).join(' · ')}
+            <View style={styles.between}>
+              <ThemedText type="smallBold">Teams</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {teams.length}
+                {fixed ? '' : ` of ${maxTeams}`}
               </ThemedText>
             </View>
-            <ThemedText themeColor="textSecondary">{more ? '▴' : '▾'}</ThemedText>
-          </View>
-        </Card>
-        {more ? (
-          <View style={styles.gap}>
-            <VenuePick value={venue} onChange={setVenue} />
-            <ThemedText type="smallBold">{kind === 'tri' ? 'Date' : 'Starts'}</ThemedText>
-            <DayChips
-              today={today}
-              value={starts}
-              onChange={(d) => {
-                setStarts(d);
-                if (ends && d && ends < d) setEnds('');
-              }}
-            />
-            {kind !== 'tri' ? (
-              <>
-                <ThemedText type="smallBold">Ends</ThemedText>
-                <DayChips today={starts || today} value={ends} onChange={setEnds} />
-              </>
+            {teams.map((t, i) => (
+              <View key={i} style={styles.teamRow}>
+                <Text style={[styles.teamNo, { color: theme.textSecondary }]}>{i + 1}</Text>
+                <TextInput
+                  value={t.name}
+                  onChangeText={(s) => setTeams(teams.map((x, j) => (j === i ? { ...x, name: s } : x)))}
+                  placeholder={PLACEHOLDERS[i] ?? `Team ${i + 1}`}
+                  placeholderTextColor={theme.textSecondary}
+                  maxLength={30}
+                  accessibilityLabel={`Team ${i + 1} name`}
+                  style={[styles.input, styles.flex, styles.minW, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
+                />
+                <TextInput
+                  value={t.short}
+                  onChangeText={(s) =>
+                    setTeams(
+                      teams.map((x, j) =>
+                        j === i
+                          ? {
+                              ...x,
+                              short: s
+                                .toUpperCase()
+                                .replace(/[^A-Z0-9]/g, '')
+                                .slice(0, 4),
+                            }
+                          : x,
+                      ),
+                    )
+                  }
+                  placeholder="Code"
+                  placeholderTextColor={theme.textSecondary}
+                  autoCapitalize="characters"
+                  accessibilityLabel={`Team ${i + 1} short code, optional`}
+                  style={[styles.input, styles.code, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
+                />
+                {!fixed && teams.length > 3 ? (
+                  <Pressable onPress={() => setTeams(teams.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove team ${i + 1}`} style={styles.remove}>
+                    <Text style={{ color: theme.danger, fontSize: 18 }}>✕</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+            {!fixed && teams.length < Math.min(MAX_TEAMS, maxTeams) ? (
+              <Pressable onPress={() => setTeams([...teams, { name: '', short: '' }])} accessibilityRole="button" style={styles.add}>
+                <ThemedText type="smallBold" style={{ color: theme.link }}>
+                  ＋ Add a team
+                </ThemedText>
+              </Pressable>
             ) : null}
-            <ThemedText type="smallBold">Points</ThemedText>
-            <View style={styles.pointsRow}>
-              {(['win', 'tie', 'nr', 'loss'] as const).map((k) => (
-                <View key={k} style={styles.flex}>
-                  <TextField label={k === 'nr' ? 'No result' : k[0].toUpperCase() + k.slice(1)} value={String(points[k])} onChangeText={num(k)} keyboardType="number-pad" maxLength={2} />
-                </View>
+
+            <ThemedText type="smallBold">Overs a side</ThemedText>
+            <View style={styles.wrapRow}>
+              {oversShown.map((n) => (
+                <Pressable key={n} onPress={() => setOvers(n)} accessibilityRole="radio" accessibilityState={{ selected: overs === n }} accessibilityLabel={`${n} overs`} style={[styles.numBtn, ...chip(overs === n)]}>
+                  <Text style={[styles.numText, ...chipText(overs === n)]}>{n}</Text>
+                </Pressable>
               ))}
             </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              The live scorer starts with these; a side bowled out counts the full overs for NRR.
+            </ThemedText>
+
+            <KindPicker value={cricket} onChange={setCricket} note="Every match takes it, and players' stats are kept apart by type. You can skip it." />
+
+            <ThemedText type="smallBold">{AWARDS_COPY.heading}</ThemedText>
+            <View style={styles.wrapRow}>
+              {AWARD_KEYS.map((k) => {
+                const on = awards.includes(k);
+                return (
+                  <Pressable key={k} onPress={() => setAwards(AWARD_KEYS.filter((x) => (x === k ? !on : awards.includes(x))))} accessibilityRole="switch" accessibilityState={{ checked: on }} style={chip(on)}>
+                    <Text style={chipText(on)}>
+                      {on ? '✓ ' : ''}
+                      {awardTitle(k, settings.format)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              {AWARDS_COPY.setup}
+            </ThemedText>
+
+            <Card onPress={() => setMore((v) => !v)} accessibilityLabel="Venue, dates and points">
+              <View style={styles.between}>
+                <View style={styles.flex}>
+                  <ThemedText type="smallBold">Venue, dates and points</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                    {[venue?.name, whenLabel({ format: settings.format, starts: starts || null, ends: settings.ends }), `win ${points.win}, tie ${points.tie}, no result ${points.nr}`].filter(Boolean).join(' · ')}
+                  </ThemedText>
+                </View>
+                <ThemedText themeColor="textSecondary">{more ? '▴' : '▾'}</ThemedText>
+              </View>
+            </Card>
+            {more ? (
+              <View style={styles.gap}>
+                <VenuePick value={venue} onChange={setVenue} />
+                <ThemedText type="smallBold">{kind === 'tri' ? 'Date' : 'Starts'}</ThemedText>
+                <DayChips
+                  today={today}
+                  value={starts}
+                  onChange={(d) => {
+                    setStarts(d);
+                    if (ends && d && ends < d) setEnds('');
+                  }}
+                />
+                {kind !== 'tri' ? (
+                  <>
+                    <ThemedText type="smallBold">Ends</ThemedText>
+                    <DayChips today={starts || today} value={ends} onChange={setEnds} />
+                  </>
+                ) : null}
+                <ThemedText type="smallBold">Points</ThemedText>
+                <View style={styles.pointsRow}>
+                  {(['win', 'tie', 'nr', 'loss'] as const).map((k) => (
+                    <View key={k} style={styles.flex}>
+                      <TextField label={k === 'nr' ? 'No result' : k[0].toUpperCase() + k.slice(1)} value={String(points[k])} onChangeText={num(k)} keyboardType="number-pad" maxLength={2} />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            <ThemedText type="smallBold">Who can see it</ThemedText>
+            <Segmented
+              options={[
+                { value: 'public', label: 'Public' },
+                { value: 'private', label: 'Private' },
+              ]}
+              value={listed ? 'public' : 'private'}
+              onChange={(v) => setListed(v === 'public')}
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              {listed ? 'Shown on the Live page for anyone to follow.' : 'Only people with the link can see it.'}
+            </ThemedText>
+
+            <Card>
+              <ThemedText type="smallBold">{planSummary(settings, teams.length)}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {counts.league + counts.playoffs} matches made for you. Change, move or add any of them later.
+              </ThemedText>
+            </Card>
+
+            {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
+            {session ? (
+              <HoldButton label="Create and get the link" onConfirm={() => void submit()} disabled={busy} loading={busy} hint="Press and hold to create the tournament" />
+            ) : (
+              <Button label={busy ? 'Creating...' : SIGN_IN_COPY.button} onPress={() => void submit()} disabled={busy} loading={busy} />
+            )}
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              {session ? SIGN_IN_COPY.kept : SIGN_IN_COPY.why}
+            </ThemedText>
           </View>
-        ) : null}
-
-        <ThemedText type="smallBold">Who can see it</ThemedText>
-        <Segmented
-          options={[
-            { value: 'public', label: 'Public' },
-            { value: 'private', label: 'Private' },
-          ]}
-          value={listed ? 'public' : 'private'}
-          onChange={(v) => setListed(v === 'public')}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          {listed ? 'Shown on the Live page for anyone to follow.' : 'Only people with the link can see it.'}
-        </ThemedText>
-
-        <Card>
-          <ThemedText type="smallBold">{planSummary(settings, teams.length)}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {counts.league + counts.playoffs} matches made for you. Change, move or add any of them later.
-          </ThemedText>
-        </Card>
-
-        {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
-        {session ? (
-          <HoldButton label="Create and get the link" onConfirm={() => void submit()} disabled={busy} loading={busy} hint="Press and hold to create the tournament" />
-        ) : (
-          <Button label={busy ? 'Creating...' : SIGN_IN_COPY.button} onPress={() => void submit()} disabled={busy} loading={busy} />
-        )}
-        <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          {session ? SIGN_IN_COPY.kept : SIGN_IN_COPY.why}
-        </ThemedText>
-      </View>
+        </>
+      )}
     </Screen>
   );
 }
