@@ -1,7 +1,7 @@
 import { KindPicker, useLastKind } from '@/components/kind-picker';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useHasScores, YourScores } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
@@ -420,8 +420,10 @@ export default function CricketScorerScreen() {
   const [match, setMatch] = useState<Match | null | undefined>(undefined);
   const [keptCount, setKeptCount] = useState(0);
   const hasScores = useHasScores('cricket');
-  // Setup shows at once with nothing of yours to list, or after Score a new match (or New match on a match).
-  const [starting, setStarting] = useState(false);
+  // Setup shows at once with nothing of yours to list, or on its own screen (his ask, 16 Dec 2026: Score a new match
+  // opens "next", with Back to the list), or after New match on a match.
+  const { fresh } = useLocalSearchParams<{ fresh?: string }>();
+  const [starting, setStarting] = useState(fresh === '1');
   const [extra, setExtra] = useState<Extra>('none');
   const [wicket, setWicket] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
@@ -429,6 +431,12 @@ export default function CricketScorerScreen() {
   /** Set when the screen opened on a match kept from last time; gone after the first change. */
   const [resumed, setResumed] = useState<string | null>(null);
   const [shelfTick, setShelfTick] = useState(0);
+  // Back from a match started on its own screen: the list reads the phone's matches again, so it is there.
+  useFocusEffect(
+    useCallback(() => {
+      setShelfTick((n) => n + 1);
+    }, []),
+  );
 
   useEffect(() => {
     readKey(MATCH_KEY).then((raw) => {
@@ -608,7 +616,7 @@ export default function CricketScorerScreen() {
         {/* Mine first (his ask, 16 Dec 2026: "Put them in one screen and have a button to score another"): your matches, then the button, then setup. */}
         <YourMatches current={null} onOpen={(id) => void openKept(id)} reload={shelfTick} onCount={setKeptCount} />
         <YourScores kind="cricket" />
-        {(keptCount || hasScores) && !starting ? <Button label="Score a new match" onPress={() => setStarting(true)} /> : <Setup onStart={save} />}
+        {(keptCount || hasScores) && !starting ? <Button label="Score a new match" onPress={() => router.push({ pathname: '/tools/cricket-scorer', params: { fresh: '1' } })} /> : <Setup onStart={save} />}
       </Screen>
     );
 

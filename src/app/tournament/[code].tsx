@@ -34,6 +34,7 @@ import { ReportLink } from '@/components/report-link';
 import { Drop } from '@/components/drop';
 import { tagForName, useSquads } from '@/lib/squadLinks';
 import { AwardRaces, StatBoards } from '@/components/leaderboards';
+import { Avatar } from '@/components/player-stats-sheet';
 import { FixturesShare } from '@/components/fixtures-share';
 import { FIXTURES_COPY } from '@/shared/tournament/fixturesImage';
 import { useTournamentBoards } from '@/lib/tournamentBoards';
@@ -309,6 +310,18 @@ export default function TournamentScreen() {
         <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null, s.kind ? kindLabel(s.kind) : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
         <Text style={styles.stageTitle}>{t.name}</Text>
         {when || s.venue ? <Text style={styles.stageDim}>{[when, s.venue ? `${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}` : null].filter(Boolean).join(' · ')}</Text> : null}
+        {/* The organiser (his ask, 16 Dec 2026: "Tournament should have an organiser tag"): only when they started it signed in
+            and their profile is public (the server's tournament_host decides, as on the website), tappable to their profile. */}
+        {data.host ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/u/[username]', params: { username: data.host!.username } })}
+            accessibilityRole="link"
+            accessibilityLabel={`Organised by ${data.host.name}. Open their profile`}
+            style={({ pressed }) => [styles.organiser, pressed && { opacity: 0.75 }]}>
+            <Avatar name={data.host.name} photo={data.host.photo} size={26} />
+            <Text style={styles.organiserText} numberOfLines={1}>{`Organised by ${data.host.name}${data.host.verified ? ' ✓' : ''} ›`}</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.stageStats}>
           <View style={styles.stat}>
             <Text style={styles.statNum}>{String(res.played)}</Text>
@@ -463,6 +476,21 @@ const styles = StyleSheet.create({
   removed: { color: '#FF8A8A', fontSize: 13, lineHeight: 18, marginTop: Spacing.one },
   group: { gap: Spacing.two },
   row: { flexDirection: 'row', gap: Spacing.two },
+  organiser: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingVertical: 4,
+    paddingLeft: 4,
+    paddingRight: 12,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    minHeight: 36,
+    maxWidth: '100%',
+  },
+  organiserText: { color: '#F6F1E7', fontSize: 14, fontWeight: '700', flexShrink: 1 },
   tr: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3 },
   tName: { flex: 1 },
   tNum: { width: 28, textAlign: 'right' },

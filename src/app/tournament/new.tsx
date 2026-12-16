@@ -95,11 +95,11 @@ export default function NewTournamentScreen() {
   // with tournaments of your own, the form waits behind Start a new tournament.
   const home = useHome();
   const hasMine = !!home && home.tournaments.length + (home.playedIn?.length ?? 0) > 0;
-  const [starting, setStarting] = useState(false);
+  // Start a new tournament opens the form as its own screen (his ask, 16 Dec 2026: "i want it to be next").
   const [error, setError] = useState<string | null>(null);
   // From an auction's desk ("Start a tournament with these teams", the website's /tournament/new?auction=<code>):
   // the auction's name and teams fill the form, and the new tournament is linked to the auction once it is made.
-  const { auction: fromAuction } = useLocalSearchParams<{ auction?: string }>();
+  const { auction: fromAuction, form: formParam } = useLocalSearchParams<{ auction?: string; form?: string }>();
   const [auctionName, setAuctionName] = useState<string | null>(null);
   useEffect(() => {
     if (typeof fromAuction !== 'string' || !AUCTION_CODE_RE.test(fromAuction)) return;
@@ -220,7 +220,7 @@ export default function NewTournamentScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Host a tournament' }} />
+      <Stack.Screen options={{ title: formParam === '1' ? 'New tournament' : 'Host a tournament' }} />
       {auctionName ? (
         <Card>
           <ThemedText type="smallBold">From the auction {auctionName}</ThemedText>
@@ -230,9 +230,9 @@ export default function NewTournamentScreen() {
         </Card>
       ) : null}
       <YourTournaments />
-      {hasMine && !starting && !auctionName ? (
+      {hasMine && !auctionName && formParam !== '1' ? (
         <View style={styles.gap}>
-          <Button label="Start a new tournament" onPress={() => setStarting(true)} />
+          <Button label="Start a new tournament" onPress={() => router.push({ pathname: '/tournament/new', params: { form: '1' } })} />
           <Button label="See other tournaments" variant="secondary" onPress={() => router.push({ pathname: '/live', params: { tab: 'tournaments' } })} />
         </View>
       ) : (

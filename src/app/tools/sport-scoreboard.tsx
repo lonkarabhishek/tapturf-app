@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams, useNavigation } from 'expo-router';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useHasScores, YourScores } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
@@ -53,13 +53,13 @@ function PadButton({ a, onTap, big }: { a: PadAction; onTap: (a: PadAction) => v
 
 export default function SportScoreboardScreen() {
   const theme = useTheme();
-  const params = useLocalSearchParams<{ sport?: string }>();
+  const params = useLocalSearchParams<{ sport?: string; fresh?: string }>();
   // ?sport= from a sport's tile or the Live page picks it on the setup screen; a match in progress stays as it is.
   const first = SPORT_LIST.find((x) => x.sport === params.sport)?.sport;
   const [keptCount, setKeptCount] = useState(0);
   const hasScores = useHasScores('boards');
   // Setup shows at once with nothing of yours to list, or after Score a new match (or New match on a match).
-  const [starting, setStarting] = useState(!!first);
+  const [starting, setStarting] = useState(!!first || params.fresh === '1');
   const [board, setBoard] = useState<Board | null | undefined>(undefined);
   // The header names the sport: the one being scored, else the one picked to start with.
   const navigation = useNavigation();
@@ -141,6 +141,12 @@ export default function SportScoreboardScreen() {
 
   // Kept matches (the site owner, 16 Dec 2026, "Do both": other sports keep every match too, as cricket does).
   const [shelfTick, setShelfTick] = useState(0);
+  // Back from a board started on its own screen: the list reads the phone's boards again.
+  useFocusEffect(
+    useCallback(() => {
+      setShelfTick((n) => n + 1);
+    }, []),
+  );
   /** Put the board away to start another: it stays in Your matches, its live link left on. */
   const putAway = async () => {
     if (board) await boardShelf.shelve(board, await linkRecordFor(board.id));
@@ -211,7 +217,11 @@ export default function SportScoreboardScreen() {
         {/* Mine first (his ask, 16 Dec 2026: "Put them in one screen and have a button to score another"): your matches, then the button, then setup. */}
         <YourMatches shelf="board" current={null} onOpen={(id) => void openKept(id)} reload={shelfTick} onCount={setKeptCount} />
         <YourScores kind="boards" />
-        {(keptCount || hasScores) && !starting ? <Button label="Score a new match" onPress={() => setStarting(true)} /> : <BoardSetup onStart={save} first={first} wallNow={wallNow} />}
+        {(keptCount || hasScores) && !starting ? (
+          <Button label="Score a new match" onPress={() => router.push({ pathname: '/tools/sport-scoreboard', params: { fresh: '1' } })} />
+        ) : (
+          <BoardSetup onStart={save} first={first} wallNow={wallNow} />
+        )}
       </Screen>
     );
 

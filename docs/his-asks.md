@@ -82,6 +82,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     seen (needs a sign-in).
 33. "If turf photos arent available can we show lovely art ... Similar for other games as well". Done: original
     drawn scenes for 11 kinds, on games, turf cards, tiles and turf pages (web test).
+34. "when clicked on create a new tournament or new score match it just opens in the same page, i want it to be
+    next". Done: their own screens with Back to the list (web test on the scoreboard; the scorer and tournament use
+    the same way).
+35. "the name of this coild back to score a match". Done: "Score a match" (web test).
+36. "Tournament should have an organiser tag". Done: "Organised by <name> ›" (web test on the Tri-Series).
 
 ## Status
 
@@ -110,9 +115,8 @@ Android bundle exports. The web build is not a phone: the phone check is his, on
 12. Done on public profiles (checked /u/rushab: 6 matches, 20 runs, 3 wickets). Me's box shows the same three.
 13. to 18. Done on 16 Dec (each tested then; see docs/sessions.md).
 19. Done on 16 Dec: an independent review, its safe fixes shipped, his answers applied.
-20. Done in the app (17 Dec, his "Hide until confirmed"): no unconfirmed owner photo shows (web test: none
-    requested). Gap: the read that lets confirmed photos show again (20270126_owner_photos_cleared.sql) is written and
-    tested but not applied; it waits for his yes, so for now no owner photo shows at all.
+20. Done (17 Dec, his "Hide until confirmed" and "Yes, add it"): no unconfirmed owner photo shows, and the read
+    that lets a confirmed one show (20270126_owner_photos_cleared.sql) is applied; today it lists 0 of 37.
 
 Added items, as of the second 17 Dec update ("17 Dec · mine first"):
 
