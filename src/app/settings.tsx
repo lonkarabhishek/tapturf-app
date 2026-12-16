@@ -13,6 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { BUILD } from '@/build';
 import { signOut, useSession } from '@/lib/auth';
+import { clearPhoneMatches } from '@/lib/matchShelf';
 import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
 import { pushWanted, turnPushOff, turnPushOn, type PushResult } from '@/lib/push';
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
@@ -234,6 +235,13 @@ export default function SettingsScreen() {
             danger
             onPress={async () => {
               if (await ask('Sign out?', 'You can sign in again any time.', 'Sign out')) {
+                // On a shared phone: the matches scored and searches made here stay unless cleared (online scorecards and stats are not touched).
+                const clear = await ask(
+                  'Clear this phone too?',
+                  'Matches scored on this phone and recent searches stay here after you sign out. Clear them? Scorecards online and your stats are not touched.',
+                  'Clear them',
+                );
+                if (clear) await clearPhoneMatches();
                 await signOut();
               }
             }}

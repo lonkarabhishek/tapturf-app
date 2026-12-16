@@ -106,3 +106,17 @@ export async function removeShelved(id: string): Promise<void> {
   await writeKey(linkKey(id), '');
   await writeIndex((await readIndex()).filter((x) => x.id !== id));
 }
+
+/**
+ * Clear what this phone keeps of the scoring and searching done on it (the site owner, 16 Dec 2026, agreed: sign-out
+ * offers it, for a shared phone): every kept match, the match open in the scorer and the scoreboard, their live link
+ * records on this phone, and recent searches. Online scorecards, stats and the account are not touched.
+ */
+export async function clearPhoneMatches(): Promise<void> {
+  for (const e of await readIndex()) {
+    await writeKey(matchKey(e.id), '');
+    await writeKey(linkKey(e.id), '');
+  }
+  await writeKey(INDEX_KEY, '[]');
+  for (const k of ['tapturf_app_match_v1', 'tapturf_app_board_v1', 'tapturf_app_live_link_v1_m', 'tapturf_app_live_link_v1_b', 'tapturf_recent_searches_v1_all', 'tapturf_recent_searches_v1_live']) await writeKey(k, '');
+}

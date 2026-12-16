@@ -1,4 +1,6 @@
-# App Store listing drafts (14 Dec 2026; privacy answers, review notes and screenshots redone 15 Dec 2026)
+# App Store listing drafts (14 Dec 2026; privacy answers, review notes and screenshots redone 15 Dec 2026; description, review notes, support URL and privacy answers corrected 16 Dec 2026)
+
+Keep CricHeroes out of the listing and the screenshots (the site owner, 16 Dec 2026): it is a third party's name; the app shows self-declared CricHeroes numbers, but the store page never names it.
 
 Copy these into App Store Connect. Everything marked [Check] is something only you can confirm. Character limits are Apple's.
 
@@ -8,7 +10,7 @@ Copy these into App Store Connect. Everything marked [Check] is something only y
 - **Subtitle** (30): `Find turfs. Join games. Score.`
 - **Category:** Sports. Secondary: Health & Fitness (or none).
 - **Privacy Policy URL:** https://www.tapturf.in/privacy
-- **Support URL:** https://www.tapturf.in/privacy (it shows info@tapturf.in). [Check] Apple wants a page with a way to reach you; a contact page would be better if you have one.
+- **Support URL:** https://www.tapturf.in/contact (contact and support page, live 16 Dec 2026: email, reporting, account deletion, turf owners)
 - **Marketing URL** (optional): https://www.tapturf.in
 - **Copyright:** `2026 TapTurf`
 
@@ -22,7 +24,7 @@ Copy these into App Store Connect. Everything marked [Check] is something only y
 TapTurf is the free app for people who play on turfs: find a turf near you, join a game, and score it live.
 
 FIND A TURF
-• Turfs near you on a map or a list, with photos, prices, hours, sports and ratings
+• Turfs whose owners run their page on TapTurf, near you on a map or a list, with prices, hours and sports
 • Call or WhatsApp the turf in one tap
 • See free hours where the owner marks them
 
@@ -104,15 +106,15 @@ The privacy page (tapturf.in/privacy) already says that a phone sign-in's code i
 TapTurf helps people find sports turfs, join local games and score matches. No payments are taken in the app; players contact turfs directly by call or WhatsApp.
 
 No account is needed to look around: on the first screen tap "Explore as a guest". The app then opens straight in for a week.
-- Turfs tab: turfs near you, a turf's page with Call and WhatsApp.
+- Turfs tab: the app lists turfs whose owners run their page on TapTurf (claimed turfs), so it has turfs in some cities only. Pick Nashik, Bangalore or Hyderabad under "Or pick your city" to see them; each turf's page has Call and WhatsApp. Other cities show a link to more turfs on tapturf.in.
 - Tools tab: Cricket toss, Live cricket scorer, scoreboards for other sports, team generator. "Live" in Tools lists live scores, tournaments and player auctions.
 - The search icon at the top right of Home, Games, Tools and Me finds turfs, games, auctions and tools.
 
 Signed in (Sign in with Apple is quickest): Games tab to ask to join or host a game; Me tab for your profile, games and alerts.
 
-The "auction" is a team draft for amateur cricket leagues: team owners pick players with points. Nothing is bought, sold or paid, and no money changes hands in the app.
+The "auction" is a team draft for amateur cricket leagues: team owners pick players with points (the default; an organiser can choose to show amounts as virtual rupees, which are play money). Nothing is bought, sold or paid, and no money changes hands in the app.
 
-Safety: TapTurf's terms (tapturf.in/terms, linked on the sign-in screen) have zero tolerance for objectionable content and abusive users. On any player's profile, on a join request and on a game page there is "Block or report": a report reaches us at once and we act on it within 24 hours; a block stops both people from reaching each other (no join requests, no tags). Settings > Blocked players to unblock.
+Safety: TapTurf's terms (tapturf.in/terms, linked on the sign-in screen) have zero tolerance for objectionable content and abusive users. On any player's profile, on a join request and on a game page there is "Block or report": a report reaches us at once and we act on it within 24 hours; a block stops both people from reaching each other (no join requests, no tags). Settings > Blocked players to unblock. Live scores, tournaments and auctions have "Report this" at the foot of the page, and a live score has "Remove my name" for anyone named on it.
 Account deletion: Me > Settings > Delete my account.
 Home-screen widgets (My next game, Quick tools) are optional extras.
 ```
