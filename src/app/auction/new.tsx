@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Dot } from '@/components/auction';
 import { Button } from '@/components/button';
@@ -20,7 +20,8 @@ import { saveDesk } from '@/lib/auctionStore';
 import { addPlayers, formFromAuction, playersFrom } from '@/lib/auctionCopy';
 import type { PlayerHit } from '@/lib/gameEdit';
 import { digits, emptyForm, formSettings, formTeams, formWhy, nextColor, PURSE_CHIPS, SIGN_IN_COPY, type Form } from '@/shared/auction/draft';
-import { monthText, quotaLine, type Quota } from '@/shared/auction/quota';
+import { monthText, moreMailto, QUOTA_COPY, quotaLeft, quotaLine, type Quota } from '@/shared/auction/quota';
+import { fetchProfile } from '@/lib/me';
 import { money } from '@/shared/auction/rules';
 import { PLAYS_COPY } from '@/shared/auction/tags';
 import { AUCTION_CODE_RE, MAX_SQUAD, MAX_TEAMS, MIN_TEAMS, TEAM_COLORS, TEAM_MAX, type PlayerInput } from '@/shared/auction/types';
@@ -35,6 +36,9 @@ import { AUCTION_CODE_RE, MAX_SQUAD, MAX_TEAMS, MIN_TEAMS, TEAM_COLORS, TEAM_MAX
  * auction day, logo and a linked tournament are set on tapturf.in.
  */
 
+/** TapTurf's address, as tapturf.in/contact shows it (the website's lib/contact.ts). */
+const CONTACT_EMAIL = 'info@tapturf.in';
+
 export default function NewAuctionScreen() {
   const theme = useTheme();
   const session = useSession();
@@ -42,6 +46,19 @@ export default function NewAuctionScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  const [monthOut, setMonthOut] = useState(false);
+  // Asking for more auctions (the site owner, 16 Dec 2026: "Can we add an option there to mail us for more limits?"): an
+  // email to TapTurf with the account's username in it, as the website's QuotaNote does.
+  const [username, setUsername] = useState<string | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    let live = true;
+    void fetchProfile().then((r) => live && r.ok && setUsername(r.data.username));
+    return () => {
+      live = false;
+    };
+  }, [session]);
+  const askMore = () => void Linking.openURL(moreMailto(CONTACT_EMAIL, username)).catch(() => Alert.alert('No email app', `Write to ${CONTACT_EMAIL} from any email app.`));
   // Each team's owner tag and "also plays", by the team's place in the form. Saved after the auction exists (ops team_tag, team_owner_plays).
   const [own, setOwn] = useState<{ tag: PlayerHit | null; plays: boolean }[]>([]);
   const ownAt = (i: number) => own[i] ?? { tag: null, plays: false };
@@ -132,8 +149,10 @@ export default function NewAuctionScreen() {
     }
     setBusy(false);
     if (b.error === 'week') setError(weekText(b.next));
-    else if (b.error === 'month') setError(monthText(b.next, b.limit));
-    else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.');
+    else if (b.error === 'month') {
+      setError(monthText(b.next, b.limit));
+      setMonthOut(true);
+    } else if (b.error === 'login') setError('TapTurf did not accept this sign-in. Sign out and sign in again. If it keeps happening, tell us from Settings, Help and feedback.');
     else setError(errorText(b.error as never, b.field));
   };
 
@@ -189,11 +208,29 @@ export default function NewAuctionScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {session ? SIGN_IN_COPY.kept : SIGN_IN_COPY.why}
       </ThemedText>
-      {quota ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {quotaLine(quota)}
-        </ThemedText>
+      {quota && !('own' in quota) && quotaLeft(quota) === 0 ? (
+        <Card>
+          <ThemedText type="smallBold">{QUOTA_COPY.noneTitle}</ThemedText>
+          <ThemedText type="small">{quotaLine(quota)}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {QUOTA_COPY.more}
+          </ThemedText>
+          <Button label={QUOTA_COPY.moreCta} onPress={askMore} />
+          <ThemedText type="small" themeColor="textSecondary">{`Or write to ${CONTACT_EMAIL} from any email app.`}</ThemedText>
+        </Card>
+      ) : quota && quotaLine(quota) ? (
+        <View style={styles.quotaRow}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+            {`${quotaLine(quota)} ${QUOTA_COPY.more}`}
+          </ThemedText>
+          <Pressable onPress={askMore} accessibilityRole="link" hitSlop={8}>
+            <ThemedText type="small" style={{ color: theme.primary, fontWeight: '700' }}>
+              {QUOTA_COPY.moreCta}
+            </ThemedText>
+          </Pressable>
+        </View>
       ) : null}
+      {monthOut && !(quota && !('own' in quota) && quotaLeft(quota) === 0) ? <Button label={QUOTA_COPY.moreCta} variant="secondary" onPress={askMore} /> : null}
       <TextField label="Auction name" value={f.name} onChangeText={(v) => set('name', v)} maxLength={60} placeholder="Sunday Premier League auction" />
 
       <ThemedText type="smallBold">Teams</ThemedText>
@@ -327,6 +364,7 @@ const styles = StyleSheet.create({
   warn: { borderWidth: 1.5, borderRadius: 12, padding: Spacing.three, gap: Spacing.one, backgroundColor: 'rgba(220, 38, 38, 0.08)' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   flex: { flex: 1 },
+  quotaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
   remove: { paddingVertical: 14 },
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   swatch: { padding: 3, borderRadius: 16, borderWidth: 2, borderColor: 'transparent' },

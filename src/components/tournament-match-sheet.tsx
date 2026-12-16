@@ -182,6 +182,20 @@ export function MatchSheet({
                 disabled={busy}
               />
             ) : null}
+            {canMove && f.stage === 'league' ? (
+              // Deleting a match (the site owner, 16 Dec 2026: "adding or deleting a match should be easy").
+              <Button
+                label="Delete this match"
+                variant="danger"
+                onPress={() =>
+                  Alert.alert(`Delete ${title}?`, `${home} v ${away} comes off the tournament${r.state === 'done' ? ', with its result, and the points table changes' : ''}. A live scorecard of it is not erased.`, [
+                    { text: 'Keep it', style: 'cancel' },
+                    { text: 'Delete', style: 'destructive', onPress: () => void run([{ op: 'fixture_remove', id: f.id }], 'Match deleted.') },
+                  ])
+                }
+                disabled={busy}
+              />
+            ) : null}
             {canMove && at >= 0 ? (
               <>
                 <ThemedText type="smallBold">Order</ThemedText>

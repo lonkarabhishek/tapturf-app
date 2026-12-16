@@ -28,12 +28,14 @@ import { countPageView } from '@/lib/siteCounts';
 import { scoreFixture } from '@/lib/tournamentScore';
 import { deskOf, startKind } from '@/shared/tournament/scoring';
 import { MatchSheet } from '@/components/tournament-match-sheet';
-import { ManageSheet } from '@/components/tournament-manage-sheet';
+import { AddMatchSheet, ManageSheet } from '@/components/tournament-manage-sheet';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 import { ReportLink } from '@/components/report-link';
 import { Drop } from '@/components/drop';
 import { tagForName, useSquads } from '@/lib/squadLinks';
 import { AwardRaces, StatBoards } from '@/components/leaderboards';
+import { FixturesShare } from '@/components/fixtures-share';
+import { FIXTURES_COPY } from '@/shared/tournament/fixturesImage';
 import { useTournamentBoards } from '@/lib/tournamentBoards';
 
 type Tab = 'home' | 'matches' | 'table' | 'stats';
@@ -132,6 +134,8 @@ export default function TournamentScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
+  const [fixturesOpen, setFixturesOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const squads = useSquads(validTournamentCode(code) ? code : null);
 
   const load = useCallback(async () => {
@@ -246,7 +250,7 @@ export default function TournamentScreen() {
   const nameOf = (id: number) => t.teams.find((x) => x.id === id)?.name ?? '';
   const champion = res.champion ? ('shared' in res.champion ? 'Title shared' : `Champions: ${nameOf(res.champion.id)}`) : null;
   const url = tournamentUrl('https://www.tapturf.in', t.code);
-  const groups = groupFixtures(res.fixtures, t.teams, s.format === 'bilateral', s.playoffs);
+  const groups = groupFixtures(res.fixtures, s.playoffs);
   const liveCount = res.fixtures.filter((r) => r.state === 'live').length;
   // Running: something scored, no champion yet (a tournament can last days).
   const running = !res.champion && res.played < res.total && leaders.matches > 0;
@@ -377,36 +381,41 @@ export default function TournamentScreen() {
           <StatBoards boards={boards} />
         </View>
       ) : (
-        groups.map((g) => {
-          const body = (
-            <>
-              {g.items.map((r) => (
-                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
-              ))}
-              {g.byes.length ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  Bye: {g.byes.map(nameOf).join(', ')}
-                </ThemedText>
-              ) : null}
-            </>
-          );
-          // A group of one match shows as it is; a longer one folds, open while it has a match still to play.
-          return g.items.length > 1 ? (
-            <Drop key={g.key} title={g.title} summary={groupSummary(g.items)} open={groups.length <= 2 || g.items.some((r) => r.state !== 'done')}>
-              {body}
-            </Drop>
-          ) : (
-            <View key={g.key} style={styles.group}>
-              <ThemedText type="smallBold">{g.title}</ThemedText>
-              {body}
-            </View>
-          );
-        })
+        <>
+          {/* Share fixtures (his ask, 16 Dec 2026: "just like the webapp"): the matches as a picture for WhatsApp. */}
+          <View style={styles.row}>
+            {host && host !== 'scorer' ? <Button label="Add a match" onPress={() => setAdding(true)} /> : null}
+            <Button label={FIXTURES_COPY.open} variant="secondary" onPress={() => setFixturesOpen(true)} />
+          </View>
+          {groups.map((g) => {
+            const body = (
+              <>
+                {g.items.map((r) => (
+                  <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
+                ))}
+              </>
+            );
+            // A group of one match shows as it is; a longer one folds, open while it has a match still to play.
+            return g.items.length > 1 ? (
+              <Drop key={g.key} title={g.title} summary={groupSummary(g.items)} open={groups.length <= 2 || g.items.some((r) => r.state !== 'done')}>
+                {body}
+              </Drop>
+            ) : (
+              <View key={g.key} style={styles.group}>
+                <ThemedText type="smallBold">{g.title}</ThemedText>
+                {body}
+              </View>
+            );
+          })}
+        </>
       )}
 
       <View style={styles.row}>
         <Button label="Share" variant="secondary" onPress={shareIt} />
+        <Button label={FIXTURES_COPY.open} variant="secondary" onPress={() => setFixturesOpen(true)} />
       </View>
+      <FixturesShare t={t} fixtures={res.fixtures} open={fixturesOpen} onClose={() => setFixturesOpen(false)} />
+      {adding && host && host !== 'scorer' ? <AddMatchSheet open onClose={() => setAdding(false)} t={t} onChanged={() => void load()} /> : null}
       <ThemedText type="small" themeColor="textSecondary">
         {liveCount ? 'Updates by itself every 20 seconds while a match is live.' : 'Pull down for the latest.'}
       </ThemedText>

@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { SportScene } from '@/components/sport-scene';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -10,7 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { turfIdFor } from '@/lib/map';
 import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { cityLabel, fromPrice, km, pitchFirst, rupees, type TurfCard as Turf } from '@/lib/turfs';
-import { Icon, sportIconName } from '@/components/icons';
+import { Icon } from '@/components/icons';
 import { ownerPhotos } from '@/lib/turfPhotos';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,9 +57,10 @@ export function TurfCard({ t, rank, width }: { t: Turf; rank?: number | null; wi
         {photo ? (
           <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
-          <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.noPhoto]}>
-            <Icon name={t.sports?.[0] ? sportIconName(t.sports[0]) : 'venue'} size={60} strokeWidth={1.3} color="rgba(255,255,255,0.35)" />
-          </LinearGradient>
+          // No owner photo: the turf's main sport, drawn (src/components/sport-scene.tsx).
+          <View style={StyleSheet.absoluteFill}>
+            <SportScene sport={t.sports?.[0] ?? null} />
+          </View>
         )}
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.78)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
         <View style={styles.topRow} pointerEvents="box-none">

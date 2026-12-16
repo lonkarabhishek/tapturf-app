@@ -196,3 +196,70 @@ const styles = StyleSheet.create({
   grow: { flex: 3 },
   short: { flex: 1 },
 });
+
+/**
+ * Add a match from the Matches list itself (the site owner, 16 Dec 2026: "adding or deleting a match should be easy in
+ * tournaments"): tap two teams, Add. It goes at the end of the list; its day and time are set from its own More.
+ * The server checks the phone is the organiser's or a manager's.
+ */
+export function AddMatchSheet({ open, onClose, t, onChanged }: { open: boolean; onClose: () => void; t: Tournament; onChanged: () => void }) {
+  const theme = useTheme();
+  const [home, setHome] = useState<number | null>(null);
+  const [away, setAway] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const pick = (id: number) => {
+    haptic.select();
+    setNote(null);
+    // First tap is the first team, the next one the other; tapping a picked team takes it back.
+    if (home === id) return setHome(null);
+    if (away === id) return setAway(null);
+    if (home == null) return setHome(id);
+    setAway(id);
+  };
+  const add = async () => {
+    if (home == null || away == null || home === away) return setNote('Pick two different teams.');
+    setBusy(true);
+    const round = Math.max(1, ...t.fixtures.filter((f) => f.stage === 'league').map((f) => f.round));
+    const r = await changeTournament(t.code, [{ op: 'fixture_add', stage: 'league', slot: null, round, home, away, day: null, time: null }]);
+    setBusy(false);
+    if (!r.ok) return setNote(r.error);
+    haptic.success();
+    setHome(null);
+    setAway(null);
+    onChanged();
+    onClose();
+  };
+  const nameOf = (id: number | null) => (id == null ? '?' : (t.teams.find((x) => x.id === id)?.name ?? '?'));
+  return (
+    <Sheet title="Add a match" open={open} onClose={onClose}>
+      <View style={styles.body}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Tap two teams. The match goes at the end of the list; set its day and time from its More.
+        </ThemedText>
+        <View style={styles.wrap}>
+          {t.teams.map((x) => {
+            const on = home === x.id || away === x.id;
+            return (
+              <Pressable
+                key={x.id}
+                onPress={() => pick(x.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                style={[styles.chip, { borderColor: on ? theme.link : theme.border, backgroundColor: on ? theme.backgroundSelected : theme.background }]}>
+                <ThemedText type="small">{x.name}</ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+        <ThemedText type="smallBold" style={{ textAlign: 'center' }}>{`${nameOf(home)}  v  ${nameOf(away)}`}</ThemedText>
+        <Button label={busy ? 'Adding...' : 'Add the match'} onPress={() => void add()} disabled={busy || home == null || away == null} loading={busy} />
+        {note ? (
+          <ThemedText type="small" themeColor="danger" accessibilityLiveRegion="polite">
+            {note}
+          </ThemedText>
+        ) : null}
+      </View>
+    </Sheet>
+  );
+}

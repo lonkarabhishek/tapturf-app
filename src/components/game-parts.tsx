@@ -7,7 +7,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { GameMap } from '@/components/game-map';
 import { Icon, sportIconName, type IconName } from '@/components/icons';
-import { SportArt } from '@/components/sport-art';
+import { SportScene } from '@/components/sport-scene';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -98,11 +98,13 @@ export function GameHero({ sport, title, host, level, photo, clock, status }: He
           <LinearGradient colors={['rgba(22,33,26,0.15)', 'rgba(22,33,26,0.35)', 'rgba(22,33,26,0.94)']} locations={[0, 0.4, 1]} style={styles.fill} />
         </>
       ) : (
-        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fill}>
-          <View style={styles.art}>
-            <SportArt sport={sport} color="rgba(246,241,231,0.16)" width={420} height={260} />
+        <>
+          {/* No photo: a drawn scene of the sport (the site owner, 16 Dec 2026: "lovely art ... which shows this is box cricket"). */}
+          <View style={styles.fill}>
+            <SportScene sport={sport} />
           </View>
-        </LinearGradient>
+          <LinearGradient colors={['rgba(22,33,26,0)', 'rgba(22,33,26,0.35)', 'rgba(22,33,26,0.92)']} locations={[0, 0.45, 1]} style={styles.fill} />
+        </>
       )}
 
       <View style={styles.heroTop}>

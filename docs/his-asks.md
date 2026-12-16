@@ -73,6 +73,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     the Tri-Series; numbers match the official awards; the running state checked with a stand-in).
 28. "Your matches in the me tab can be a drop down as well". Done: Live now open, Finished and Tagged in folded, with
     Delete on your own. Built, not seen (needs a sign-in).
+29. "For tournament organisers, no need of Rounds and all. Only matches". Done: one Matches list (web test).
+30. "fixtures should be able to share on WhatsApp just like the webapp". Done: Share fixtures picture (web test of
+    the picture; the share sheet itself only on a phone).
+31. "adding or deleting a match should be easy in tournaments". Done: Add a match on the Matches tab, Delete this
+    match in its More. Not driven in a test (needs the organiser's phone).
+32. "Can we add an option there to mail us for more limits?". Done in the app (the website already had it). Not
+    seen (needs a sign-in).
+33. "If turf photos arent available can we show lovely art ... Similar for other games as well". Done: original
+    drawn scenes for 11 kinds, on games, turf cards, tiles and turf pages (web test).
 
 ## Status
 

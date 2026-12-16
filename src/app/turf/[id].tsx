@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { AskButton } from '@/components/ask-panel';
 import { Image } from 'expo-image';
+import { SportScene } from '@/components/sport-scene';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
@@ -341,9 +342,10 @@ function TurfView() {
               ))}
             </ScrollView>
           ) : (
-            <LinearGradient colors={['#16211A', '#2A3B30', '#4E7A5E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.heroEmpty, { height: HERO_H }]}>
-              <Icon name={sports.length ? sportIconName(sports[0]) : 'venue'} size={110} strokeWidth={1.2} color="rgba(255,255,255,0.35)" />
-            </LinearGradient>
+            // No owner photo: the turf's main sport, drawn (src/components/sport-scene.tsx).
+            <View style={{ width, height: HERO_H }}>
+              <SportScene sport={sports[0] ?? null} />
+            </View>
           )}
           <LinearGradient colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={[styles.heroTopFade, { height: headerHeight + 30 }]} pointerEvents="none" />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} style={styles.heroFade} pointerEvents="none" />
