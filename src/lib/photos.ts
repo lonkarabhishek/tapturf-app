@@ -187,6 +187,26 @@ export async function addOwnerPhotos(turfId: string, files: Picked[], onStep: (s
 }
 
 /** What the Photos screen shows. */
+/** How many of the caller's own photos here, added before the photo terms (16 Dec 2026), wait for their confirmation (the website's 20270122). null: unknown. */
+export async function loadPhotoRights(turfId: string): Promise<number | null> {
+  try {
+    const r = await ownerRpc<{ waiting?: unknown }>('owner_photo_rights', { p_turf_id: turfId });
+    return typeof r?.waiting === 'number' ? r.waiting : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Confirm the caller's own waiting photos here: they took them or may share them (terms, For venue owners). */
+export async function confirmPhotoRights(turfId: string): Promise<boolean> {
+  try {
+    const r = await ownerRpc<{ ok?: unknown }>('owner_photo_rights_confirm', { p_turf_id: turfId });
+    return r?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function loadOwnerPhotos(turfId: string): Promise<OwnerPhotoList | { error: string }> {
   try {
     return toPhotoList(await ownerRpc<unknown>('owner_photos', { p_turf_id: turfId }));

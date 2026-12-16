@@ -109,7 +109,10 @@ export function YourScores({ kind }: { kind: 'cricket' | 'boards' }) {
   const [now] = useState(() => Date.now());
   if (!h) return null;
   const mine = h.live.filter((l) => (kind === 'cricket' ? isCricket(l) : !isCricket(l)));
-  if (!mine.length) return null;
+  // Matches they were tagged in, scored by someone else (the site owner, 16 Dec 2026: show "scores the user has").
+  const own = new Set(mine.map((l) => l.code));
+  const played = h.tagged.filter((l) => !own.has(l.code) && (kind === 'cricket' ? isCricket(l) : !isCricket(l)));
+  if (!mine.length && !played.length) return null;
   const row = (l: HomeLive) => (
     <Line
       key={l.code}
@@ -124,12 +127,15 @@ export function YourScores({ kind }: { kind: 'cricket' | 'boards' }) {
   const live = mine.filter((l) => l.status === 'live');
   const done = mine.filter((l) => l.status !== 'live');
   return (
-    <Section title="Your scores" right={String(mine.length)}>
+    <Section title="Your scores" right={String(mine.length + played.length)}>
       <Fold label="Live now" count={live.length} open>
         {live.map(row)}
       </Fold>
       <Fold label="Finished" count={done.length} open={!live.length && done.length <= 3}>
         {done.map(row)}
+      </Fold>
+      <Fold label="You played in" count={played.length} open={!mine.length && played.length <= 3}>
+        {played.map(row)}
       </Fold>
     </Section>
   );

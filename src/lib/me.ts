@@ -246,6 +246,7 @@ function alertHref(type: string, m: Record<string, unknown> | null, auction: str
   if (type === 'game_tag_played_ask') return '/passport';
   if (type === 'booking_confirmed' || type === 'booking_declined' || type === 'booking_cancelled') return '/me';
   if (type === 'owner_claim_rejected' && turf) return `/turf/${turf}`;
+  if (type === 'owner_photo_rights' && turf) return `/turf-photos/${turf}`;
   if (type === 'username_assigned' || type === 'username_public' || type === 'tournament_host_shown') return '/edit-profile';
   if (type === 'stats_added') return '/stats';
   if (type === 'live_now_public' && code) return m?.kind === 'tournament' ? `/tournament/${code}` : `/live/${code}`;

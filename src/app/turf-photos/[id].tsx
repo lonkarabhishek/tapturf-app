@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
-import { addOwnerPhotos, loadOwnerPhotos, makeCover, removeOwnerPhoto, type AddStep, type Picked } from '@/lib/photos';
+import { addOwnerPhotos, confirmPhotoRights, loadOwnerPhotos, loadPhotoRights, makeCover, removeOwnerPhoto, type AddStep, type Picked } from '@/lib/photos';
 import { PHOTO, ownerPhotoCount, ownerPhotoMessage, ownerPhotoNudge, photoCountLine } from '@/shared/my/photoMath';
 import type { AddResult, OwnerPhoto, OwnerPhotoList } from '@/shared/my/photoTypes';
 
@@ -56,6 +56,9 @@ export default function TurfPhotosScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const [list, setList] = useState<OwnerPhotoList | null>(null);
+  // Photos added before the photo terms that wait for this owner's confirmation (the site owner, 16 Dec 2026: "ask to confirm").
+  const [rightsWaiting, setRightsWaiting] = useState<number | null>(null);
+  const [rightsBusy, setRightsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -73,6 +76,7 @@ export default function TurfPhotosScreen() {
     else {
       setList(r);
       setError(null);
+      void loadPhotoRights(id).then(setRightsWaiting);
     }
   }, [id]);
 
@@ -199,6 +203,29 @@ export default function TurfPhotosScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           {photoCountLine(list.images.length, mineCount)}
         </ThemedText>
+
+        {rightsWaiting ? (
+          <View style={[styles.box, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Confirm your photos</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {`You added ${rightsWaiting === 1 ? 'a photo' : `${rightsWaiting} photos`} before our terms said how they are shown. Please confirm you took ${rightsWaiting === 1 ? 'it' : 'them'} or have the right to share ${rightsWaiting === 1 ? 'it' : 'them'}, and that anyone recognisable agreed to be shown. They stay on your page meanwhile; you can remove any below.`}
+            </ThemedText>
+            <Button
+              label="Confirm these photos"
+              loading={rightsBusy}
+              onPress={() => {
+                setRightsBusy(true);
+                void confirmPhotoRights(id).then((ok) => {
+                  setRightsBusy(false);
+                  if (ok) {
+                    haptic.success();
+                    setRightsWaiting(0);
+                  } else Alert.alert('Could not confirm', 'Check your connection and try again.');
+                });
+              }}
+            />
+          </View>
+        ) : null}
 
         {nudge ? (
           <View style={[styles.box, { backgroundColor: theme.backgroundElement }]}>
