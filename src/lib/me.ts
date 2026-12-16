@@ -72,7 +72,14 @@ export type HomeAuction = {
 export type HomeLive = { code: string; tool: string; status: 'live' | 'done'; updatedAt: number; title: string; sport: string | null };
 export type HomeTournament = { code: string; name: string; fixtures: number; played: number; liveNow: number };
 export type HomeTurf = { id: string; name: string; place: string; lastAt: number; lastKind: 'call' | 'whatsapp' };
-export type Home = { auctions: HomeAuction[]; live: HomeLive[]; tagged: HomeLive[]; tournaments: HomeTournament[]; contacted: HomeTurf[] };
+export type Home = {
+  auctions: HomeAuction[];
+  live: HomeLive[];
+  tagged: HomeLive[];
+  tournaments: HomeTournament[];
+  /** Tournaments played in, not run (the website's playedIn, 20270124). */ playedIn: (HomeTournament & { team: string; matches: number })[];
+  contacted: HomeTurf[];
+};
 
 export type MyGame = {
   id: string;
@@ -199,6 +206,11 @@ export function toHome(raw: unknown): Home | null {
       const o = obj(r);
       const code = o ? str(o.code, 24) : '';
       return o && CODE.test(code) ? { code, name: str(o.name, 80) || 'Tournament', fixtures: num(o.fixtures), played: num(o.played), liveNow: num(o.liveNow) } : null;
+    }),
+    playedIn: keep(h.playedIn, (r) => {
+      const o = obj(r);
+      const code = o ? str(o.code, 24) : '';
+      return o && CODE.test(code) ? { code, name: str(o.name, 80) || 'Tournament', fixtures: num(o.fixtures), played: num(o.played), liveNow: num(o.liveNow), team: str(o.team, 40), matches: num(o.matches) } : null;
     }),
     contacted: keep(h.contacted, (r) => {
       const o = obj(r);

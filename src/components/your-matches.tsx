@@ -7,7 +7,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { deleteLive, ownedSecret } from '@/lib/liveSend';
-import { listShelf, removeShelved, type ShelfEntry } from '@/lib/matchShelf';
+import { boardShelf, cricketShelf, type ShelfEntry } from '@/lib/matchShelf';
 import { ago } from '@/lib/me';
 import { kindLabel, readKind } from '@/shared/cricket/kind';
 
@@ -22,23 +22,34 @@ export const WHERE_SAVED = {
  * The matches scored on this phone (src/lib/matchShelf.ts), newest first: open one to carry on or read it,
  * or delete it from the phone. `current`: the match open in the scorer now, left out. `onOpen`: open a match.
  */
-export function YourMatches({ current, onOpen, reload = 0 }: { current: string | null; onOpen: (id: string) => void; reload?: number }) {
+export function YourMatches({
+  current,
+  onOpen,
+  reload = 0,
+  shelf = 'cricket',
+}: {
+  current: string | null;
+  onOpen: (id: string) => void;
+  reload?: number;
+  /** board: the Live Scoreboard's other sports. */ shelf?: 'cricket' | 'board';
+}) {
+  const store = shelf === 'board' ? boardShelf : cricketShelf;
   const theme = useTheme();
   const [list, setList] = useState<ShelfEntry[] | null>(null);
   const [now, setNow] = useState(0);
   const load = useCallback(() => {
-    void listShelf().then((l) => {
+    void store.list().then((l) => {
       setNow(Date.now());
       setList(l);
     });
-  }, []);
+  }, [store]);
   useEffect(load, [load, reload]);
 
   const shown = (list ?? []).filter((e) => e.id !== current);
   if (!shown.length) return null;
   const fromPhone = (e: ShelfEntry) => {
     haptic.tap();
-    void removeShelved(e.id).then(load);
+    void store.remove(e.id).then(load);
   };
   // Delete from the phone only, or (a match with a live link this phone started) also take its scorecard off TapTurf.
   const remove = (e: ShelfEntry) =>
@@ -90,7 +101,7 @@ export function YourMatches({ current, onOpen, reload = 0 }: { current: string |
                 {e.line}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-                {[kind ? kindLabel(kind) : null, now ? ago(e.updatedAt, now) : null, e.code ? WHERE_SAVED.online : WHERE_SAVED.phone].filter(Boolean).join(' · ')}
+                {[kind ? kindLabel(kind) : (e.sport ?? null), now ? ago(e.updatedAt, now) : null, e.code ? WHERE_SAVED.online : WHERE_SAVED.phone].filter(Boolean).join(' · ')}
               </ThemedText>
             </Pressable>
             <Pressable onPress={() => remove(e)} accessibilityRole="button" accessibilityLabel={`Delete ${e.title} from this phone`} hitSlop={6} style={({ pressed }) => [styles.del, pressed && styles.pressed]}>

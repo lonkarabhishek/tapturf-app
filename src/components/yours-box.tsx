@@ -44,9 +44,10 @@ export function tournamentGroup(t: { played: number; fixtures: number; liveNow: 
 /** Your tournaments, on Host a tournament. */
 export function YourTournaments() {
   const h = useHome();
-  if (!h?.tournaments.length) return null;
+  const played = (h?.playedIn ?? []).filter((p) => !h?.tournaments.some((t) => t.code === p.code));
+  if (!h || (!h.tournaments.length && !played.length)) return null;
   return (
-    <Section title="Your tournaments" right={String(h.tournaments.length)}>
+    <Section title="Your tournaments" right={String(h.tournaments.length + played.length)}>
       {TOURNAMENT_GROUPS.map((g) => {
         const rows = h.tournaments.filter((t) => tournamentGroup(t) === g.key);
         return (
@@ -57,6 +58,12 @@ export function YourTournaments() {
           </Fold>
         );
       })}
+      {/* Tournaments played in (tagged in a match of it scored live), not run (the site owner, 16 Dec 2026: "Do both"). */}
+      <Fold label="You played in" count={played.length} open={!h.tournaments.length}>
+        {played.map((t) => (
+          <TournamentRow key={t.code} t={t} />
+        ))}
+      </Fold>
     </Section>
   );
 }

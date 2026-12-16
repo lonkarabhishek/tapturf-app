@@ -16,7 +16,9 @@ import { ResumedNote, resumedText } from '@/components/resumed-note';
 import { LivePanel } from '@/components/live-panel';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
-import { useLiveLink } from '@/lib/liveSend';
+import { linkRecordFor, restoreLinkRecord, useLiveLink } from '@/lib/liveSend';
+import { boardShelf } from '@/lib/matchShelf';
+import { YourMatches } from '@/components/your-matches';
 import { readKey, writeKey } from '@/lib/store';
 import { applyBoard, boardShareText, checkBoard, deriveBoard, padFor, sanitizeBoard, SPORT_LIST, undoBoard } from '@/shared/board/index';
 import { clockLabel, guardMs, padParts, stamp, timeUp } from '@/shared/board/pad';
@@ -77,6 +79,7 @@ export default function SportScoreboardScreen() {
       }
       setBoard(b);
       setNow(Date.now());
+      if (b) void linkRecordFor(b.id).then((l) => boardShelf.shelve(b!, l));
       if (b) {
         const v = deriveBoard(b);
         const last = [...b.events].reverse().find((e) => typeof (e as { at?: number }).at === 'number') as { at?: number } | undefined;
@@ -129,6 +132,35 @@ export default function SportScoreboardScreen() {
     setResumed(null);
     setNow(wallNow());
     writeKey(BOARD_KEY, b ? JSON.stringify(b) : '');
+    if (b) void linkRecordFor(b.id).then((l) => boardShelf.shelve(b, l));
+  };
+
+  // Kept matches (the site owner, 16 Dec 2026, "Do both": other sports keep every match too, as cricket does).
+  const [shelfTick, setShelfTick] = useState(0);
+  /** Put the board away to start another: it stays in Your matches, its live link left on. */
+  const putAway = async () => {
+    if (board) await boardShelf.shelve(board, await linkRecordFor(board.id));
+    liveLink.forget();
+    setBoard(null);
+    setResumed(null);
+    await writeKey(BOARD_KEY, '');
+    setShelfTick((n) => n + 1);
+  };
+  /** Open a kept board, with its live link. */
+  const openKept = async (id: string) => {
+    const got = await boardShelf.open(id);
+    if (!got) {
+      Alert.alert('Could not open that match', 'It may have been deleted on this phone.');
+      setShelfTick((n) => n + 1);
+      return;
+    }
+    liveLink.forget();
+    await restoreLinkRecord(got.link);
+    await writeKey(BOARD_KEY, JSON.stringify(got.item));
+    haptic.tap();
+    setBoard(got.item);
+    setResumed(null);
+    setNow(wallNow());
   };
 
   const tap = (a: PadAction) => {
@@ -160,25 +192,20 @@ export default function SportScoreboardScreen() {
   };
 
   const newMatch = () =>
-    Alert.alert(
-      'New match',
-      liveLink.state.kind === 'on' && !liveLink.state.synced
-        ? 'The live link has not got the latest score yet (no internet?). Clearing now means followers never see it. Clear this score from the phone anyway?'
-        : liveLink.state.kind === 'on'
-          ? 'Clear this score from the phone and set up a new match? Its live link stays online, so followers keep the score.'
-          : 'Clear this score from the phone and set up a new match? It has no live link, so it is kept nowhere else.',
-      [
-        { text: 'Keep it', style: 'cancel' },
-        { text: 'Clear it', style: 'destructive', onPress: () => save(null) },
-      ],
-    );
+    liveLink.state.kind === 'on' && !liveLink.state.synced
+      ? Alert.alert('Some of the score is not online yet', 'The live link has not got the latest score (no internet?). This match stays in Your matches, and it is sent when you open it again with a connection.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'New match', onPress: () => void putAway() },
+        ])
+      : void putAway();
 
   if (board === undefined) return <Screen>{null}</Screen>;
   if (!board || !view)
     return (
       <Screen>
-        <YourScores kind="boards" />
         <BoardSetup onStart={save} first={first} wallNow={wallNow} />
+        <YourMatches shelf="board" current={null} onOpen={(id) => void openKept(id)} reload={shelfTick} />
+        <YourScores kind="boards" />
       </Screen>
     );
 
