@@ -504,10 +504,10 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
           <Stat n={played.people} label="Turfers" hint="Open the people you played with" onPress={() => router.push({ pathname: '/passport', params: { tab: 'turfers' } })} />
         </View>
       ) : null}
-      {played && kinds.length >= 2 ? (
+      {played && career && career.matches > 0 ? (
         // Two or more types of cricket played: the player picks which one the box shows (the same pick as the Stats tab).
         <View style={styles.sportScroll}>
-          <KindChips kinds={kinds.map((k) => k.kind!)} value={boxKind} onChange={setBoxKind} dark />
+          <KindChips kinds={kinds.map((k) => k.kind!)} value={boxKind} onChange={setBoxKind} dark always />
         </View>
       ) : null}
       {sports && sports.length ? (

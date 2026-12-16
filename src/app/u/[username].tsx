@@ -121,14 +121,6 @@ export default function ProfileScreen() {
   const top = topId ? MEDAL_BY_ID.get(topId)! : null;
   const medalCount = x ? x.medals.length : num(params.medals);
   const n = x?.numbers ?? null;
-  const big: { label: string; value: number }[] =
-    n && n.games > 0
-      ? [
-          { label: n.games === 1 ? 'Game' : 'Games', value: n.games },
-          ...(n.turfers ? [{ label: n.turfers === 1 ? 'Turfer' : 'Turfers', value: n.turfers }] : []),
-          ...(medalCount > 0 ? [{ label: medalCount === 1 ? 'Medal' : 'Medals', value: medalCount }] : []),
-        ]
-      : [];
   const more: StatTile[] = n
     ? [
         { label: 'Hosted', value: n.hosted },
@@ -146,12 +138,21 @@ export default function ProfileScreen() {
   const career = picked?.career ?? x?.career ?? null;
   const hero = career ? heroOf(career) : null;
   const tiles = career ? careerTiles(career) : null;
+  // The top card (the site owner, 16 Dec 2026: "No user profile has the stats at the top card"): matches, runs and
+  // wickets for the type picked below it (all cricket at first), 0 when there are none, then Turfers.
+  const big: { label: string; value: number }[] = [
+    { label: (career?.matches ?? 0) === 1 ? 'Match' : 'Matches', value: career?.matches ?? 0 },
+    { label: (career?.bat.runs ?? 0) === 1 ? 'Run' : 'Runs', value: career?.bat.runs ?? 0 },
+    { label: (career?.bowl.wickets ?? 0) === 1 ? 'Wicket' : 'Wickets', value: career?.bowl.wickets ?? 0 },
+    ...(n?.turfers ? [{ label: n.turfers === 1 ? 'Turfer' : 'Turfers', value: n.turfers }] : []),
+  ];
   const imp = x?.imported ? importedTiles(x.imported.n) : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen options={{ title: p.name }} />
       <Hero p={p} tone={top ? (TONE[top.art.tone] ?? null) : null} medalId={top?.id ?? null} streak={n?.streak ?? 0} founding={!!x?.founding} big={big} />
+      <KindChips kinds={(x?.careerByKind ?? []).map((k) => k.kind)} value={kind} onChange={setKind} always={!!x?.career} />
 
       {together ? (
         <Card style={styles.row}>
@@ -213,17 +214,7 @@ export default function ProfileScreen() {
 
       {career && hero && tiles ? (
         <Section title={STATS_COPY.heading} right={STATS_COPY.record(career)}>
-          <KindChips kinds={(x?.careerByKind ?? []).map((k) => k.kind)} value={kind} onChange={setKind} />
-          <View style={[styles.statHero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            {hero.big.map((t) => (
-              <View key={t.label} style={styles.statCell}>
-                <ThemedText style={styles.statNum}>{t.value}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t.label}
-                </ThemedText>
-              </View>
-            ))}
-          </View>
+          {/* Matches, runs and wickets are in the top card (above), for the type picked there. */}
           {career.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(career.potm)}</ThemedText> : null}
           <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
           <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />

@@ -31,6 +31,8 @@ import { MatchSheet } from '@/components/tournament-match-sheet';
 import { ManageSheet } from '@/components/tournament-manage-sheet';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
 import { ReportLink } from '@/components/report-link';
+import { Drop } from '@/components/drop';
+import { tagForName, useSquads } from '@/lib/squadLinks';
 
 type Tab = 'home' | 'matches' | 'table';
 const TABS: { key: Tab; label: string }[] = [
@@ -102,6 +104,13 @@ function FixtureCard({
   );
 }
 
+/** One line for a folded fixture group: how many played, live and to come. */
+function groupSummary(items: Resolved[]): string {
+  const n = (st: string) => items.filter((r) => r.state === st).length;
+  const parts = [n('live') ? `${n('live')} live` : '', n('done') ? `${n('done')} played` : '', n('scheduled') ? `${n('scheduled')} to come` : ''].filter(Boolean);
+  return parts.join(' · ') || `${items.length} matches`;
+}
+
 export default function TournamentScreen() {
   const { code, new: fresh } = useLocalSearchParams<{ code: string; new?: string }>();
   const theme = useTheme();
@@ -120,6 +129,7 @@ export default function TournamentScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
+  const squads = useSquads(validTournamentCode(code) ? code : null);
 
   const load = useCallback(async () => {
     if (!validTournamentCode(code)) {
@@ -230,7 +240,7 @@ export default function TournamentScreen() {
   const url = tournamentUrl('https://www.tapturf.in', t.code);
   const groups = groupFixtures(res.fixtures, t.teams, s.format === 'bilateral', s.playoffs);
   const liveCount = res.fixtures.filter((r) => r.state === 'live').length;
-  const awards = tournamentAwardCards(t, res, leaders);
+  const awards = tournamentAwardCards(t, res, leaders).map((a) => (a.tag || !a.name ? a : { ...a, tag: tagForName(squads, a.name) }));
   const live = res.fixtures.filter((r) => r.state === 'live');
   const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
   const shareIt = () => Share.share({ message: shareText(t.name, url) }).catch(() => {});
@@ -346,19 +356,31 @@ export default function TournamentScreen() {
       {tab === 'home' ? null : tab === 'table' ? (
         <PointsTable res={res} t={t} />
       ) : (
-        groups.map((g) => (
-          <View key={g.key} style={styles.group}>
-            <ThemedText type="smallBold">{g.title}</ThemedText>
-            {g.items.map((r) => (
-              <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
-            ))}
-            {g.byes.length ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                Bye: {g.byes.map(nameOf).join(', ')}
-              </ThemedText>
-            ) : null}
-          </View>
-        ))
+        groups.map((g) => {
+          const body = (
+            <>
+              {g.items.map((r) => (
+                <FixtureCard key={r.fixture.id} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
+              ))}
+              {g.byes.length ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Bye: {g.byes.map(nameOf).join(', ')}
+                </ThemedText>
+              ) : null}
+            </>
+          );
+          // A group of one match shows as it is; a longer one folds, open while it has a match still to play.
+          return g.items.length > 1 ? (
+            <Drop key={g.key} title={g.title} summary={groupSummary(g.items)} open={groups.length <= 2 || g.items.some((r) => r.state !== 'done')}>
+              {body}
+            </Drop>
+          ) : (
+            <View key={g.key} style={styles.group}>
+              <ThemedText type="smallBold">{g.title}</ThemedText>
+              {body}
+            </View>
+          );
+        })
       )}
 
       <View style={styles.row}>

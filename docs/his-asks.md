@@ -1,0 +1,77 @@
+# What he has asked for (16 Dec 2026, evening and night)
+
+One list, kept up to date (his ask, 16 Dec 2026: "Yes, make that list"). Each ask is in his words where we have them,
+then Done, Partly done or Not done. Done means checked on every screen it applies to (his own Me, other people's
+profiles, the tagged player sheet, scorecards, tournaments; the website where relevant), not only built.
+
+Status is filled in at the end of the night's work; see the bottom section for how each was checked.
+
+## Scores, players, tournaments
+
+1. "if user comes and sees a score, and wants to see the player, he should be able to click and see": every player
+   name on every scorecard, live score, batting and bowling table and award card can be tapped. A player with a
+   TapTurf profile (tagged in the scorecard, or linked through the tournament's auction) opens their profile; anyone
+   else opens what this match says about them, with a note that they are not on TapTurf yet.
+2. "not even tagged are opening ... Triseries tapturf tournament": checked on the Tri-Series scorecards.
+3. "show awards nicely, show user picture if available else show dummy profile pic": award cards with the player's
+   photo or a default picture, tappable.
+4. "Ball by ball can be a drop down": ball by ball collapsed by default on every scorecard.
+5. "Score cards can be nicely shown with switch, instead of scrolling to the end. Think about how google and all show
+   cricket scores": result at the top, a switch between the two innings, each with batting and bowling.
+6. "Who is the batter bowler etc can be like who bats first type thing": picking the striker, non-striker and bowler
+   in the scorer with big tap-to-pick choices, as the "Who bats first?" sheet.
+7. "Everything u think is big can be made a drop down" and "important things should be obvious to see ... For atleast
+   scoring": long sections collapse; the result, score and top performers are at the top.
+8. "Hope scoring and tournaments are showing tournaments and scores the user has": Your scores (scored and played in)
+   and Your tournaments (run and played in).
+9. "saving matches for sports other than cricket" (his "Do both").
+10. "Think things like that and make it AWESOME": look at how good score apps present scores, players, awards and
+    tournaments, and fix the gaps without being told each one.
+
+## Stats and profiles
+
+11. "there is no filter for cricket stats yet": the type-of-cricket filter on Me (box and Stats tab), public profiles
+    and the tagged player sheet, shown even when a player has played one type.
+12. "No user profile has the stats at the top card": Matches, Runs, Wickets in the top card of every profile (his
+    own Me and anyone's public profile), 0 when none.
+
+## Earlier tonight
+
+13. Search box placeholder spaced out on iPhone; recommendations before typing; recent searches on the phone.
+14. App lists claimed turfs only, "Find more turfs" link to the website; unclaimed turf pages not shown in the app.
+15. "Owner managed" removed from the app.
+16. Owner photo wording published (terms, privacy, upload line); the 8 owners asked to confirm.
+17. Linked scorecards kept forever; Delete in Your matches only takes a match off the phone.
+18. The six review answers: Remove my name, a closed account's scorecards offline, sign-out offers to clear the phone,
+    auctions in points, CricHeroes out of the listing, contact page.
+19. Critiques after updates, thinking about privacy and user experience fully.
+20. Point 4 (photos waiting for their owner's confirmation: keep showing or hide): waiting on him.
+
+## Status
+
+Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
+Android bundle exports. The web build is not a phone: the phone check is his, on update "17 Dec · tap any player".
+
+1. Done. Every name in the batting and bowling tables, the awards and the hero is a button. Checked on the
+   Tri-Series match 0o24pmqmn7np: 11 names linked (underlined, ›), Rushab opens /u/rushab; Rahul Tambuskar (no
+   profile) opens the match sheet. Not separately checked: an old scorecard with no tournament and no tags (all its
+   names open the match sheet by the same code).
+2. Done. The Tri-Series had no tags in its scorecards; its players now link through the tournament's auction.
+3. Done, with one gap: award cards show the profile photo when the linked profile has one, else a default picture
+   with the initial. Every Tri-Series winner checked had no photo, so I have not yet seen a real photo on a card.
+4. Done on live scores (Ball by ball and Runs per over are closed drops). The scorer's own screen has no ball by ball
+   list; its full scorecard is a drop.
+5. Done on live scores: result hero, then one innings at a time with a switch.
+6. Partly done. Striker, non-striker, bowler and who bats first are big two-column buttons. Type-checked and bundled;
+   not driven in the web test (starting a match needs the hold button).
+7. Partly done. Drops on live scores, the scorer's full scorecard and tournament rounds of more than one match.
+   Not yet: auction pages, Me's long lists.
+8. Done. Your scores (scored and played in), Your tournaments (run and played in; 16 players qualify today).
+9. Done. Two football boards kept, the first reopened (web test).
+10. Partly done, ongoing. Tonight: tournament awards linked with photos, rounds fold, profile top card.
+11. Done on public profiles (checked /u/rushab: All cricket, Turf (box cricket) · Overarm) and Me (shows when you have
+    played a match). The tagged player sheet shows them when stats exist.
+12. Done on public profiles (checked /u/rushab: 6 matches, 20 runs, 3 wickets). Me's box shows the same three.
+13. to 18. Done on 16 Dec (each tested then; see docs/sessions.md).
+19. Done on 16 Dec: an independent review, its safe fixes shipped, his answers applied.
+20. Not done: waiting on his answer. Unconfirmed owner photos keep showing.

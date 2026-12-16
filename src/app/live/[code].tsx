@@ -7,7 +7,11 @@ import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
 import { AskButton } from '@/components/ask-panel';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { InningsCard, Row } from '@/components/cricket';
+import { InningsCard, inningsLines, Row, type PlayerTap } from '@/components/cricket';
+import { Drop } from '@/components/drop';
+import { Segmented } from '@/components/inputs';
+import { openPlayer } from '@/components/player-stats-sheet';
+import { useSquads, withSquads } from '@/lib/squadLinks';
 import { ReportLink } from '@/components/report-link';
 import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
 import { fetchLiveBrowse } from '@/lib/live';
@@ -103,21 +107,55 @@ function matchAwardCards(v: MatchView): AwardCard[] {
   return [card('potm', 'Player of the match', v.awards.potm), card('top', 'Top scorer', v.awards.topScorer), card('bowl', 'Best bowler', v.awards.bestBowler)].filter((c): c is AwardCard => !!c);
 }
 
-function CricketView({ v, table, strip }: { v: MatchView; table?: ReactNode; strip?: ReactNode }) {
-  const cur = v.current;
+/**
+ * A cricket score as good score apps lay it out (the site owner, 16 Dec 2026: "Score cards can be nicely shown with
+ * switch, instead of scrolling to the end", "Ball by ball can be a drop down", "important things should be obvious to
+ * see"): the score and result first, then the awards, then a switch between the innings, each with its batting and
+ * bowling, and the rest (ball by ball, runs per over, the points table) folded away below. Every player's name opens
+ * the player.
+ */
+function CricketView({ v, table, strip, title }: { v: MatchView; table?: ReactNode; strip?: ReactNode; title?: string | null }) {
+  const played = v.innings.filter((i) => i.legalBalls > 0 || i.batters.length > 0);
+  const [pick, setPick] = useState<number | null>(null);
+  const shown = played.find((i) => i.index === pick) ?? v.current;
+  const matchName = title ?? `${v.teams.a.name} v ${v.teams.b.name}`;
+  // A player's lines from the whole match (both innings), for anyone not on TapTurf.
+  const tap: PlayerTap = (p) => openPlayer({ tag: p.tag, name: p.name, team: null, lines: v.innings.flatMap((i) => inningsLines(i, p.id)), match: matchName });
+  const balls = shown.commentary.filter((l) => l.kind === 'ball').length;
   return (
     <>
-      {/* Finished: the result (in the hero) first, then the awards. */}
+      {/* The score and, once finished, the result. */}
       <CricketHero v={v} />
       {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
       {strip}
-      <OverBars inn={cur} />
-      <BallByBall lines={cur.commentary} />
-      {table}
-
-      {[...v.innings].reverse().map((i) => (
-        <InningsCard key={i.index} inn={i} />
-      ))}
+      <Card>
+        {played.length > 1 ? (
+          <Segmented
+            options={played.map((i) => ({ value: String(i.index), label: `${i.battingName} ${i.score}` }))}
+            value={String(shown.index)}
+            onChange={(x) => {
+              haptic.select();
+              setPick(Number(x));
+            }}
+          />
+        ) : null}
+        <InningsCard inn={shown} onPlayer={tap} plain />
+      </Card>
+      {balls ? (
+        <Drop title="Ball by ball" summary={`${shown.battingName} innings · ${balls} ${balls === 1 ? 'ball' : 'balls'}`}>
+          <BallByBall lines={shown.commentary} count={240} />
+        </Drop>
+      ) : null}
+      {shown.byOver.length ? (
+        <Drop title="Runs per over" summary={`${shown.byOver.length} ${shown.byOver.length === 1 ? 'over' : 'overs'}`}>
+          <OverBars inn={shown} />
+        </Drop>
+      ) : null}
+      {table ? (
+        <Drop title="Points table" summary="The tournament's table, with this match's teams marked">
+          {table}
+        </Drop>
+      ) : null}
     </>
   );
 }
@@ -161,6 +199,7 @@ export default function FollowScreen() {
   const navigation = useNavigation();
   const { code, t: tParam } = useLocalSearchParams<{ code: string; t?: string }>();
   const tour = useMatchTournament(validCode(code) ? code : null, tParam);
+  const squads = useSquads(tour?.t.code ?? null);
   const [data, setData] = useState<Followed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -261,11 +300,16 @@ export default function FollowScreen() {
   const view = useMemo(() => {
     if (!data?.match) return null;
     try {
-      return isLiveBoard(data.match) ? { board: deriveBoard(data.match as Board) } : { cricket: derive(data.match as Match) };
+      // A tournament's match: its players linked through the tournament's auction too (src/lib/squadLinks.ts).
+      if (isLiveBoard(data.match)) return { board: deriveBoard(data.match as Board) };
+      const v = derive(withSquads(data.match as Match, squads));
+      // A match of a tournament that says its type of cricket shows that type (the match itself may not carry it).
+      const tk = tour?.t.settings.kind;
+      return { cricket: tk && !v.setup.kind ? { ...v, setup: { ...v.setup, kind: tk } } : v };
     } catch {
       return null;
     }
-  }, [data]);
+  }, [data, squads, tour]);
 
   // The lock-screen live card (src/lib/liveCard.ts): the score line, while the match is live.
   const cardState = useMemo(() => {
@@ -318,7 +362,7 @@ export default function FollowScreen() {
           {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Updates by itself.` : ''}
         </ThemedText>
       ) : null}
-      {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} /> : null}
+      {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} title={tour?.title ?? null} /> : null}
       {view?.board ? <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} /> : null}
       {ok && view ? <AskButton title="Ask about this match" ctx={{ live: code }} /> : null}
       {ok && data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}

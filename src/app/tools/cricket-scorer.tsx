@@ -10,6 +10,7 @@ import { Button } from '@/components/button';
 import { HoldButton } from '@/components/hold-button';
 import { Card } from '@/components/card';
 import { Chips, InningsCard, Row } from '@/components/cricket';
+import { Drop } from '@/components/drop';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
 import { RosterField, type RosterPlayer } from '@/components/roster-field';
 import { OwnerTagField } from '@/components/owner-tag-field';
@@ -259,18 +260,25 @@ function Picker({ match, view, need, onEvent }: { match: Match; view: MatchView;
       <ThemedText type="small" themeColor="textSecondary">
         {need === 'bowler' ? view.current.bowlingName : view.current.battingName}
       </ThemedText>
-      <View style={styles.chips}>
+      {/* Big tap-to-pick buttons, as "Who bats first?" (the site owner, 16 Dec 2026: "Who is the batter bowler etc can be like who bats first type thing"). */}
+      <View style={styles.pickGrid}>
         {options.map((o) => (
           <Pressable
             key={o.id}
-            onPress={() => onEvent(need === 'bowler' ? { type: 'setBowler', player: o.id } : { type: 'setBatter', player: o.id, end: need === 'striker' ? 'striker' : 'nonStriker' })}
+            onPress={() => {
+              haptic.select();
+              onEvent(need === 'bowler' ? { type: 'setBowler', player: o.id } : { type: 'setBatter', player: o.id, end: need === 'striker' ? 'striker' : 'nonStriker' });
+            }}
             accessibilityRole="button"
-            style={[styles.pick, { backgroundColor: theme.backgroundSelected }, o.blocked && { opacity: 0.5 }]}>
-            <ThemedText type="smallBold">{o.label}</ThemedText>
+            accessibilityLabel={`${o.label}${need === 'bowler' ? ' bowls' : need === 'striker' ? ' on strike' : ' at the other end'}`}
+            style={({ pressed }) => [styles.pickBig, { backgroundColor: theme.backgroundSelected }, o.blocked && { opacity: 0.5 }, pressed && styles.pressed]}>
+            <Text style={[styles.pickBigText, { color: theme.text }]} numberOfLines={1}>
+              {o.label}
+            </Text>
             {o.sub || o.blocked ? (
-              <ThemedText type="small" themeColor="textSecondary">
+              <Text style={[styles.batBtnSub, { color: theme.textSecondary }]} numberOfLines={1}>
                 {o.blocked === 'lastOver' ? 'bowled the last over' : o.blocked === 'quota' ? 'out of overs' : o.sub}
-              </ThemedText>
+              </Text>
             ) : null}
           </Pressable>
         ))}
@@ -755,9 +763,19 @@ export default function CricketScorerScreen() {
       ) : null}
       <LivePanel live={liveLink} signedInAs={signedInAs} what="Send every ball to a link anyone can follow." />
 
-      {[...view.innings].reverse().map((i) => (
-        <InningsCard key={i.index} inn={i} />
-      ))}
+      {/* The full scorecard, folded away so the scoring stays in front (the site owner, 16 Dec 2026: drop downs for anything big). */}
+      <Drop
+        title="Full scorecard"
+        summary={
+          view.innings
+            .filter((i) => i.legalBalls > 0)
+            .map((i) => `${i.battingName} ${i.score}`)
+            .join(' · ') || 'Batting and bowling'
+        }>
+        {[...view.innings].reverse().map((i) => (
+          <InningsCard key={i.index} inn={i} plain />
+        ))}
+      </Drop>
 
       {/* At the very bottom, away from the scoring buttons. */}
       <View style={styles.row}>
@@ -800,6 +818,9 @@ const styles = StyleSheet.create({
   firstRow: { flexDirection: 'row', alignItems: 'center', borderRadius: Radius.card, paddingHorizontal: Spacing.three, minHeight: 48 },
   wkChip: { borderRadius: Radius.pill, paddingHorizontal: 18, paddingVertical: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  pickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  pickBig: { width: '48%', flexGrow: 1, minHeight: 68, borderRadius: Radius.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
+  pickBigText: { fontSize: 18, fontWeight: 800 },
   chip: { borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   pick: { borderRadius: Radius.card, paddingHorizontal: 14, paddingVertical: 10 },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },

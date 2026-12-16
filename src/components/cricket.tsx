@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/app-text';
 
 import { Card } from '@/components/card';
-import { openPlayerStats } from '@/components/player-stats-sheet';
+import { openPlayer } from '@/components/player-stats-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,16 +32,17 @@ export function Chips({ balls }: { balls: BallChip[] }) {
   );
 }
 
-/** A table row: a name, then numbers on the right. */
-export function Row({ cells, bold, dim, tag }: { cells: string[]; bold?: boolean; dim?: boolean; /** A tagged player's username: the name opens their stats. */ tag?: string }) {
+/** A table row: a name, then numbers on the right. `onName`: the name is a button (it opens the player). `linked`: they have a TapTurf profile. */
+export function Row({ cells, bold, dim, onName, linked }: { cells: string[]; bold?: boolean; dim?: boolean; onName?: () => void; linked?: boolean }) {
   const theme = useTheme();
   return (
     <View style={styles.tr}>
       {cells.map((c, i) =>
-        i === 0 && tag ? (
-          <Pressable key={i} onPress={() => openPlayerStats(tag)} accessibilityRole="button" accessibilityLabel={`${c}. Open their stats`} hitSlop={6} style={styles.tdName}>
-            <ThemedText type={bold ? 'smallBold' : 'small'} style={[styles.tagged, { color: theme.primary }]} numberOfLines={1}>
+        i === 0 && onName ? (
+          <Pressable key={i} onPress={onName} accessibilityRole="button" accessibilityLabel={`${c}. Open the player`} hitSlop={8} style={({ pressed }) => [styles.tdName, pressed && styles.pressed]}>
+            <ThemedText type={bold ? 'smallBold' : 'small'} style={[styles.tagged, { color: linked ? theme.primary : theme.text }]} numberOfLines={1}>
               {c}
+              {linked ? ' ›' : ''}
             </ThemedText>
           </Pressable>
         ) : (
@@ -54,15 +55,36 @@ export function Row({ cells, bold, dim, tag }: { cells: string[]; bold?: boolean
   );
 }
 
-/** One innings' batting and bowling cards. */
-export function InningsCard({ inn }: { inn: InningsView }) {
-  return (
-    <Card>
+/** What one innings says about a player, in plain words: "Batting: 23 (9), 2 fours, 1 six. c Amit b Rushab". */
+export function inningsLines(inn: InningsView, id: string): string[] {
+  const out: string[] = [];
+  const b = inn.batters.find((x) => x.id === id);
+  if (b) out.push(`Batting: ${b.runs} (${b.balls})${b.fours ? `, ${b.fours} four${b.fours === 1 ? '' : 's'}` : ''}${b.sixes ? `, ${b.sixes} six${b.sixes === 1 ? '' : 'es'}` : ''}${b.howOut ? `. ${b.howOut}` : ''}`);
+  const w = inn.bowlers.find((x) => x.id === id);
+  if (w) out.push(`Bowling: ${w.overs} overs, ${w.maidens} maiden${w.maidens === 1 ? '' : 's'}, ${w.runs} runs, ${w.wickets} wicket${w.wickets === 1 ? '' : 's'}`);
+  return out;
+}
+
+export type PlayerTap = (p: { id: string; name: string; tag?: string | null; side: 'bat' | 'bowl' }) => void;
+
+/**
+ * One innings' batting and bowling cards. Every name is a button (the site owner, 16 Dec 2026): `onPlayer` decides
+ * what it opens; without one, a linked player opens their profile and anyone else what this innings says about them.
+ */
+export function InningsCard({ inn, onPlayer, plain }: { inn: InningsView; onPlayer?: PlayerTap; /** No card around it (inside a switch). */ plain?: boolean }) {
+  const tap: PlayerTap = onPlayer ?? ((p) => openPlayer({ tag: p.tag, name: p.name, lines: inningsLines(inn, p.id) }));
+  const body = (
+    <>
       <ThemedText type="smallBold">{inn.summary}</ThemedText>
       <Row cells={['Batter', 'R', 'B', '4s', '6s']} dim />
       {inn.batters.map((b) => (
         <View key={b.id}>
-          <Row cells={[`${b.name}${b.status === 'batting' && b.onStrike ? '*' : ''}`, String(b.runs), String(b.balls), String(b.fours), String(b.sixes)]} bold={b.status === 'batting'} tag={b.tag?.u} />
+          <Row
+            cells={[`${b.name}${b.status === 'batting' && b.onStrike ? '*' : ''}`, String(b.runs), String(b.balls), String(b.fours), String(b.sixes)]}
+            bold={b.status === 'batting'}
+            linked={!!b.tag?.u}
+            onName={() => tap({ id: b.id, name: b.name, tag: b.tag?.u, side: 'bat' })}
+          />
           <ThemedText type="small" themeColor="textSecondary" style={styles.howOut}>
             {b.howOut}
           </ThemedText>
@@ -79,13 +101,16 @@ export function InningsCard({ inn }: { inn: InningsView }) {
       <View style={styles.gap} />
       <Row cells={['Bowler', 'O', 'M', 'R', 'W']} dim />
       {inn.bowlers.map((b) => (
-        <Row key={b.id} cells={[b.name, b.overs, String(b.maidens), String(b.runs), String(b.wickets)]} tag={b.tag?.u} />
+        <Row key={b.id} cells={[b.name, b.overs, String(b.maidens), String(b.runs), String(b.wickets)]} linked={!!b.tag?.u} onName={() => tap({ id: b.id, name: b.name, tag: b.tag?.u, side: 'bowl' })} />
       ))}
-    </Card>
+    </>
   );
+  return plain ? <View style={styles.plain}>{body}</View> : <Card>{body}</Card>;
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.6 },
+  plain: { gap: 4 },
   tagged: { textDecorationLine: 'underline' },
   tr: { flexDirection: 'row', alignItems: 'center', minHeight: 24, gap: Spacing.two },
   tdName: { flex: 1 },

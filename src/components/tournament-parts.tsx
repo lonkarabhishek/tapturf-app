@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
-import { openPlayerStats } from '@/components/player-stats-sheet';
+import { Avatar, openPlayer } from '@/components/player-stats-sheet';
+import { fetchPublicProfile } from '@/lib/profile';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { qualifyWord, type Resolution } from '@/shared/tournament/standings';
@@ -94,41 +96,71 @@ export function TournamentStrip({ code, name, match }: { code: string; name: str
 
 export type AwardCard = { key: string; title: string; name: string | null; sub: string | null; label?: string | null; /** A tagged player's username: the card opens their stats. */ tag?: string | null };
 
-/** Awards as cards: the first one big on lilac, the rest two across. Nothing when there are none. */
+/** A tagged award winner's photo, from their public profile (cached for the app's run). */
+const photoCache = new Map<string, string | null>();
+function useProfilePhoto(u: string | null | undefined): string | null {
+  const [photo, setPhoto] = useState<string | null>(u ? (photoCache.get(u) ?? null) : null);
+  useEffect(() => {
+    if (!u || photoCache.has(u)) return;
+    let live = true;
+    void fetchPublicProfile(u).then((r) => {
+      const ph = r.ok && 'profile' in r ? r.profile.photo : null;
+      photoCache.set(u, ph);
+      if (live) setPhoto(ph);
+    });
+    return () => {
+      live = false;
+    };
+  }, [u]);
+  return photo;
+}
+
+/**
+ * Awards as cards (the site owner, 16 Dec 2026: "show awards nicely, show user picture if available else show dummy
+ * profile pic"): the first one big on lilac, the rest two across, each with the player's picture (their profile photo
+ * when they are on TapTurf, else a default picture) and a tap that opens the player. Nothing when there are none.
+ */
 export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; heading?: string }) {
   const theme = useTheme();
   if (!cards.length) return null;
   const [first, ...rest] = cards;
+  const open = (c: AwardCard) => (c.name ? openPlayer({ tag: c.tag, name: c.name, lines: c.sub ? [`${c.title}: ${c.sub}`] : [] }) : undefined);
   return (
     <View style={styles.awards}>
       <ThemedText style={styles.h}>{heading}</ThemedText>
       <Pressable
-        disabled={!first.tag}
-        onPress={first.tag ? () => openPlayerStats(first.tag!) : undefined}
-        accessibilityRole={first.tag ? 'button' : undefined}
-        accessibilityLabel={`${first.title}: ${first.name ?? 'to be named'}${first.tag ? '. Open their stats' : ''}`}
-        style={({ pressed }) => [styles.big, pressed && styles.pressed]}>
-        <ThemedText style={styles.bigKicker}>{first.title.toUpperCase()}</ThemedText>
-        <ThemedText style={styles.bigName} numberOfLines={2}>
-          {first.name ?? 'To be named'}
-        </ThemedText>
-        {first.sub ? <ThemedText style={styles.bigSub}>{first.sub}</ThemedText> : null}
-        {first.label ? <ThemedText style={styles.bigLabel}>{first.label}</ThemedText> : null}
-        {first.tag ? <ThemedText style={styles.bigSub}>{`@${first.tag} · see stats ›`}</ThemedText> : null}
+        disabled={!first.name}
+        onPress={() => open(first)}
+        accessibilityRole={first.name ? 'button' : undefined}
+        accessibilityLabel={`${first.title}: ${first.name ?? 'to be named'}${first.name ? '. Open the player' : ''}`}
+        style={({ pressed }) => [styles.big, styles.bigRow, pressed && styles.pressed]}>
+        <AwardPhoto c={first} size={64} />
+        <View style={styles.flex}>
+          <ThemedText style={styles.bigKicker}>{first.title.toUpperCase()}</ThemedText>
+          <ThemedText style={styles.bigName} numberOfLines={2}>
+            {first.name ?? 'To be named'}
+          </ThemedText>
+          {first.sub ? <ThemedText style={styles.bigSub}>{first.sub}</ThemedText> : null}
+          {first.label ? <ThemedText style={styles.bigLabel}>{first.label}</ThemedText> : null}
+          {first.tag ? <ThemedText style={styles.bigSub}>{`@${first.tag} ›`}</ThemedText> : null}
+        </View>
       </Pressable>
       {rest.length ? (
         <View style={styles.grid}>
           {rest.map((c) => (
             <Pressable
               key={c.key}
-              disabled={!c.tag}
-              onPress={c.tag ? () => openPlayerStats(c.tag!) : undefined}
-              accessibilityRole={c.tag ? 'button' : undefined}
-              accessibilityLabel={`${c.title}: ${c.name ?? 'to be named'}${c.tag ? '. Open their stats' : ''}`}
+              disabled={!c.name}
+              onPress={() => open(c)}
+              accessibilityRole={c.name ? 'button' : undefined}
+              accessibilityLabel={`${c.title}: ${c.name ?? 'to be named'}${c.name ? '. Open the player' : ''}`}
               style={({ pressed }) => [styles.small, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-              <ThemedText style={[styles.kicker, { color: theme.textSecondary }]} numberOfLines={2}>
-                {c.title.toUpperCase()}
-              </ThemedText>
+              <View style={styles.smallHead}>
+                <AwardPhoto c={c} size={36} />
+                <ThemedText style={[styles.kicker, styles.flex, { color: theme.textSecondary }]} numberOfLines={2}>
+                  {c.title.toUpperCase()}
+                </ThemedText>
+              </View>
               <ThemedText type="smallBold" numberOfLines={2} style={!c.name ? { color: theme.textSecondary } : undefined}>
                 {c.name ?? 'To be named'}
               </ThemedText>
@@ -149,6 +181,11 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
       ) : null}
     </View>
   );
+}
+
+function AwardPhoto({ c, size }: { c: AwardCard; size: number }) {
+  const photo = useProfilePhoto(c.tag);
+  return <Avatar name={c.name ?? '?'} photo={photo} size={size} />;
 }
 
 /**
@@ -176,6 +213,8 @@ const styles = StyleSheet.create({
   awards: { gap: Spacing.two },
   h: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
   big: { backgroundColor: Brand.lilac, borderRadius: 22, padding: Spacing.three, gap: 2 },
+  bigRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  smallHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   bigKicker: { color: Brand.onAccent, fontSize: 11, lineHeight: 14, fontWeight: 900, letterSpacing: 1, opacity: 0.75 },
   bigName: { color: Brand.onAccent, fontSize: 24, lineHeight: 30, fontWeight: 900 },
   bigSub: { color: Brand.onAccent, fontSize: 14, lineHeight: 20, fontWeight: 600, opacity: 0.85 },

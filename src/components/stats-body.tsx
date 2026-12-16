@@ -56,7 +56,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
       <Section title={STATS_COPY.heading} right={hasCareer(c) ? STATS_COPY.record(c) : undefined}>
         {hero && c && tiles ? (
           <>
-            <KindChips kinds={byKind.map((x) => x.kind)} value={kind} onChange={setKind} />
+            <KindChips kinds={byKind.map((x) => x.kind)} value={kind} onChange={setKind} always />
             <View style={[styles.hero, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               {hero.big.map((t) => (
                 <View key={t.label} style={styles.heroCell}>
