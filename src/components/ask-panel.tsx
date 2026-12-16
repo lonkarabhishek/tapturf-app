@@ -17,7 +17,7 @@ import { haptic } from '@/lib/haptics';
 import { whereAmI } from '@/lib/location';
 import { readKey, writeKey } from '@/lib/store';
 import { useTurfPlace } from '@/lib/turfPlace';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 /**
  * Ask TapTurf in the app, drawn as the website's chat draws it

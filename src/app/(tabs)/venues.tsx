@@ -12,7 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { completeness, fetchDashboard, refreshOwner, setVenue, sum, useMode, type Dashboard, type Venue } from '@/lib/owner';
 import { Icon } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 /**
  * Manage mode's Turfs: every turf this account may manage (its approved

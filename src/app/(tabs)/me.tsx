@@ -36,7 +36,7 @@ import { canManage, ownerProblem, setMode, useOwner } from '@/lib/owner';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, sportIconName } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card

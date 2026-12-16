@@ -11,7 +11,7 @@ import { turfIdFor } from '@/lib/map';
 import type { Hot } from '@/lib/turfList';
 import { cityLabel } from '@/lib/turfs';
 import { Icon } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 const MEDAL = ['#E0A800', '#9AA5B1', '#C07A3E'];
 

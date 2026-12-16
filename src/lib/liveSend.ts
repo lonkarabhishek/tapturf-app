@@ -67,6 +67,23 @@ async function call(method: string, path: string, body: unknown, auth: boolean):
   }
 }
 
+/** The live link record this phone holds for a match now (src/lib/matchShelf.ts keeps a copy with a kept match). */
+export async function linkRecordFor(matchId: string): Promise<LiveLink | null> {
+  try {
+    const l = JSON.parse((await readKey(keyFor(matchId))) || 'null') as LiveLink | null;
+    return l && l.matchId === matchId && LIVE_CODE_RE.test(l.code) ? l : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Put a kept match's live link record back, so reopening the match sends to the same link. */
+export async function restoreLinkRecord(x: unknown): Promise<void> {
+  const l = x as LiveLink | null;
+  if (!l || typeof l !== 'object' || typeof l.matchId !== 'string' || !LIVE_CODE_RE.test(String(l.code)) || typeof l.secret !== 'string' || typeof l.rev !== 'number' || typeof l.sentRev !== 'number') return;
+  await writeKey(keyFor(l.matchId), JSON.stringify(l));
+}
+
 // ── Links this phone started ────────────────────────────────────────────
 // Every live link's secret, kept on this phone (code -> secret), so the
 // organiser can delete a live score from its page even after starting a new

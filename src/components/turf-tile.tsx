@@ -13,7 +13,7 @@ import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import type { Placed } from '@/lib/turfList';
 import { cityLabel, rupees } from '@/lib/turfs';
 import { Icon, sportIconName } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 const OWNER = '#2A3B30';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

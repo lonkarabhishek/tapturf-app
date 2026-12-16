@@ -11,7 +11,7 @@ import { turfIdFor } from '@/lib/map';
 import { toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { cityLabel, fromPrice, km, pitchFirst, rupees, type TurfCard as Turf } from '@/lib/turfs';
 import { Icon, sportIconName } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhotos } from '@/lib/turfPhotos';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A card from the map's list carries the turf's slug: its id is looked up (public column) when needed. */

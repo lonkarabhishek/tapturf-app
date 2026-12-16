@@ -5,7 +5,7 @@ import { pitchFirst, rememberedTurf } from '@/lib/turfs';
 import { CITIES } from '@/shared/cities';
 import { callNumber, contactFieldsOf, contactLinks, whatsAppNumber } from '@/shared/utils/contact';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * Open games, read straight from Supabase with the anon key, as the

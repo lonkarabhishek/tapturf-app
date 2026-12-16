@@ -33,7 +33,7 @@ import { markStep } from '@/lib/started';
 import { countContactTap, countTurfView } from '@/lib/turfCounts';
 import { signedInOrAsk } from '@/lib/signedIn';
 import { Icon, sportIconName } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhotos } from '@/lib/turfPhotos';
 
 /**
  * A turf's page: its photos big at the top (they stretch when pulled, drift when scrolled, and open full screen),

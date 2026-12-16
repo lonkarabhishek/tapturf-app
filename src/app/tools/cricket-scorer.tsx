@@ -21,8 +21,10 @@ import { LivePanel } from '@/components/live-panel';
 import { ResumedNote, resumedText } from '@/components/resumed-note';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/auth';
-import { liveLinkUrl, useLiveLink } from '@/lib/liveSend';
+import { linkRecordFor, liveLinkUrl, restoreLinkRecord, useLiveLink } from '@/lib/liveSend';
 import { readKey, writeKey } from '@/lib/store';
+import { openShelved, shelve } from '@/lib/matchShelf';
+import { YourMatches, WHERE_SAVED } from '@/components/your-matches';
 import { markStep } from '@/lib/started';
 import { logToolUse } from '@/lib/toolUse';
 import { linkFor, linkScorecard, readHandoff, rememberLink, type Handoff, type ScoreLink } from '@/lib/tournamentScore';
@@ -413,6 +415,7 @@ export default function CricketScorerScreen() {
   const [changingFirst, setChangingFirst] = useState(false);
   /** Set when the screen opened on a match kept from last time; gone after the first change. */
   const [resumed, setResumed] = useState<string | null>(null);
+  const [shelfTick, setShelfTick] = useState(0);
 
   useEffect(() => {
     readKey(MATCH_KEY).then((raw) => {
@@ -423,6 +426,7 @@ export default function CricketScorerScreen() {
         m = null;
       }
       setMatch(m);
+      if (m) void linkRecordFor(m.id).then((l) => shelve(m!, l));
       if (m) {
         const last = [...m.events].reverse().find((e) => typeof e.at === 'number')?.at ?? m.createdAt;
         setResumed(resumedText(`${m.setup.teamA} vs ${m.setup.teamB}`, last, 'Start a new match'));
@@ -501,10 +505,13 @@ export default function CricketScorerScreen() {
         {
           text: 'Start the new match',
           onPress: () => {
-            liveLink.forget();
-            setMatch(null);
-            setResumed(null);
-            void writeKey(MATCH_KEY, '');
+            void (async () => {
+              await shelve(match, await linkRecordFor(match.id));
+              liveLink.forget();
+              setMatch(null);
+              setResumed(null);
+              await writeKey(MATCH_KEY, '');
+            })();
           },
         },
       ]);
@@ -525,6 +532,37 @@ export default function CricketScorerScreen() {
     setMatch(m);
     setResumed(null);
     writeKey(MATCH_KEY, m ? JSON.stringify(m) : '');
+    if (m) void linkRecordFor(m.id).then((l) => shelve(m, l));
+  };
+
+  /**
+   * Put the match away to start another (the site owner, 16 Dec 2026: a new match was overwriting the last one).
+   * It stays in Your matches with its live link left on, so followers keep its score and it can be opened again.
+   */
+  const putAway = async () => {
+    if (match) await shelve(match, await linkRecordFor(match.id));
+    liveLink.forget();
+    setMatch(null);
+    setResumed(null);
+    await writeKey(MATCH_KEY, '');
+    setShelfTick((n) => n + 1);
+  };
+
+  /** Open a kept match: the one on screen is put away first, then the kept one comes up with its live link. */
+  const openKept = async (id: string) => {
+    const got = await openShelved(id);
+    if (!got) {
+      Alert.alert('Could not open that match', 'It may have been deleted on this phone.');
+      setShelfTick((n) => n + 1);
+      return;
+    }
+    if (match) await shelve(match, await linkRecordFor(match.id));
+    liveLink.forget();
+    await restoreLinkRecord(got.link);
+    await writeKey(MATCH_KEY, JSON.stringify(got.match));
+    haptic.tap();
+    setMatch(got.match);
+    setResumed(null);
   };
 
   const send = (e: MatchEvent) => {
@@ -553,8 +591,9 @@ export default function CricketScorerScreen() {
   if (!match || !view)
     return (
       <Screen key="setup">
-        <YourScores kind="cricket" />
         <Setup onStart={save} />
+        <YourMatches current={null} onOpen={(id) => void openKept(id)} reload={shelfTick} />
+        <YourScores kind="cricket" />
       </Screen>
     );
 
@@ -721,8 +760,11 @@ export default function CricketScorerScreen() {
 
       {/* At the very bottom, away from the scoring buttons. */}
       <View style={styles.row}>
-        <Button label="Start a new match" variant="secondary" onPress={() => confirm('Start a new match?', 'This match is cleared from the phone. It cannot be brought back.', 'Clear it', () => save(null))} />
+        <Button label="Start a new match" variant="secondary" onPress={() => void putAway()} />
       </View>
+      <ThemedText type="small" themeColor="textSecondary">
+        {liveLink.state.kind === 'on' ? `This match stays in Your matches. ${WHERE_SAVED.online}.` : `This match stays in Your matches. ${WHERE_SAVED.phone}.`}
+      </ThemedText>
     </Screen>
   );
 }

@@ -11,7 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { clearRecent, toggleFav, useMyTurfs, type SavedTurf } from '@/lib/myTurfs';
 import { Icon, type IconName } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 /**
  * The Turfs tab's two round buttons beside its title: 🕘 Recently viewed and ❤️ Your favourites, each opening a

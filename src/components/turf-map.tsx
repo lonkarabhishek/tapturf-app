@@ -14,7 +14,7 @@ import { buildIndex, openZoom, regionAt, spotsIn, zoomOf, type Region, type Spot
 import { MAP_COLORS, avgPriceShort, avgPriceWords, countText } from '@/shared/map/clusters';
 import { trendLegend } from '@/shared/map/trendWire';
 import { Icon } from '@/components/icons';
-import { ownerPhoto, ownerPhotos } from '@/lib/turfPhotos';
+import { ownerPhoto } from '@/lib/turfPhotos';
 
 /**
  * The turf map (the website's /map, drawn with the phone's own map: Apple
