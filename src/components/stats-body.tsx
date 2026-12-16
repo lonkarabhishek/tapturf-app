@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { todayIST } from '@/lib/games';
-import { careerTiles, dayWords, hasCareer, heroOf, resWord, rowLine, rowTitle, scorecardHref, STATS_COPY, type StatTile } from '@/shared/stats/career';
+import { careerTiles, dayWords, hasCareer, heroOf, kindLineWords, resWord, rowLine, rowTitle, scorecardHref, STATS_COPY, type KindLine, type StatTile } from '@/shared/stats/career';
 import { importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 import { Icon, sportIconName } from '@/components/icons';
 
@@ -68,6 +68,7 @@ export function StatsBody({ reload = 0 }: { reload?: number }) {
               <FormDots rows={s!.rows} />
             </View>
             {c.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(c.potm)}</ThemedText> : null}
+            <KindBreakdown lines={c.byKind} />
             <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
             <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
             <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />
@@ -204,6 +205,25 @@ function Section({ title, right, children }: { title: string; right?: string; ch
   );
 }
 
+/** By type of cricket (the website's StatsHero): only once a counted match has a type. */
+export function KindBreakdown({ lines }: { lines?: KindLine[] }) {
+  const theme = useTheme();
+  if (!lines?.length) return null;
+  return (
+    <View style={styles.tilesWrap}>
+      <ThemedText style={styles.h3}>{STATS_COPY.byKind}</ThemedText>
+      {lines.map((k) => (
+        <View key={k.kind ?? 'none'} style={[styles.kindRow, { borderColor: theme.border }]}>
+          <ThemedText type={k.kind ? 'smallBold' : 'small'} themeColor={k.kind ? undefined : 'textSecondary'} style={styles.flex}>
+            {k.label}
+          </ThemedText>
+          <ThemedText type="small">{kindLineWords(k)}</ThemedText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Tiles({ title, tiles }: { title: string; tiles: StatTile[] }) {
   const theme = useTheme();
   if (!tiles.length) return null;
@@ -238,6 +258,7 @@ const styles = StyleSheet.create({
   heroNum: { fontSize: 30, lineHeight: 36, fontWeight: '800' },
   formRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tilesWrap: { gap: Spacing.one },
+  kindRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: Spacing.two, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   tile: { flexBasis: '22%', flexGrow: 1, borderWidth: 1, borderRadius: 14, paddingVertical: Spacing.two, paddingHorizontal: 6, alignItems: 'center' },
   tileNum: { fontSize: 18, fontWeight: '800' },

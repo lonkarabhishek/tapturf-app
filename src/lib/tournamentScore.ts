@@ -1,3 +1,4 @@
+import type { MatchKind } from '@/shared/cricket/kind';
 import { router } from 'expo-router';
 
 import { readKey, writeKey } from '@/lib/store';
@@ -24,6 +25,8 @@ export type Handoff = {
   /** A playoff's teams filled from the table: sent with the link so the server pins them. */
   pin: { home: number; away: number } | null;
   tournamentName: string;
+  /** The tournament's kind of cricket (src/shared/cricket/kind.ts), when it said one: the scorer takes it. */
+  kind?: MatchKind | null;
   at: number;
 };
 export type ScoreLink = Omit<Handoff, 'at' | 'overs' | 'teamA' | 'teamB'> & { matchId: string; linked: boolean; at: number };
@@ -33,7 +36,7 @@ const LINKS_KEY = 'tapturf_app_tournament_score_links_v1';
 const HANDOFF_FOR_MS = 30 * 60_000;
 
 /** "Score live" on a match: keep the hand-off and open the scorer. */
-export async function scoreFixture(code: string, r: Resolved, title: string, overs: number | null, tournamentName: string): Promise<void> {
+export async function scoreFixture(code: string, r: Resolved, title: string, overs: number | null, tournamentName: string, kind: MatchKind | null = null): Promise<void> {
   if (r.home == null || r.away == null) return;
   const h: Handoff = {
     code,
@@ -44,6 +47,7 @@ export async function scoreFixture(code: string, r: Resolved, title: string, ove
     overs,
     pin: r.filled ? { home: r.home, away: r.away } : null,
     tournamentName,
+    kind,
     at: Date.now(),
   };
   await writeKey(HANDOFF_KEY, JSON.stringify(h));

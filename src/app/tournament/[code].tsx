@@ -21,6 +21,7 @@ import { fetchTournament, fetchTournamentLeaders, validTournamentCode } from '@/
 import { NO_LEADERS, type AwardLeaders } from '@/shared/tournament/awards';
 import { tournamentSecret } from '@/lib/tournamentHost';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
+import { kindLabel } from '@/shared/cricket/kind';
 import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
 import { noteRecentLive } from '@/lib/recentLive';
 import { countPageView } from '@/lib/siteCounts';
@@ -164,7 +165,15 @@ export default function TournamentScreen() {
   const order = useMemo(() => (data ? [...data.tournament.fixtures].sort((x, y) => (x.seq ?? 0) - (y.seq ?? 0)).map((x) => x.id) : []), [data]);
   const scoreOf = (r: Resolved) =>
     host && data && startKind(r) === 'start'
-      ? () => void scoreFixture(data.tournament.code, r, fixtureTitle(r.fixture, data.tournament.fixtures, data.tournament.settings.playoffs), data.tournament.settings.overs ?? null, data.tournament.name)
+      ? () =>
+          void scoreFixture(
+            data.tournament.code,
+            r,
+            fixtureTitle(r.fixture, data.tournament.fixtures, data.tournament.settings.playoffs),
+            data.tournament.settings.overs ?? null,
+            data.tournament.name,
+            data.tournament.settings.kind ?? null,
+          )
       : undefined;
 
   // While a match is live, the page reads again every 20 seconds (only while it is open).
@@ -272,7 +281,7 @@ export default function TournamentScreen() {
         </Card>
       ) : null}
       <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
-        <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
+        <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null, s.kind ? kindLabel(s.kind) : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
         <Text style={styles.stageTitle}>{t.name}</Text>
         {when || s.venue ? <Text style={styles.stageDim}>{[when, s.venue ? `${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}` : null].filter(Boolean).join(' · ')}</Text> : null}
         <View style={styles.stageStats}>

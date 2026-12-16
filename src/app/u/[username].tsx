@@ -20,6 +20,7 @@ import { fetchProfile } from '@/lib/me';
 import { shortDay } from '@/lib/passport';
 import { fetchProfileExtras, fetchPublicProfile, joined, profileUrl, type ProfileExtras, type PublicProfile } from '@/lib/profile';
 import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/career';
+import { KindBreakdown } from '@/components/stats-body';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /**
@@ -219,6 +220,7 @@ export default function ProfileScreen() {
             ))}
           </View>
           {career.potm ? <ThemedText type="smallBold">{STATS_COPY.potm(career.potm)}</ThemedText> : null}
+          <KindBreakdown lines={career.byKind} />
           <Tiles title={STATS_COPY.batting} tiles={tiles.batting} />
           <Tiles title={STATS_COPY.bowling} tiles={tiles.bowling} />
           <Tiles title={STATS_COPY.fielding} tiles={tiles.fielding} />

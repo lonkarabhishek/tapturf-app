@@ -1,6 +1,7 @@
 import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import type { Career } from '@/shared/stats/career';
+import { KIND_NOT_SET, kindLabel, readKind } from '@/shared/cricket/kind';
+import type { Career, KindLine } from '@/shared/stats/career';
 import { readImported, type Imported } from '@/shared/stats/imported';
 
 /**
@@ -88,6 +89,7 @@ export function readCareer(x: unknown): Career | null {
   if (!o || !bat || !bowl || !field || whole(o.matches) < 1) return null;
   const s = (v: unknown) => text(v, 12);
   const best = (v: unknown) => (typeof v === 'string' ? text(v, 12) : null);
+  const byKind = readByKind(o.byKind);
   return {
     matches: whole(o.matches),
     won: whole(o.won),
@@ -107,7 +109,20 @@ export function readCareer(x: unknown): Career | null {
       maidens: whole(bowl.maidens),
     },
     field: { catches: whole(field.catches), stumpings: whole(field.stumpings), runOuts: whole(field.runOuts), total: whole(field.total) },
+    ...(byKind.length ? { byKind } : {}),
   };
+}
+
+/** The website's career.byKind (lib/stats/career.ts), its labels made again here from the kind. */
+function readByKind(x: unknown): KindLine[] {
+  if (!Array.isArray(x)) return [];
+  return x.slice(0, 12).flatMap((v) => {
+    const l = obj(v);
+    if (!l) return [];
+    const kind = readKind(l.kind);
+    if (l.kind != null && !kind) return [];
+    return [{ kind, label: kind ? kindLabel(kind) : KIND_NOT_SET, matches: whole(l.matches), runs: whole(l.runs), wickets: whole(l.wickets) }];
+  });
 }
 
 export async function fetchProfileExtras(u: string): Promise<ProfileExtras | null> {

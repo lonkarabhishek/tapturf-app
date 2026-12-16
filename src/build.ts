@@ -1,2 +1,2 @@
 /** Shown under Sign out on Me, so a phone can tell which published update it runs. Change with every publish. */
-export const BUILD = '15 Dec · auction: no real money line';
+export const BUILD = '16 Dec · type of cricket';

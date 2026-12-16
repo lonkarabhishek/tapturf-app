@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { YourTournaments } from '@/components/yours-box';
+import { KindPicker, useLastKind } from '@/components/kind-picker';
 import { Text } from '@/components/app-text';
 
 import { Button } from '@/components/button';
@@ -72,6 +73,7 @@ export default function NewTournamentScreen() {
   const [playoffs, setPlayoffs] = useState<Exclude<Playoffs, 'none'>>('semis');
   const [triFinal, setTriFinal] = useState<boolean>(TRI_FINAL_DEFAULT);
   const [awards, setAwards] = useState<AwardKey[]>([...AWARDS_DEFAULT]);
+  const [cricket, setCricket] = useLastKind(null);
   const [series, setSeries] = useState(3);
   const [teams, setTeams] = useState<TeamRow[]>(() =>
     teamsFor(
@@ -118,7 +120,7 @@ export default function NewTournamentScreen() {
     };
   }, []);
 
-  const form = (): Draft => ({ name, kind, legs, ...(each !== null ? { each } : {}), playoffs, triFinal, series, teams, overs, points, venue, starts, ends, listed, awards });
+  const form = (): Draft => ({ name, kind, legs, ...(each !== null ? { each } : {}), playoffs, triFinal, series, teams, overs, points, venue, starts, ends, listed, awards, cricket });
   const applyForm = (d: Draft) => {
     setName(d.name);
     setKind(d.kind);
@@ -127,6 +129,7 @@ export default function NewTournamentScreen() {
     setPlayoffs(d.playoffs);
     setTriFinal(d.triFinal);
     if (d.awards) setAwards(d.awards);
+    if (d.cricket !== undefined) setCricket(d.cricket);
     setSeries(d.series);
     setTeams(d.teams);
     setOvers(d.overs);
@@ -145,8 +148,8 @@ export default function NewTournamentScreen() {
   };
 
   const settings = useMemo(
-    () => draftSettings({ name: '', kind, legs, ...(each !== null ? { each } : {}), playoffs, triFinal, series, teams, overs, points, venue, starts, ends, listed, awards }),
-    [kind, legs, each, series, playoffs, triFinal, overs, points, venue, starts, ends, listed, awards, teams],
+    () => draftSettings({ name: '', kind, legs, ...(each !== null ? { each } : {}), playoffs, triFinal, series, teams, overs, points, venue, starts, ends, listed, awards, cricket }),
+    [kind, legs, each, series, playoffs, triFinal, overs, points, venue, starts, ends, listed, awards, teams, cricket],
   );
   const counts = fixtureCount(settings, teams.length);
   const oversShown = OVERS.includes(overs) ? OVERS : [...OVERS, overs].sort((a, b) => a - b);
@@ -343,6 +346,8 @@ export default function NewTournamentScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           The live scorer starts with these; a side bowled out counts the full overs for NRR.
         </ThemedText>
+
+        <KindPicker value={cricket} onChange={setCricket} note="Every match takes it, and players' stats are kept apart by type. You can skip it." />
 
         <ThemedText type="smallBold">{AWARDS_COPY.heading}</ThemedText>
         <View style={styles.wrapRow}>

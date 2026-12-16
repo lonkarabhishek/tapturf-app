@@ -1,3 +1,4 @@
+import { KindPicker, useLastKind } from '@/components/kind-picker';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -59,6 +60,8 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
   const [teamA, setTeamA] = useState(typeof from.teamA === 'string' ? from.teamA.slice(0, 40) : '');
   const [teamB, setTeamB] = useState(typeof from.teamB === 'string' ? from.teamB.slice(0, 40) : '');
   const [overs, setOvers] = useState<number | null>(6);
+  // What kind of cricket (src/components/kind-picker.tsx): the last one picked on this phone, or the tournament's.
+  const [kind, setKind] = useLastKind(null);
   // From a tournament's "Score live" (src/lib/tournamentScore.ts): its two teams and overs, and the match to link to.
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   useEffect(() => {
@@ -70,11 +73,12 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
       setTeamA(h.teamA.slice(0, 40));
       setTeamB(h.teamB.slice(0, 40));
       if (h.overs) setOvers(h.overs);
+      if (h.kind) setKind(h.kind);
     });
     return () => {
       live = false;
     };
-  }, [from.tournament, from.fixture]);
+  }, [from.tournament, from.fixture, setKind]);
   const [players, setPlayers] = useState<number | null>(8);
   const [asking, setAsking] = useState(false);
   const [wideRun, setWideRun] = useState(true);
@@ -97,6 +101,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
         battingFirst: first,
         rules: { wideRuns: wideRun ? 1 : 0, noBallRuns: 1, freeHit, lastManStands: lastMan },
         players: { a: [], b: [] },
+        kind,
       },
       { now: wallNow() },
     );
@@ -126,6 +131,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
           </ThemedText>
         </Card>
       ) : null}
+      <KindPicker value={kind} onChange={setKind} locked={!!handoff?.kind} note={handoff?.kind ? 'Set by the tournament.' : undefined} />
       <TextField label="Team A" value={teamA} onChangeText={setTeamA} placeholder="Team A" autoCapitalize="words" />
       <TextField label="Team B" value={teamB} onChangeText={setTeamB} placeholder="Team B" autoCapitalize="words" />
       <Card>

@@ -1,4 +1,5 @@
-// Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/tournament/payload.ts at 9f93c54. Keep in step with it.
+// Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/tournament/payload.ts at 22cb11c. Keep in step with it.
+import { readKind } from "../cricket/kind";
 import type { Innings, ResultChoice } from "../cricket/nrr";
 import { readAwardName, readAwards } from "./awards";
 import { allowedLegs, allowedPlayoffs, eachOk, makeFixtures, type NewFixture } from "./fixtures";
@@ -114,6 +115,8 @@ export function readSettings(x: unknown, teams: number): Settings | null {
     ...(owners && Object.keys(owners).length ? { owners } : {}),
     // The awards it gives and the winners named, only when there are any (lib/tournament/awards.ts).
     ...(awards ? { awards } : {}),
+    // What kind of cricket, only when it was said (lib/cricket/kind.ts).
+    ...(readKind(s.kind) ? { kind: readKind(s.kind)! } : {}),
   };
 }
 

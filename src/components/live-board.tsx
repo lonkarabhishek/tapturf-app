@@ -8,6 +8,7 @@ import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { BoardView, TimelineLine } from '@/shared/board/types';
 import type { BallChip, CommentaryLine, InningsView, MatchView, OverView } from '@/shared/cricket/scoring';
+import { kindLabel } from '@/shared/cricket/kind';
 
 /**
  * The live score as a stage: a deep pine card with oatmeal type, a lilac
@@ -69,8 +70,8 @@ export function CricketHero({ v }: { v: MatchView }) {
   return (
     <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
       <View style={styles.between}>
-        <Text style={styles.kicker} numberOfLines={1}>
-          {`${v.setup.teamA} vs ${v.setup.teamB} · ${v.setup.overs} ov`.toUpperCase()}
+        <Text style={styles.kicker} numberOfLines={2}>
+          {[`${v.setup.teamA} vs ${v.setup.teamB}`, `${v.setup.overs} ov`, v.setup.kind ? kindLabel(v.setup.kind) : null].filter(Boolean).join(' · ').toUpperCase()}
         </Text>
         {cur.target != null ? (
           <View style={styles.targetChip}>
