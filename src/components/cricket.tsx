@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/app-text';
 
 import { Card } from '@/components/card';
+import { openPlayerStats } from '@/components/player-stats-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,14 +33,23 @@ export function Chips({ balls }: { balls: BallChip[] }) {
 }
 
 /** A table row: a name, then numbers on the right. */
-export function Row({ cells, bold, dim }: { cells: string[]; bold?: boolean; dim?: boolean }) {
+export function Row({ cells, bold, dim, tag }: { cells: string[]; bold?: boolean; dim?: boolean; /** A tagged player's username: the name opens their stats. */ tag?: string }) {
+  const theme = useTheme();
   return (
     <View style={styles.tr}>
-      {cells.map((c, i) => (
-        <ThemedText key={i} type={bold ? 'smallBold' : 'small'} themeColor={dim ? 'textSecondary' : undefined} style={i === 0 ? styles.tdName : styles.tdNum} numberOfLines={1}>
-          {c}
-        </ThemedText>
-      ))}
+      {cells.map((c, i) =>
+        i === 0 && tag ? (
+          <Pressable key={i} onPress={() => openPlayerStats(tag)} accessibilityRole="button" accessibilityLabel={`${c}. Open their stats`} hitSlop={6} style={styles.tdName}>
+            <ThemedText type={bold ? 'smallBold' : 'small'} style={[styles.tagged, { color: theme.primary }]} numberOfLines={1}>
+              {c}
+            </ThemedText>
+          </Pressable>
+        ) : (
+          <ThemedText key={i} type={bold ? 'smallBold' : 'small'} themeColor={dim ? 'textSecondary' : undefined} style={i === 0 ? styles.tdName : styles.tdNum} numberOfLines={1}>
+            {c}
+          </ThemedText>
+        ),
+      )}
     </View>
   );
 }
@@ -52,7 +62,7 @@ export function InningsCard({ inn }: { inn: InningsView }) {
       <Row cells={['Batter', 'R', 'B', '4s', '6s']} dim />
       {inn.batters.map((b) => (
         <View key={b.id}>
-          <Row cells={[`${b.name}${b.status === 'batting' && b.onStrike ? '*' : ''}`, String(b.runs), String(b.balls), String(b.fours), String(b.sixes)]} bold={b.status === 'batting'} />
+          <Row cells={[`${b.name}${b.status === 'batting' && b.onStrike ? '*' : ''}`, String(b.runs), String(b.balls), String(b.fours), String(b.sixes)]} bold={b.status === 'batting'} tag={b.tag?.u} />
           <ThemedText type="small" themeColor="textSecondary" style={styles.howOut}>
             {b.howOut}
           </ThemedText>
@@ -69,13 +79,14 @@ export function InningsCard({ inn }: { inn: InningsView }) {
       <View style={styles.gap} />
       <Row cells={['Bowler', 'O', 'M', 'R', 'W']} dim />
       {inn.bowlers.map((b) => (
-        <Row key={b.id} cells={[b.name, b.overs, String(b.maidens), String(b.runs), String(b.wickets)]} />
+        <Row key={b.id} cells={[b.name, b.overs, String(b.maidens), String(b.runs), String(b.wickets)]} tag={b.tag?.u} />
       ))}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  tagged: { textDecorationLine: 'underline' },
   tr: { flexDirection: 'row', alignItems: 'center', minHeight: 24, gap: Spacing.two },
   tdName: { flex: 1 },
   tdNum: { minWidth: 34, textAlign: 'right' },

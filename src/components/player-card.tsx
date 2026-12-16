@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,6 +6,7 @@ import { Photo, teamOf } from '@/components/auction';
 import { TeamMark } from '@/components/auction-arena';
 import { MEDAL_BY_ID, MedalCoin } from '@/components/medal';
 import { ThemedText } from '@/components/themed-text';
+import { openPlayerStats } from '@/components/player-stats-sheet';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { readAuctionTags } from '@/lib/auctionApi';
@@ -145,8 +145,9 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
           {tag ? (
             <Pressable
               onPress={() => {
+                // The player's stats in a sheet over the auction (TapTurf's apart from their CricHeroes numbers); it links on to the profile.
                 onClose();
-                router.push({ pathname: '/u/[username]', params: { username: tag.u, ...(tag.medal ? { medal: tag.medal, medals: String(tag.medals) } : {}) } });
+                openPlayerStats(tag.u);
               }}
               accessibilityRole="link"
               style={({ pressed }) => [styles.profile, { borderColor: theme.border, backgroundColor: theme.backgroundElement }, pressed && { opacity: 0.8 }]}>

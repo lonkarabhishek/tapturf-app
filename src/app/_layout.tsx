@@ -12,6 +12,7 @@ import { Colors } from '@/constants/theme';
 import { Alert, Platform, Pressable, View } from 'react-native';
 import { Text } from '@/components/app-text';
 import { listenForTaps, markPushAsked, pushNeverAsked, resumePush, turnPushOn } from '@/lib/push';
+import { PlayerStatsHost } from '@/components/player-stats-sheet';
 import { PhoneSheetHost } from '@/components/phone-sign-in';
 import { askAfterSignIn } from '@/lib/profileAsks';
 import { afterWelcome } from '@/lib/welcome';
@@ -183,6 +184,7 @@ export default function RootLayout() {
       </Stack>
       {gate ? <LoginGate onDone={() => setGate(false)} /> : null}
       <PhoneSheetHost />
+      <PlayerStatsHost />
       {gate === false ? <WhatsNewSheet entry={news} onClose={closeNews} /> : null}
     </ThemeProvider>
   );
