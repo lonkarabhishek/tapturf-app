@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { ReportLink } from '@/components/report-link';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/app-text';
@@ -436,6 +437,7 @@ export default function AuctionWatchScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {'A team draft for a local league: purses and bids are points or play money for the auction only. Nothing is paid, bought or won on TapTurf.'}
       </ThemedText>
+      <ReportLink what="auction" url={`https://www.tapturf.in/auction/${code}`} />
       <PlayerCard a={a} p={card != null ? (a.players.find((x) => x.id === card) ?? null) : null} tag={card != null ? (tags[card] ?? null) : null} onClose={() => setCard(null)} />
     </Screen>
   );

@@ -8,6 +8,7 @@ import { AskButton } from '@/components/ask-panel';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { InningsCard, Row } from '@/components/cricket';
+import { ReportLink } from '@/components/report-link';
 import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
 import { fetchLiveBrowse } from '@/lib/live';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
@@ -320,6 +321,7 @@ export default function FollowScreen() {
       {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} /> : null}
       {view?.board ? <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} /> : null}
       {ok && view ? <AskButton title="Ask about this match" ctx={{ live: code }} /> : null}
+      {ok && data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
       {data?.match && !view ? <Notice title="This score could not be shown in the app" body="Open it on tapturf.in instead." /> : null}
       {ok ? (
         <View style={styles.row}>

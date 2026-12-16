@@ -30,6 +30,7 @@ import { deskOf, startKind } from '@/shared/tournament/scoring';
 import { MatchSheet } from '@/components/tournament-match-sheet';
 import { ManageSheet } from '@/components/tournament-manage-sheet';
 import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/types';
+import { ReportLink } from '@/components/report-link';
 
 type Tab = 'home' | 'matches' | 'table';
 const TABS: { key: Tab; label: string }[] = [
@@ -380,6 +381,7 @@ export default function TournamentScreen() {
           onChanged={() => void load()}
         />
       ) : null}
+      <ReportLink what="tournament" url={url} />
     </Screen>
   );
 }

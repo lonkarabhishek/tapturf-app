@@ -6,7 +6,7 @@ import { derive, restoreMatch, type Match } from '@/shared/cricket/scoring';
  * was scoring it was overwriting previous games ... we should be able to save"). Until then the scorer kept one
  * match (tapturf_app_match_v1) and "Start a new match" cleared it from the phone and turned its live link off,
  * which also clears the scorecard online. Now a new match puts the old one on this shelf, its live link is left on
- * (followers keep its score; TapTurf keeps a link's scorecard 30 days after its last update), and the match can be
+ * (followers keep its score; TapTurf keeps a linked scorecard until its scorer turns the link off), and the match can be
  * opened again, link and all, from "Your matches".
  *
  * Kept: an index (newest first, MAX at most) and each match under its own key, with a copy of its live link's
@@ -70,13 +70,14 @@ export async function shelve(m: Match, link: { matchId: string; code: string } |
   const e = entryOf(m, mine?.code ?? null);
   if (!e) return;
   const list = await readIndex();
-  const old = list.find((x) => x.id === m.id);
-  if (!mine && old?.code) e.code = old.code;
   await writeKey(matchKey(m.id), JSON.stringify(m));
-  if (mine) await writeKey(linkKey(m.id), JSON.stringify(mine));
-  await writeIndex([e, ...list.filter((x) => x.id !== m.id)]);
+  // The link as it is now: none (never on, or turned off) clears the kept record, so the list never says "online"
+  // for a match whose scorecard is gone.
+  await writeKey(linkKey(m.id), mine ? JSON.stringify(mine) : '');
+  const next = [e, ...list.filter((x) => x.id !== m.id)];
+  await writeIndex(next);
   // Past the limit: the oldest fall off the index; their own keys go with them.
-  for (const gone of list.slice(MAX - 1).filter((x) => x.id !== m.id)) {
+  for (const gone of next.slice(MAX)) {
     await writeKey(matchKey(gone.id), '');
     await writeKey(linkKey(gone.id), '');
   }

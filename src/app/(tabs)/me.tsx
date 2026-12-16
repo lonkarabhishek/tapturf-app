@@ -425,7 +425,12 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
   const [boxKind, setBoxKind] = useMyStatsKind();
   const kinds = (career?.byKind ?? []).filter((k) => k.kind);
   const line = boxKind ? kinds.find((k) => k.kind === boxKind) : null;
-  const shown = line ? { matches: line.matches, runs: line.runs, wickets: line.wickets } : { matches: career?.matches ?? 0, runs: career?.bat.runs ?? 0, wickets: career?.bowl.wickets ?? 0 };
+  // null career: the stats could not be read (not none played), so a dash, not a 0.
+  const shown: { matches: number | string; runs: number | string; wickets: number | string } = line
+    ? { matches: line.matches, runs: line.runs, wickets: line.wickets }
+    : career
+      ? { matches: career.matches, runs: career.bat.runs, wickets: career.bowl.wickets }
+      : { matches: '–', runs: '–', wickets: '–' };
   const name = profile.name || 'You';
   const streak = played?.streak?.current ?? 0;
   const earned = bestFirst((played?.medals ?? []).map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
@@ -550,7 +555,7 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
   );
 }
 
-function Stat({ n, label, hint, onPress }: { n: number; label: string; hint: string; onPress: () => void }) {
+function Stat({ n, label, hint, onPress }: { n: number | string; label: string; hint: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={() => {

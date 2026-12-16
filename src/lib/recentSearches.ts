@@ -33,10 +33,17 @@ export function useRecentSearches(box: 'all' | 'live'): { recent: string[]; reme
     (q: string) => {
       const t = q.replace(/\s+/g, ' ').trim();
       if (t.length < 2 || t.length > 40) return;
-      setRecent((was) => {
-        const next = [t, ...was.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX);
+      // Merged with what is stored now, so a search made before the list was first read never wipes it.
+      void readKey(keyOf(box)).then((v) => {
+        let stored: string[] = [];
+        try {
+          stored = clean(JSON.parse(v || '[]'));
+        } catch {
+          /* a broken list is an empty one */
+        }
+        const next = [t, ...stored.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX);
         void writeKey(keyOf(box), JSON.stringify(next));
-        return next;
+        setRecent(next);
       });
     },
     [box],

@@ -147,7 +147,8 @@ export function PlayerCard({ a, p, tag, onClose }: { a: Auction; p: Player | nul
               onPress={() => {
                 // The player's stats in a sheet over the auction (TapTurf's apart from their CricHeroes numbers); it links on to the profile.
                 onClose();
-                openPlayerStats(tag.u);
+                // After the card's own sheet has gone: iOS drops a second modal presented while the first animates out.
+                setTimeout(() => openPlayerStats(tag.u), 400);
               }}
               accessibilityRole="link"
               style={({ pressed }) => [styles.profile, { borderColor: theme.border, backgroundColor: theme.backgroundElement }, pressed && { opacity: 0.8 }]}>

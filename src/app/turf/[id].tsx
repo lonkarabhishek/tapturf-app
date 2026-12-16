@@ -10,6 +10,7 @@ import { Text } from '@/components/app-text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Loading, Notice } from '@/components/notice';
+import { Button } from '@/components/button';
 import { SlotAskSheet } from '@/components/slot-ask-sheet';
 import { RequestSheet } from '@/components/request-sheet';
 import { ReviewSheet } from '@/components/review-sheet';
@@ -286,10 +287,15 @@ function TurfView() {
         <Stack.Screen options={{ title: name }} />
         <Notice
           title={`${name} isn't on the app yet`}
-          body="The app lists turfs whose owners run their page on TapTurf. You can see this turf on tapturf.in."
+          body={`${turf.address ? `${turf.address}. ` : ''}Its details are on tapturf.in. Directions open your maps app.`}
           actionLabel="Open on tapturf.in"
           onRetry={() => void WebBrowser.openBrowserAsync(pageUrl)}
         />
+        {turf.lat != null && turf.lng != null ? (
+          <View style={styles.notHereBtn}>
+            <Button label="Directions" variant="secondary" onPress={() => directions(turf)} />
+          </View>
+        ) : null}
       </View>
     );
 
@@ -886,6 +892,7 @@ function ReviewCard({ r, votedOn }: { r: Review; votedOn: boolean }) {
 
 const styles = StyleSheet.create({
   notHere: { padding: Spacing.four, justifyContent: 'center' },
+  notHereBtn: { flexDirection: 'row', marginTop: Spacing.three },
   askRow: { flexDirection: 'row', marginTop: 6 },
   reviewActions: { flexDirection: 'row', gap: Spacing.four, marginTop: 4 },
   slotOff: { opacity: 0.55 },

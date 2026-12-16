@@ -761,7 +761,20 @@ export default function CricketScorerScreen() {
 
       {/* At the very bottom, away from the scoring buttons. */}
       <View style={styles.row}>
-        <Button label="Start a new match" variant="secondary" onPress={() => void putAway()} />
+        <Button
+          label="Start a new match"
+          variant="secondary"
+          onPress={() =>
+            liveLink.state.kind === 'on' && !liveLink.state.synced
+              ? confirm(
+                  'Some balls are not online yet',
+                  'The live link has not got the latest balls (no internet?). This match stays in Your matches, and they are sent when you open it again with a connection.',
+                  'Start a new match',
+                  () => void putAway(),
+                )
+              : void putAway()
+          }
+        />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {liveLink.state.kind === 'on' ? `This match stays in Your matches. ${WHERE_SAVED.online}.` : `This match stays in Your matches. ${WHERE_SAVED.phone}.`}

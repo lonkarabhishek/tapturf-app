@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
+import { deleteLive, ownedSecret } from '@/lib/liveSend';
 import { listShelf, removeShelved, type ShelfEntry } from '@/lib/matchShelf';
 import { ago } from '@/lib/me';
 import { kindLabel, readKind } from '@/shared/cricket/kind';
@@ -14,7 +15,7 @@ import { kindLabel, readKind } from '@/shared/cricket/kind';
 export const WHERE_SAVED = {
   phone: 'Saved on this phone only',
   online: 'Saved on this phone, and online with its live link',
-  note: "Every match you score stays here until you delete it. A match with a live link is also saved online, and TapTurf keeps its scorecard, so the stats of the players in it always make sense. A match without a link is kept on this phone only, so it is gone if you delete the app. Deleting a match here only takes it off this phone: its online scorecard and players' stats stay.",
+  note: "Kept on this phone until you delete them. A match with a live link is also saved online, so its players' stats always make sense.",
 };
 
 /**
@@ -35,22 +36,36 @@ export function YourMatches({ current, onOpen, reload = 0 }: { current: string |
 
   const shown = (list ?? []).filter((e) => e.id !== current);
   if (!shown.length) return null;
+  const fromPhone = (e: ShelfEntry) => {
+    haptic.tap();
+    void removeShelved(e.id).then(load);
+  };
+  // Delete from the phone only, or (a match with a live link this phone started) also take its scorecard off TapTurf.
   const remove = (e: ShelfEntry) =>
     Alert.alert(
-      'Delete this match from the phone?',
+      'Delete this match?',
       e.code
-        ? `${e.title}. This only takes it off this phone: its scorecard stays online and the players\' stats stay.`
-        : `${e.title}. It is kept only on this phone, so it cannot be brought back. Players\' stats from a match without a live link were never counted.`,
+        ? `${e.title}. Delete it from this phone only (its scorecard stays online and players keep their stats), or also take its scorecard off TapTurf.`
+        : `${e.title}. It is kept only on this phone, so it cannot be brought back.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            haptic.tap();
-            void removeShelved(e.id).then(load);
-          },
-        },
+        { text: e.code ? 'This phone only' : 'Delete', style: 'destructive', onPress: () => fromPhone(e) },
+        ...(e.code
+          ? [
+              {
+                text: 'Also take it offline',
+                style: 'destructive' as const,
+                onPress: () =>
+                  void (async () => {
+                    const secret = await ownedSecret(e.code!);
+                    if (!secret) return Alert.alert("Not this phone's link", 'Only the phone that started the live link can take it offline.');
+                    const r = await deleteLive(e.code!, secret);
+                    if (r !== 'ok') return Alert.alert('Could not take it offline', r);
+                    fromPhone(e);
+                  })(),
+              },
+            ]
+          : []),
       ],
     );
   return (

@@ -162,9 +162,11 @@ export default function SportScoreboardScreen() {
   const newMatch = () =>
     Alert.alert(
       'New match',
-      liveLink.state.kind === 'on'
-        ? 'Clear this score from the phone and set up a new match? Its live link stays online, so followers keep the score.'
-        : 'Clear this score from the phone and set up a new match? It has no live link, so it is kept nowhere else.',
+      liveLink.state.kind === 'on' && !liveLink.state.synced
+        ? 'The live link has not got the latest score yet (no internet?). Clearing now means followers never see it. Clear this score from the phone anyway?'
+        : liveLink.state.kind === 'on'
+          ? 'Clear this score from the phone and set up a new match? Its live link stays online, so followers keep the score.'
+          : 'Clear this score from the phone and set up a new match? It has no live link, so it is kept nowhere else.',
       [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Clear it', style: 'destructive', onPress: () => save(null) },
