@@ -68,6 +68,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
 26. "Cricket Stats filter lives at the top! Over medals. Bro this is bad redesign it nicely pls" (his screenshot of
     /u/turfer15). Done on public profiles (web test: the pill inside the card, the choices with their matches, the
     numbers change). Same control on the Me box, Stats tab and player sheet: built, not seen (needs a sign-in).
+27. "when a tournament is Running (and a tournament can last days) show Awards leaderboards. And also show other
+    stats leaderboard as well". Done: Stats tab with nine leaderboards and an Award race while running (web test on
+    the Tri-Series; numbers match the official awards; the running state checked with a stand-in).
+28. "Your matches in the me tab can be a drop down as well". Done: Live now open, Finished and Tagged in folded, with
+    Delete on your own. Built, not seen (needs a sign-in).
 
 ## Status
 
@@ -96,7 +101,9 @@ Android bundle exports. The web build is not a phone: the phone check is his, on
 12. Done on public profiles (checked /u/rushab: 6 matches, 20 runs, 3 wickets). Me's box shows the same three.
 13. to 18. Done on 16 Dec (each tested then; see docs/sessions.md).
 19. Done on 16 Dec: an independent review, its safe fixes shipped, his answers applied.
-20. Not done: waiting on his answer. Unconfirmed owner photos keep showing.
+20. Done in the app (17 Dec, his "Hide until confirmed"): no unconfirmed owner photo shows (web test: none
+    requested). Gap: the read that lets confirmed photos show again (20270126_owner_photos_cleared.sql) is written and
+    tested but not applied; it waits for his yes, so for now no owner photo shows at all.
 
 Added items, as of the second 17 Dec update ("17 Dec · mine first"):
 

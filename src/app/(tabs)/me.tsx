@@ -39,6 +39,8 @@ import { Icon, sportIconName } from '@/components/icons';
 import { ownerPhoto } from '@/lib/turfPhotos';
 import { fetchMyStats } from '@/lib/stats';
 import { KindSelect, useMyStatsKind } from '@/components/kind-chips';
+import { Drop } from '@/components/drop';
+import { useDeleteItem } from '@/components/delete-sheet';
 import type { Career } from '@/shared/stats/career';
 
 /**
@@ -697,34 +699,54 @@ function MatchesTab({ d }: { d: Data }) {
   const theme = useTheme();
   const h = d.home;
   const now = d.readAt;
+  // Delete a match you scored, from here too (the typed confirm; the server checks it is yours).
+  const del = useDeleteItem();
   if (!h) return <Notice title="Your matches could not be read" body={d.homeError ?? undefined} />;
   const liveColor = LIVE_RED;
+  const mine = h.live.filter((l) => !del.gone.includes(l.code));
+  const liveMine = mine.filter((l) => l.status === 'live');
+  const doneMine = mine.filter((l) => l.status !== 'live');
+  const matchLine = (l: (typeof mine)[number]) => (
+    <Line
+      key={l.code}
+      icon={l.status === 'live' ? 'live' : 'chart'}
+      title={l.title}
+      body={`${l.sport ? `${cap(l.sport)} · ` : ''}${l.updatedAt ? `updated ${ago(l.updatedAt, now)}` : ''}`}
+      tag={l.status === 'live' ? 'Live' : 'Done'}
+      tagColor={l.status === 'live' ? liveColor : undefined}
+      href={`/live/${l.code}`}
+      onDelete={() => del.start('match', l.code)}
+    />
+  );
   return (
     <>
-      <Section title="Matches you score">
-        {h.live.length ? (
-          h.live.map((l) => (
-            <Line
-              key={l.code}
-              icon={l.status === 'live' ? 'live' : 'chart'}
-              title={l.title}
-              body={`${l.sport ? `${cap(l.sport)} · ` : ''}${l.updatedAt ? `updated ${ago(l.updatedAt, now)}` : ''}`}
-              tag={l.status === 'live' ? 'Live' : 'Done'}
-              tagColor={l.status === 'live' ? liveColor : undefined}
-              href={`/live/${l.code}`}
-            />
-          ))
+      {/* Dropdowns (the site owner, 16 Dec 2026: "Your matches in the me tab can be a drop down as well"): live ones open, the rest folded. */}
+      <Section title="Matches you score" right={mine.length ? String(mine.length) : undefined}>
+        {mine.length ? (
+          <>
+            {liveMine.length ? (
+              <Drop title={`Live now · ${liveMine.length}`} summary={liveMine.map((l) => l.title).join(', ')} open>
+                {liveMine.map(matchLine)}
+              </Drop>
+            ) : null}
+            {doneMine.length ? (
+              <Drop title={`Finished · ${doneMine.length}`} summary={`Latest: ${doneMine[0].title}${doneMine[0].updatedAt ? `, ${ago(doneMine[0].updatedAt, now)}` : ''}`} open={!liveMine.length && doneMine.length <= 2}>
+                {doneMine.map(matchLine)}
+              </Drop>
+            ) : null}
+          </>
         ) : (
           <Empty icon="live" text="None yet. Go live from the cricket scorer or a scoreboard." />
         )}
       </Section>
       {h.tagged.length ? (
-        <Section title="Matches you are tagged in">
+        <Drop title={`Matches you are tagged in · ${h.tagged.length}`} summary={`Latest: ${h.tagged[0].title}`}>
           {h.tagged.map((l) => (
             <Line key={l.code} icon="tag" title={l.title} tag={l.status === 'live' ? 'Live' : 'Done'} tagColor={l.status === 'live' ? liveColor : undefined} href={`/live/${l.code}`} />
           ))}
-        </Section>
+        </Drop>
       ) : null}
+      {del.sheet}
       <Section title="Tournaments" right={h.tournaments.length ? String(h.tournaments.length) : undefined}>
         {h.tournaments.length ? (
           TOURNAMENT_GROUPS.map((g) => {

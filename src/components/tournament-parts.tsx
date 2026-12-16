@@ -98,7 +98,7 @@ export type AwardCard = { key: string; title: string; name: string | null; sub: 
 
 /** A tagged award winner's photo, from their public profile (cached for the app's run). */
 const photoCache = new Map<string, string | null>();
-function useProfilePhoto(u: string | null | undefined): string | null {
+export function useProfilePhoto(u: string | null | undefined): string | null {
   const [photo, setPhoto] = useState<string | null>(u ? (photoCache.get(u) ?? null) : null);
   useEffect(() => {
     if (!u || photoCache.has(u)) return;

@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { loadClearedPhotos } from '@/lib/turfPhotos';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { GATE_KEY, LoginGate, needsGate } from '@/components/login-gate';
@@ -45,6 +46,10 @@ export default function RootLayout() {
 
   // A tapped notification opens its game or the inbox.
   useEffect(() => listenForTaps(), []);
+  // Which owner photos are cleared to show (src/lib/turfPhotos.ts): none until this answers.
+  useEffect(() => {
+    void loadClearedPhotos();
+  }, []);
 
   // Signed in (at start, or a sign-in now): notifications back on if this phone wanted them; with no choice made yet,
   // ask once. A sign-out stops this phone's notifications for the account but keeps the choice (src/lib/push.ts).

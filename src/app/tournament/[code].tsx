@@ -33,12 +33,15 @@ import { tournamentUrl, type TournamentGetResponse } from '@/shared/tournament/t
 import { ReportLink } from '@/components/report-link';
 import { Drop } from '@/components/drop';
 import { tagForName, useSquads } from '@/lib/squadLinks';
+import { AwardRaces, StatBoards } from '@/components/leaderboards';
+import { useTournamentBoards } from '@/lib/tournamentBoards';
 
-type Tab = 'home' | 'matches' | 'table';
+type Tab = 'home' | 'matches' | 'table' | 'stats';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'matches', label: 'Matches' },
   { key: 'table', label: 'Table' },
+  { key: 'stats', label: 'Stats' },
 ];
 const STAGE: [string, string, string] = ['#33493B', Brand.pine, '#16211A'];
 
@@ -213,6 +216,11 @@ export default function TournamentScreen() {
     await load();
     setRefreshing(false);
   };
+  // Leaderboards (his ask, 16 Dec 2026): read from the scorecards only once the Stats tab is open; again when a match
+  // finishes, and at most once a minute while one is being played.
+  const boardCodes = tab === 'stats' && data ? data.tournament.fixtures.map((f) => f.live).filter((c): c is string => !!c) : [];
+  const boardTick = leaders.matches * 10000 + (anyLive && data ? Math.floor(data.at / 60000) % 10000 : 0);
+  const boards = useTournamentBoards(boardCodes, squads, boardTick);
 
   const bad = !validTournamentCode(code) ? 'This is not a TapTurf tournament link.' : null;
   if (bad || (error && !data)) {
@@ -240,6 +248,8 @@ export default function TournamentScreen() {
   const url = tournamentUrl('https://www.tapturf.in', t.code);
   const groups = groupFixtures(res.fixtures, t.teams, s.format === 'bilateral', s.playoffs);
   const liveCount = res.fixtures.filter((r) => r.state === 'live').length;
+  // Running: something scored, no champion yet (a tournament can last days).
+  const running = !res.champion && res.played < res.total && leaders.matches > 0;
   const awards = tournamentAwardCards(t, res, leaders).map((a) => (a.tag || !a.name ? a : { ...a, tag: tagForName(squads, a.name) }));
   const live = res.fixtures.filter((r) => r.state === 'live');
   const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
@@ -349,12 +359,23 @@ export default function TournamentScreen() {
               ))}
             </View>
           ) : null}
+          {running ? (
+            <View style={styles.group}>
+              <AwardRaces t={t} leaders={leaders} squads={squads} />
+              <Button label="All leaderboards: runs, wickets, sixes and more" variant="secondary" onPress={() => setTab('stats')} />
+            </View>
+          ) : null}
           {res.table.length ? <PointsTable res={res} t={t} limit={4} title="Top of the table" onMore={() => setTab('table')} /> : null}
         </>
       ) : null}
 
       {tab === 'home' ? null : tab === 'table' ? (
         <PointsTable res={res} t={t} />
+      ) : tab === 'stats' ? (
+        <View style={styles.group}>
+          {running ? <AwardRaces t={t} leaders={leaders} squads={squads} /> : null}
+          <StatBoards boards={boards} />
+        </View>
       ) : (
         groups.map((g) => {
           const body = (
