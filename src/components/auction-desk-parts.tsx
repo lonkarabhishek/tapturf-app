@@ -5,6 +5,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Button } from '@/components/button';
+import { HoldButton } from '@/components/hold-button';
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -92,15 +93,9 @@ export function SetupCard({ a, waiting, now, busy, go, onStart }: { a: AuctionVi
         <ThemedText type="small" style={styles.darkText}>
           Starting opens the room on every screen. It doesn&apos;t put anyone on the block yet: you bring up the first player from the Live tab.
         </ThemedText>
-        <Pressable
-          onPress={onStart}
-          disabled={!!reason || busy}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !!reason || busy }}
-          style={({ pressed }) => [styles.start, (reason || busy) && { opacity: 0.4 }, pressed && styles.pressed]}>
-          <Icon name="gavel" size={20} color="#1F1A0A" />
-          <ThemedText style={styles.startText}>Start the auction</ThemedText>
-        </Pressable>
+        <View style={styles.holdRow}>
+          <HoldButton label="Start the auction" onConfirm={onStart} disabled={!!reason || busy} loading={busy} hint="Press and hold: followers see it go live" />
+        </View>
         {reason ? <ThemedText style={styles.reason}>{reason}</ThemedText> : null}
       </View>
     </View>
@@ -294,6 +289,7 @@ export function DeskButtons({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
+  holdRow: { flexDirection: 'row' },
   setup: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   setupBody: { padding: Spacing.three, gap: Spacing.two },
   h: { fontSize: 18, lineHeight: 24, fontWeight: 800 },

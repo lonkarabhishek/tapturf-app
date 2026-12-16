@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { HoldButton } from '@/components/hold-button';
 import { Icon, sportIconName, type IconName } from '@/components/icons';
 import { TextField } from '@/components/inputs';
 import { OwnerTagField } from '@/components/owner-tag-field';
@@ -249,7 +249,7 @@ export function BoardSetup({ onStart, first, wallNow }: { onStart: (b: Board) =>
       ))}
 
       <View style={styles.row}>
-        <Button label={`Start ${label.toLowerCase() === 'other sport' ? 'the match' : label.toLowerCase()}`} onPress={start} />
+        <HoldButton label={`Start ${label.toLowerCase() === 'other sport' ? 'the match' : label.toLowerCase()}`} onConfirm={start} hint="Press and hold to start scoring" />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         Scored on this phone, even without internet. Signed in, you can turn on a live link once the match starts, so anyone can follow it.

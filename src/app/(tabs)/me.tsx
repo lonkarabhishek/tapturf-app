@@ -37,6 +37,10 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { Icon, sportIconName } from '@/components/icons';
 import { ownerPhoto } from '@/lib/turfPhotos';
+import { fetchMyStats } from '@/lib/stats';
+import { readKey, writeKey } from '@/lib/store';
+import { kindLabel, readKind, type MatchKind } from '@/shared/cricket/kind';
+import type { Career } from '@/shared/stats/career';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -55,6 +59,8 @@ const TABS: { key: Tab; label: string }[] = [
 type Data = InboxData & {
   profile: Profile;
   played: Played | null;
+  /** The cricket career (GET /api/me/stats): matches, runs and wickets on the profile box; null when it could not be read. */
+  career: Career | null;
   /** Games per sport, for the green card's sport row; null when it could not be read. */
   sports: PlaceStamp[] | null;
   home: Home | null;
@@ -77,9 +83,12 @@ function clock(t: string | null): string {
 async function loadAll(): Promise<State> {
   const profile = await fetchProfile();
   if (!profile.ok) return profile.login ? { kind: 'login' } : { kind: 'error', error: profile.error };
-  const [played, home, inbox, passport] = await Promise.all([fetchPlayed(), fetchHome(), loadInbox(profile.data.id), fetchPassport()]);
+  const [played, home, inbox, passport, stats] = await Promise.all([fetchPlayed(), fetchHome(), loadInbox(profile.data.id), fetchPassport(), fetchMyStats()]);
   const sports = passport.ok ? passport.data.sports.filter((x) => x.games > 0).sort((a, b) => b.games - a.games) : null;
-  return { kind: 'ok', data: { ...inbox, profile: profile.data, played: played.ok ? played.data : null, sports, home: home.ok ? home.data : null, homeError: home.ok ? null : home.error } };
+  return {
+    kind: 'ok',
+    data: { ...inbox, profile: profile.data, played: played.ok ? played.data : null, career: stats.ok ? stats.data.career : null, sports, home: home.ok ? home.data : null, homeError: home.ok ? null : home.error },
+  };
 }
 
 export default function MeScreen() {
@@ -171,7 +180,7 @@ export default function MeScreen() {
       }
       refreshing={refreshing}
       onRefresh={() => void refresh()}>
-      <ProfileCard profile={d.profile} played={d.played} sports={d.sports} onSports={() => setTab('stats')} />
+      <ProfileCard profile={d.profile} played={d.played} career={d.career} sports={d.sports} onSports={() => setTab('stats')} />
       <TabBar tabs={TABS} tab={tab} setTab={setTab} counts={counts(d)} />
       {tab === 'games' ? <GamesTab d={d} /> : null}
       {tab === 'games' ? <MyBookings reload={reloads} /> : null}
@@ -413,7 +422,30 @@ function ClosingGate({ due, onKept }: { due: string; onKept: () => void }) {
   );
 }
 
-function ProfileCard({ profile, played, sports, onSports }: { profile: Profile; played: Played | null; sports: PlaceStamp[] | null; onSports: () => void }) {
+const BOX_KIND_KEY = 'tapturf_profile_box_kind_v1';
+
+/** Which type of cricket the profile box shows (null: all), kept on this phone. */
+function useBoxKind(): [MatchKind | null, (k: MatchKind | null) => void] {
+  const [k, setK] = useState<MatchKind | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readKey(BOX_KIND_KEY).then((v) => live && setK(readKind(v)));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const set = useCallback((v: MatchKind | null) => {
+    setK(v);
+    void writeKey(BOX_KIND_KEY, v ?? '');
+  }, []);
+  return [k, set];
+}
+
+function ProfileCard({ profile, played, career, sports, onSports }: { profile: Profile; played: Played | null; career: Career | null; sports: PlaceStamp[] | null; onSports: () => void }) {
+  const [boxKind, setBoxKind] = useBoxKind();
+  const kinds = (career?.byKind ?? []).filter((k) => k.kind);
+  const line = boxKind ? kinds.find((k) => k.kind === boxKind) : null;
+  const shown = line ? { matches: line.matches, runs: line.runs, wickets: line.wickets } : { matches: career?.matches ?? 0, runs: career?.bat.runs ?? 0, wickets: career?.bowl.wickets ?? 0 };
   const name = profile.name || 'You';
   const streak = played?.streak?.current ?? 0;
   const earned = bestFirst((played?.medals ?? []).map((id) => MEDAL_NAME.get(id)).filter((m) => !!m));
@@ -477,12 +509,36 @@ function ProfileCard({ profile, played, sports, onSports }: { profile: Profile; 
       </View>
       {played ? (
         <View style={styles.stats}>
-          <Stat n={played.games} label={played.games === 1 ? 'Game' : 'Games'} hint="Open your games" onPress={() => router.push({ pathname: '/passport', params: { tab: 'games' } })} />
+          {/* The site owner, 16 Dec 2026: cricket stats in place of games played, 0 when there are none. */}
+          <Stat n={shown.matches} label={shown.matches === 1 ? 'Match' : 'Matches'} hint="Open your cricket stats" onPress={onSports} />
+          <View style={styles.statLine} />
+          <Stat n={shown.runs} label={shown.runs === 1 ? 'Run' : 'Runs'} hint="Open your cricket stats" onPress={onSports} />
+          <View style={styles.statLine} />
+          <Stat n={shown.wickets} label={shown.wickets === 1 ? 'Wicket' : 'Wickets'} hint="Open your cricket stats" onPress={onSports} />
           <View style={styles.statLine} />
           <Stat n={played.people} label="Turfers" hint="Open the people you played with" onPress={() => router.push({ pathname: '/passport', params: { tab: 'turfers' } })} />
-          <View style={styles.statLine} />
-          <Stat n={played.sports} label={played.sports === 1 ? 'Sport' : 'Sports'} hint="Open your stats, sport by sport" onPress={onSports} />
         </View>
+      ) : null}
+      {played && kinds.length >= 2 ? (
+        // Two or more types of cricket played: the player picks which one the box shows (kept on this phone).
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sportRow} style={styles.sportScroll} accessibilityRole="radiogroup" accessibilityLabel="Which cricket your stats show">
+          {[null, ...kinds.map((k) => k.kind)].map((k) => {
+            const on = (line ? boxKind : null) === k;
+            return (
+              <Pressable
+                key={k ?? 'all'}
+                onPress={() => {
+                  haptic.select();
+                  setBoxKind(k);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={({ pressed }) => [styles.sportChip, on && styles.kindOn, pressed && styles.pressed]}>
+                <ThemedText style={[styles.sportChipText, on && styles.kindOnText]}>{k ? kindLabel(k) : 'All cricket'}</ThemedText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
       {sports && sports.length ? (
         // Every sport played, most games first: a tap opens Stats, where each sport has its own line.
@@ -802,6 +858,8 @@ const styles = StyleSheet.create({
   sportRow: { gap: Spacing.two, paddingHorizontal: 2 },
   sportChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 999, paddingHorizontal: 12, minHeight: 36 },
   sportChipText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  kindOn: { backgroundColor: '#F6F1E7' },
+  kindOnText: { color: '#16211A' },
   statLine: { width: 1, height: 32, backgroundColor: 'rgba(255,255,255,0.25)' },
   statNum: { color: '#fff', ...Type.stat },
   statLabel: { color: 'rgba(255,255,255,0.8)', ...Type.label, textTransform: 'uppercase' },

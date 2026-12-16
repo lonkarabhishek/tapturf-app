@@ -277,9 +277,7 @@ export default function AuctionDeskScreen() {
 
       {tab === 'live' ? (
         <>
-          {a.status === 'setup' ? (
-            <SetupCard a={a} waiting={pending.length} now={now} busy={busy} go={setTab} onStart={() => confirm('Start the auction?', 'Followers will see it go live.', 'Start', { op: 'start' })} />
-          ) : null}
+          {a.status === 'setup' ? <SetupCard a={a} waiting={pending.length} now={now} busy={busy} go={setTab} onStart={() => void run({ op: 'start' })} /> : null}
 
           {a.status === 'live' && a.paused && secret ? <AuctionPauseBanner code={code} secret={secret} rev={a.rev} busy={busy} onResume={() => void run({ op: 'resume' })} /> : null}
           {a.status !== 'setup' ? <Block a={a} now={now} /> : null}

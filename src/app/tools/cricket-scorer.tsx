@@ -7,6 +7,7 @@ import { YourScores } from '@/components/yours-box';
 import { Text } from '@/components/app-text';
 
 import { Button } from '@/components/button';
+import { HoldButton } from '@/components/hold-button';
 import { Card } from '@/components/card';
 import { Chips, InningsCard, Row } from '@/components/cricket';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
@@ -148,7 +149,7 @@ function Setup({ onStart }: { onStart: (m: Match) => void }) {
       <RosterField label={`${a} players`} players={rosterA} onChange={setRosterA} max={players ?? 8} signedIn={signedIn} taken={taken} />
       <RosterField label={`${b} players`} players={rosterB} onChange={setRosterB} max={players ?? 8} signedIn={signedIn} taken={taken} />
       <View style={styles.row}>
-        <Button label="Start match" onPress={() => setAsking(true)} />
+        <HoldButton label="Start match" onConfirm={() => setAsking(true)} hint="Press and hold to start scoring" />
       </View>
       {asking ? (
         <BatFirstSheet

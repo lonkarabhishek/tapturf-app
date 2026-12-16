@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Dot } from '@/components/auction';
 import { Button } from '@/components/button';
+import { HoldButton } from '@/components/hold-button';
 import { Card } from '@/components/card';
 import { askSignIn } from '@/components/live-panel';
 import { Segmented, Stepper, SwitchRow, TextField } from '@/components/inputs';
@@ -309,7 +310,11 @@ export default function NewAuctionScreen() {
       ) : null}
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
       <View style={styles.row}>
-        <Button label={busy ? 'Creating...' : session ? 'Create auction' : SIGN_IN_COPY.button} onPress={create} disabled={busy || !!why} />
+        {session ? (
+          <HoldButton label="Create auction" onConfirm={create} disabled={busy || !!why} loading={busy} hint="Press and hold to create the auction" />
+        ) : (
+          <Button label={busy ? 'Creating...' : SIGN_IN_COPY.button} onPress={create} disabled={busy || !!why} />
+        )}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         Nothing is paid on TapTurf: purses and prices are only for the auction.

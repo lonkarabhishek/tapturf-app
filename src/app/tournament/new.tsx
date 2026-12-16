@@ -6,6 +6,7 @@ import { KindPicker, useLastKind } from '@/components/kind-picker';
 import { Text } from '@/components/app-text';
 
 import { Button } from '@/components/button';
+import { HoldButton } from '@/components/hold-button';
 import { Card } from '@/components/card';
 import { Segmented, TextField } from '@/components/inputs';
 import { askSignIn } from '@/components/live-panel';
@@ -428,7 +429,11 @@ export default function NewTournamentScreen() {
         </Card>
 
         {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
-        <Button label={busy ? 'Creating...' : session ? 'Create and get the link' : SIGN_IN_COPY.button} onPress={() => void submit()} disabled={busy} loading={busy} />
+        {session ? (
+          <HoldButton label="Create and get the link" onConfirm={() => void submit()} disabled={busy} loading={busy} hint="Press and hold to create the tournament" />
+        ) : (
+          <Button label={busy ? 'Creating...' : SIGN_IN_COPY.button} onPress={() => void submit()} disabled={busy} loading={busy} />
+        )}
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
           {session ? SIGN_IN_COPY.kept : SIGN_IN_COPY.why}
         </ThemedText>
