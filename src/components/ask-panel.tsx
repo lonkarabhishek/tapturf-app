@@ -37,6 +37,13 @@ const THREAD_KEY = 'tapturf_ask_thread_v1';
 const KEEP = 30;
 const threadKey = (ctx?: AskContext) => `${THREAD_KEY}:${ctx?.live ? `live:${ctx.live}` : ctx?.tournament ? `tour:${ctx.tournament}` : ctx?.turfId ? `turf:${ctx.turfId}` : ctx?.turf ? `turf:${ctx.turf}` : 'home'}`;
 
+/** The line under the chat, in words that fit the screen it was opened on: a match, a tournament, or turfs and games. */
+function askNote(ctx?: AskContext): string {
+  if (ctx?.live) return 'Answers are written by Claude, Anthropic’s AI, from this match’s scorecard, and can be wrong. The scorecard itself has the final word.';
+  if (ctx?.tournament) return 'Answers are written by Claude, Anthropic’s AI, from this tournament’s table and scorecards, and can be wrong. The table itself has the final word.';
+  return 'Answers are written by Claude, Anthropic’s AI, from what is on TapTurf, and can be wrong. Check with the turf before you go.';
+}
+
 /** The tools the app has its own screen for (an answer's tool link opens it here). */
 const APP_TOOLS = new Set(['cricket-toss', 'umpire-counter', 'nrr-calculator', 'team-generator', 'expense-splitter', 'scorecard-maker', 'cricket-scorer', 'sport-scoreboard']);
 
@@ -278,7 +285,7 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
               </View>
             ) : null}
             <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-              Answers are written by Claude, Anthropic’s AI, from what is on TapTurf, and can be wrong. Check with the turf before you go.
+              {askNote(ctx)}
             </ThemedText>
           </ScrollView>
 

@@ -15,7 +15,7 @@ export type AiUse = 'ask' | 'photo' | 'turf-photos';
 
 export const AI_COPY = {
   title: 'TapTurf uses Anthropic’s AI',
-  ask: 'To answer, your question, the last few questions in this chat, your city or location if you shared it, and what this page shows are sent to TapTurf and read by Claude, an AI made by Anthropic. Your name, phone number and email are not sent. Answers can be wrong.',
+  ask: 'To answer your question, the last few questions in this chat (this one too), your city or location if you shared it, and what this page shows are sent to TapTurf and read by Claude, an AI made by Anthropic. Your name, phone number and email are not sent. Answers can be wrong.',
   photo: 'Before your photo shows, TapTurf sends it to Claude, an AI made by Anthropic, to check it is not offensive. Anthropic does not get your name, phone number or email.',
   'turf-photos': 'Before your photos show, TapTurf sends them to Claude, an AI made by Anthropic, to check each one shows the turf. Anthropic does not get your name, phone number or email.',
   more: 'You can turn this off in Settings, under Privacy and terms. Our privacy policy says more.',

@@ -118,6 +118,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
        production every function's md5 matches the tested copy, 16 triggers are on, the 37 shared cases answer the
        same, and the Terms line is live. Not run for real: a refused post on production (that would write real data). Checked: 7 unit tests, 119 PGlite checks, every
        website suite; every public text in production read first: only one trips it, an account named "Bsdk".
+43. (17 Dec, from his iPhone on "Ask about this match") "Remove the stray comma" in "To answer, your question" and
+    the footer "Check with the turf before you go" reads oddly on a match screen. Done: the card says "To answer your
+    question, the last few questions in this chat (this one too), ..." (kept "this one too" so it still says the
+    question itself is sent); the line under the chat now fits its screen: a match ("from this match's scorecard ...
+    The scorecard itself has the final word."), a tournament ("from this tournament's table and scorecards ... The
+    table itself has the final word."), turfs and games keep the turf line. The app has no Ask on auction screens,
+    so nothing changed there. Web test on the Tri-Series match and tournament and the Turfs tab. Text only, as an
+    update; no new build.
 
 ## Status
 
