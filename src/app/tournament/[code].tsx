@@ -19,7 +19,9 @@ import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchTournament, fetchTournamentLeaders, validTournamentCode } from '@/lib/tournament';
 import { NO_LEADERS, type AwardLeaders } from '@/shared/tournament/awards';
-import { tournamentSecret } from '@/lib/tournamentHost';
+import { claimTournamentHere, tournamentSecret } from '@/lib/tournamentHost';
+import { useSession } from '@/lib/auth';
+import { useHome } from '@/components/yours-box';
 import { fixtureTitle, groupFixtures, shareText, timeLabel, whenLabel } from '@/shared/tournament/format';
 import { kindLabel } from '@/shared/cricket/kind';
 import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
@@ -130,6 +132,12 @@ export default function TournamentScreen() {
       on = false;
     };
   }, [code]);
+  // Another phone of the organiser's account (his bug, 17 Dec 2026: started on Android, not manageable on iPhone): a
+  // tournament listed under the signed-in account's own, with no key on this phone, asks for this phone's access once.
+  const session = useSession();
+  const home = useHome();
+  const [claimNote, setClaimNote] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState(false);
   const [data, setData] = useState<TournamentGetResponse | null>(null);
   const [leaders, setLeaders] = useState<AwardLeaders>(NO_LEADERS);
   const [error, setError] = useState<string | null>(null);
@@ -215,6 +223,24 @@ export default function TournamentScreen() {
     const timer = setInterval(() => void load(), 20000);
     return () => clearInterval(timer);
   }, [anyLive, load]);
+
+  const mineOnAccount = !!code && !!home?.tournaments.some((x) => x.code === code);
+  const askAccess = useCallback(async () => {
+    if (!code || !data) return;
+    setClaimed(true);
+    const r = await claimTournamentHere(code, data.tournament.name);
+    if (r.ok) {
+      setHost(r.role);
+      setClaimNote(r.role === 'host' ? 'This phone can manage the tournament now.' : `This phone can help run the tournament now, as ${r.role}.`);
+    } else {
+      setClaimNote(r.error === 'forbidden' ? 'Only the account that runs this tournament, or someone it added, can manage it.' : 'Could not get access on this phone. Pull down and try again.');
+    }
+  }, [code, data]);
+  useEffect(() => {
+    if (host || claimed || !session || !mineOnAccount || !data) return;
+    const id = setTimeout(() => void askAccess(), 0);
+    return () => clearTimeout(id);
+  }, [host, claimed, session, mineOnAccount, data, askAccess]);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -453,6 +479,11 @@ export default function TournamentScreen() {
           onScore={scoreOf(sheet)}
           onChanged={() => void load()}
         />
+      ) : null}
+      {claimNote ? <Notice title={claimNote} /> : null}
+      {session && !host && !mineOnAccount && !claimed ? (
+        // A manager or scorer the organiser added, on a phone without their access yet.
+        <Button label="Help run this tournament? Get access on this phone" variant="secondary" onPress={() => void askAccess()} />
       ) : null}
       <ReportLink what="tournament" url={url} />
     </Screen>

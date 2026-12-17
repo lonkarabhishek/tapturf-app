@@ -64,6 +64,22 @@ export async function hostedTournaments(): Promise<{ code: string; entry: HostEn
     .sort((a, b) => b.entry.at - a.entry.at);
 }
 
+/**
+ * This phone asks to manage a tournament (the site owner, 17 Dec 2026: started on his Android, listed on his iPhone,
+ * "doesnt let me manage"): POST /api/tournament/<code>/claim with a new secret and the sign-in, as the website does.
+ * The server lets it in only for the account the tournament is kept with (as its organiser) or a manager or scorer
+ * the organiser added (their role); then this phone keeps the secret and can manage it. forbidden: neither.
+ */
+export async function claimTournamentHere(code: string, name: string): Promise<{ ok: true; role: 'host' | 'manager' | 'scorer' } | { ok: false; error: string }> {
+  if (!TOURNAMENT_CODE_RE.test(code)) return { ok: false, error: 'bad' };
+  const secret = newSecret();
+  const r = await api<{ kept?: boolean; role?: string; account?: string }>(`/api/tournament/${code}/claim`, { method: 'POST', auth: true, body: JSON.stringify({ secret }) });
+  if (!r.ok || r.body?.kept !== true) return { ok: false, error: r.ok ? 'unavailable' : r.error };
+  const role = r.body.role === 'manager' || r.body.role === 'scorer' ? r.body.role : 'host';
+  await keepTournament(code, { secret, name: name.slice(0, 80), at: Date.now(), ...(r.body.account ? { acct: r.body.account } : {}), ...(role !== 'host' ? { role } : {}) });
+  return { ok: true, role };
+}
+
 export function newSecret(): string {
   return Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
 }
