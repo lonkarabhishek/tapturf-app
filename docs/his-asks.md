@@ -98,7 +98,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     deploy it"): website de29da0 READY, no database change. Real data: @karanmore shows MVP of the TapTurf Tri-Series,
     @gaurav_doshi Best fielder; the app shows it under the profile's top card and opens the tournament (web test
     without a stand-in). Gap: a tournament the player runs themselves is not counted.
-40. "Once everything is done, send a fresh build". iOS build 16 started (TestFlight only, App Review paused).
+40. "Once everything is done, send a fresh build". Done: iOS build 16 (1.0.0) finished and uploaded to TestFlight (submission a5d1f36d finished, no error); App Review not submitted.
 
 ## Status
 
