@@ -651,13 +651,23 @@ function PastRow({ g, last }: { g: MyGame; last: boolean }) {
 function GamesTab({ d }: { d: Data }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const [allUpcoming, setAllUpcoming] = useState(false);
   const upcoming = d.games.filter((g) => !gameOver(g));
   const past = d.games.filter((g) => gameOver(g)).reverse();
   return (
     <>
       {d.gamesError ? <Notice title="Some games could not be read" body={d.gamesError} /> : null}
       <Section title="Upcoming" right={upcoming.length ? String(upcoming.length) : undefined}>
-        {upcoming.length ? upcoming.map((g) => <GameCard key={g.id} g={g} />) : <Empty icon="venue" text="No upcoming games yet." action={{ label: 'Find a game', onPress: () => router.navigate('/games') }} />}
+        {upcoming.length ? (
+          <>
+            {(allUpcoming ? upcoming : upcoming.slice(0, 3)).map((g) => (
+              <GameCard key={g.id} g={g} />
+            ))}
+            {upcoming.length > 3 ? <Button label={allUpcoming ? 'Show the next 3' : `Show all ${upcoming.length} upcoming games`} variant="secondary" onPress={() => setAllUpcoming((v) => !v)} /> : null}
+          </>
+        ) : (
+          <Empty icon="venue" text="No upcoming games yet." action={{ label: 'Find a game', onPress: () => router.navigate('/games') }} />
+        )}
       </Section>
       {past.length ? (
         <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>

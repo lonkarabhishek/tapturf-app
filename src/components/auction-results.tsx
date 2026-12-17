@@ -24,6 +24,7 @@ export function Results({ a, onOpen, plays = [] }: { a: Auction; onOpen?: (p: Pl
   const top = buys[0] ?? null;
   const topTeam = top ? teamOf(a, top.team) : null;
   const unsold = a.players.filter((p) => p.status === 'unsold');
+  const [allBuys, setAllBuys] = useState(false);
   return (
     <View style={styles.wrap}>
       {/* Hero */}
@@ -91,7 +92,7 @@ export function Results({ a, onOpen, plays = [] }: { a: Auction; onOpen?: (p: Pl
         <Panel>
           <View style={styles.pad}>
             <SectionHead title="Top buys" note={`The ${buys.length} dearest`} />
-            {buys.map((p, i) => {
+            {(allBuys ? buys : buys.slice(0, 3)).map((p, i) => {
               const t = teamOf(a, p.team);
               return (
                 <Pressable key={p.id} onPress={onOpen ? () => onOpen(p) : undefined} style={[styles.buyRow, i > 0 ? styles.rowLine : null]}>
@@ -127,6 +128,11 @@ export function Results({ a, onOpen, plays = [] }: { a: Auction; onOpen?: (p: Pl
                 </Pressable>
               );
             })}
+            {buys.length > 3 ? (
+              <Pressable onPress={() => setAllBuys((v) => !v)} style={styles.more} accessibilityRole="button" accessibilityState={{ expanded: allBuys }}>
+                <Text style={styles.moreText}>{allBuys ? 'Show the top 3' : `Show all ${buys.length}`}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Panel>
       ) : null}
@@ -134,7 +140,7 @@ export function Results({ a, onOpen, plays = [] }: { a: Auction; onOpen?: (p: Pl
       {/* Squads */}
       <SectionHead title="Squads" note={`${a.teams.length} teams`} outside />
       {a.teams.map((t) => (
-        <SquadCard key={t.id} a={a} team={t} onOpen={onOpen} plays={plays.includes(t.id)} />
+        <SquadCard key={t.id} a={a} team={t} onOpen={onOpen} plays={plays.includes(t.id)} startOpen={a.teams.length <= 2} />
       ))}
 
       {/* Unsold */}
@@ -175,7 +181,10 @@ function SectionHead({ title, note, outside }: { title: string; note?: string; o
 
 const SHOWN = 12;
 
-function SquadCard({ a, team, onOpen, plays = false }: { a: Auction; team: Team; onOpen?: (p: Player) => void; plays?: boolean }) {
+function SquadCard({ a, team, onOpen, plays = false, startOpen = true }: { a: Auction; team: Team; onOpen?: (p: Player) => void; plays?: boolean; startOpen?: boolean }) {
+  // A dropdown (the site owner, 16 Dec 2026: "Everything u think is big can be made a drop down"): the team, its count
+  // and its money show; a tap on the head opens the players.
+  const [open, setOpen] = useState(startOpen);
   const unit = a.settings.unit;
   const m = teamMoney(team, a.players, a.settings);
   const squad = squadOf(a, team.id);
@@ -192,7 +201,12 @@ function SquadCard({ a, team, onOpen, plays = false }: { a: Auction; team: Team;
       <View style={[styles.stripe, { backgroundColor: team.color }]} />
       <LinearGradient colors={[`${team.color}33`, 'rgba(22,33,26,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.squadGlow} />
       <View style={styles.pad}>
-        <View style={styles.squadHead}>
+        <Pressable
+          onPress={() => setOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${team.name}, ${m.squad} players. ${open ? 'Hide' : 'Show'} the squad`}
+          style={styles.squadHead}>
           <TeamMark code={a.code} team={team} size={48} />
           <View style={styles.flex}>
             <Ink style={styles.squadName}>{team.name}</Ink>
@@ -207,9 +221,9 @@ function SquadCard({ a, team, onOpen, plays = false }: { a: Auction; team: Team;
               {m.squad}
               <Text style={styles.countMax}>/{a.settings.maxSquad}</Text>
             </Text>
-            <Text style={styles.countLabel}>PLAYERS</Text>
+            <Text style={styles.countLabel}>{`PLAYERS ${open ? '▴' : '▾'}`}</Text>
           </View>
-        </View>
+        </Pressable>
         <View style={styles.moneyRow}>
           <Text style={styles.small}>
             Spent <Amount value={m.spent} unit={unit} style={styles.moneyN} />
@@ -222,41 +236,45 @@ function SquadCard({ a, team, onOpen, plays = false }: { a: Auction; team: Team;
           <View style={[styles.barFill, { width: `${used}%`, backgroundColor: team.color }]} />
         </View>
 
-        <View style={styles.squadList}>
-          {squad.length === 0 ? <Text style={styles.small}>No players.</Text> : null}
-          {shown.map((p, i) => (
-            <Pressable key={p.id} onPress={onOpen ? () => onOpen(p) : undefined} style={[styles.playerRow, i > 0 ? styles.rowLine : null]}>
-              <Text style={styles.num}>{i + 1}</Text>
-              <Photo a={a} p={p} size={34} />
-              <View style={styles.flex}>
-                <Ink style={styles.playerName} lines={1}>
-                  {p.name}
-                </Ink>
-                {p.role || p.retained ? (
-                  <View style={styles.badges}>
-                    {p.role ? <Text style={styles.badge}>{ROLE_LABEL[p.role]}</Text> : null}
-                    {p.retained ? <Text style={[styles.badge, styles.badgeGold]}>pre-selected</Text> : null}
+        {open ? (
+          <>
+            <View style={styles.squadList}>
+              {squad.length === 0 ? <Text style={styles.small}>No players.</Text> : null}
+              {shown.map((p, i) => (
+                <Pressable key={p.id} onPress={onOpen ? () => onOpen(p) : undefined} style={[styles.playerRow, i > 0 ? styles.rowLine : null]}>
+                  <Text style={styles.num}>{i + 1}</Text>
+                  <Photo a={a} p={p} size={34} />
+                  <View style={styles.flex}>
+                    <Ink style={styles.playerName} lines={1}>
+                      {p.name}
+                    </Ink>
+                    {p.role || p.retained ? (
+                      <View style={styles.badges}>
+                        {p.role ? <Text style={styles.badge}>{ROLE_LABEL[p.role]}</Text> : null}
+                        {p.retained ? <Text style={[styles.badge, styles.badgeGold]}>pre-selected</Text> : null}
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
-              <Amount value={p.price} unit={unit} style={styles.price} />
-            </Pressable>
-          ))}
-          {squad.length > SHOWN ? (
-            <Pressable onPress={() => setAll((v) => !v)} style={styles.more} accessibilityRole="button">
-              <Text style={styles.moreText}>{all ? 'Show fewer' : `Show all ${squad.length} players`}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+                  <Amount value={p.price} unit={unit} style={styles.price} />
+                </Pressable>
+              ))}
+              {squad.length > SHOWN ? (
+                <Pressable onPress={() => setAll((v) => !v)} style={styles.more} accessibilityRole="button">
+                  <Text style={styles.moreText}>{all ? 'Show fewer' : `Show all ${squad.length} players`}</Text>
+                </Pressable>
+              ) : null}
+            </View>
 
-        <View style={styles.squadBtns}>
-          <Pressable onPress={share} style={[styles.shareBtn, styles.flex]} accessibilityRole="button" accessibilityLabel={`Share ${team.name}'s squad`}>
-            <Text style={styles.shareText}>Share squad</Text>
-          </Pressable>
-          <View style={styles.flex}>
-            <CopySquad a={a} team={team} ownerPlays={plays} />
-          </View>
-        </View>
+            <View style={styles.squadBtns}>
+              <Pressable onPress={share} style={[styles.shareBtn, styles.flex]} accessibilityRole="button" accessibilityLabel={`Share ${team.name}'s squad`}>
+                <Text style={styles.shareText}>Share squad</Text>
+              </Pressable>
+              <View style={styles.flex}>
+                <CopySquad a={a} team={team} ownerPlays={plays} />
+              </View>
+            </View>
+          </>
+        ) : null}
       </View>
     </Panel>
   );

@@ -259,8 +259,9 @@ export default function TournamentScreen() {
   const live = res.fixtures.filter((r) => r.state === 'live');
   const next = res.fixtures.filter((r) => r.state === 'scheduled').slice(0, 3);
   const shareIt = () => Share.share({ message: shareText(t.name, url) }).catch(() => {});
+  const finalDone = res.champion ? (res.fixtures.find((r) => r.fixture.stage === 'final' && r.state === 'done') ?? null) : null;
   const recent = res.fixtures
-    .filter((r) => r.state === 'done')
+    .filter((r) => r.state === 'done' && r !== finalDone)
     .slice(-2)
     .reverse();
 
@@ -352,6 +353,13 @@ export default function TournamentScreen() {
 
       {tab === 'home' ? (
         <>
+          {/* A finished tournament leads with its final (the site owner, 16 Dec 2026: finished tournaments "shown nicely"). */}
+          {finalDone ? (
+            <View style={styles.group}>
+              <ThemedText style={styles.h}>The final</ThemedText>
+              <FixtureCard r={finalDone} tcode={t.code} title={fixtureTitle(finalDone.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(finalDone)} onMore={host ? () => setSheet(finalDone) : undefined} />
+            </View>
+          ) : null}
           {live.length ? (
             <View style={styles.group}>
               <ThemedText style={styles.h}>Live now</ThemedText>

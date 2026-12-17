@@ -21,7 +21,11 @@ import { shortDay } from '@/lib/passport';
 import { fetchProfileExtras, fetchPublicProfile, joined, profileUrl, type ProfileExtras, type PublicProfile } from '@/lib/profile';
 import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/career';
 import { KindSelect } from '@/components/kind-chips';
-import type { MatchKind } from '@/shared/cricket/kind';
+import { kindLabel, type MatchKind } from '@/shared/cricket/kind';
+import { Sheet } from '@/components/filter-bar';
+
+/** A number in the profile's top card that opens its breakdown. */
+type StatKey = 'matches' | 'runs' | 'wickets';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /**
@@ -58,6 +62,7 @@ export default function ProfileScreen() {
   const [allMedals, setAllMedals] = useState(false);
   /** The stats filter: one type of cricket, or all (null). */
   const [kind, setKind] = useState<MatchKind | null>(null);
+  const [stat, setStat] = useState<StatKey | null>(null);
   // Block or report: for someone signed in looking at another player's profile.
   const session = useSession();
   const [mine, setMine] = useState<string | null | undefined>(undefined);
@@ -140,10 +145,10 @@ export default function ProfileScreen() {
   const tiles = career ? careerTiles(career) : null;
   // The top card (the site owner, 16 Dec 2026: "No user profile has the stats at the top card"): matches, runs and
   // wickets for the type picked below it (all cricket at first), 0 when there are none, then Turfers.
-  const big: { label: string; value: number }[] = [
-    { label: (career?.matches ?? 0) === 1 ? 'Match' : 'Matches', value: career?.matches ?? 0 },
-    { label: (career?.bat.runs ?? 0) === 1 ? 'Run' : 'Runs', value: career?.bat.runs ?? 0 },
-    { label: (career?.bowl.wickets ?? 0) === 1 ? 'Wicket' : 'Wickets', value: career?.bowl.wickets ?? 0 },
+  const big: { label: string; value: number; key?: StatKey }[] = [
+    { label: (career?.matches ?? 0) === 1 ? 'Match' : 'Matches', value: career?.matches ?? 0, key: 'matches' },
+    { label: (career?.bat.runs ?? 0) === 1 ? 'Run' : 'Runs', value: career?.bat.runs ?? 0, key: 'runs' },
+    { label: (career?.bowl.wickets ?? 0) === 1 ? 'Wicket' : 'Wickets', value: career?.bowl.wickets ?? 0, key: 'wickets' },
     ...(n?.turfers ? [{ label: n.turfers === 1 ? 'Turfer' : 'Turfers', value: n.turfers }] : []),
   ];
   const imp = x?.imported ? importedTiles(x.imported.n) : null;
@@ -161,7 +166,40 @@ export default function ProfileScreen() {
         founding={!!x?.founding}
         big={big}
         filter={x?.career ? <KindSelect kinds={kindOptions} total={x.career.matches} value={kind} onChange={setKind} dark /> : null}
+        onStat={career ? setStat : undefined}
       />
+      {/* A tapped number's breakdown (the site owner, 16 Dec 2026: big things clickable, "a stat opens its breakdown"). */}
+      {career && tiles ? (
+        <Sheet title={stat === 'runs' ? `${first}'s batting` : stat === 'wickets' ? `${first}'s bowling` : `${first}'s matches`} open={stat !== null} onClose={() => setStat(null)}>
+          <View style={styles.sheetBody}>
+            {kind ? <ThemedText type="small" themeColor="textSecondary">{`Only ${kindLabel(kind)}.`}</ThemedText> : null}
+            {stat === 'runs' ? <Tiles tiles={tiles.batting} /> : null}
+            {stat === 'wickets' ? <Tiles tiles={tiles.bowling} /> : null}
+            {stat === 'matches' ? (
+              <>
+                <ThemedText type="smallBold">{STATS_COPY.record(career) || `${career.matches} ${career.matches === 1 ? 'match' : 'matches'}`}</ThemedText>
+                {career.potm ? <ThemedText type="small">{STATS_COPY.potm(career.potm)}</ThemedText> : null}
+                {!kind && kindOptions.length ? (
+                  <View style={styles.sheetList}>
+                    {kindOptions.map((k) => (
+                      <View key={k.kind} style={[styles.sheetRow, { borderColor: theme.border }]}>
+                        <ThemedText type="small" style={styles.flex}>
+                          {kindLabel(k.kind)}
+                        </ThemedText>
+                        <ThemedText type="smallBold">{`${k.matches} ${k.matches === 1 ? 'match' : 'matches'}`}</ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+                <Tiles tiles={tiles.fielding} />
+              </>
+            ) : null}
+            <ThemedText type="small" themeColor="textSecondary">
+              {SOURCE_COPY.tapturfLine(first)}
+            </ThemedText>
+          </View>
+        </Sheet>
+      ) : null}
 
       {together ? (
         <Card style={styles.row}>
@@ -313,15 +351,18 @@ function Hero({
   founding,
   big,
   filter,
+  onStat,
 }: {
   p: PublicProfile;
   tone: [string, string] | null;
   medalId: string | null;
   streak: number;
   founding: boolean;
-  big: { label: string; value: number }[];
+  big: { label: string; value: number; key?: StatKey }[];
   /** Which cricket the numbers are for, right above them (KindSelect). */
   filter?: ReactNode;
+  /** A tapped number opens its breakdown. */
+  onStat?: (k: StatKey) => void;
 }) {
   const since = joined(p.since);
   const colors: [string, string, string] = tone ? [tone[0], tone[1], '#17211C'] : ['#4E7A5E', '#2A3B30', '#16211A'];
@@ -373,10 +414,16 @@ function Hero({
       {big.length ? (
         <View style={[styles.bigRow, filter ? styles.bigRowTight : null]}>
           {big.map((b, i) => (
-            <View key={b.label} style={[styles.bigCell, i > 0 ? styles.bigDivider : null]}>
+            <Pressable
+              key={b.label}
+              onPress={onStat && b.key ? () => onStat(b.key!) : undefined}
+              disabled={!onStat || !b.key}
+              accessibilityRole={onStat && b.key ? 'button' : undefined}
+              accessibilityLabel={`${b.value} ${b.label}${onStat && b.key ? '. Open the breakdown' : ''}`}
+              style={({ pressed }) => [styles.bigCell, i > 0 ? styles.bigDivider : null, pressed && { opacity: 0.7 }]}>
               <ThemedText style={styles.bigNum}>{b.value.toLocaleString('en-IN')}</ThemedText>
               <ThemedText style={styles.bigLabel}>{b.label}</ThemedText>
-            </View>
+            </Pressable>
           ))}
         </View>
       ) : null}
@@ -456,6 +503,9 @@ const styles = StyleSheet.create({
   chipText: { color: '#fff', fontSize: 12, lineHeight: 16, fontWeight: 700 },
   bigRow: { flexDirection: 'row', alignSelf: 'stretch', marginTop: Spacing.three, maxWidth: 320, alignItems: 'stretch', justifyContent: 'center', marginHorizontal: 'auto' },
   bigRowTight: { marginTop: Spacing.two },
+  sheetBody: { gap: Spacing.two, paddingBottom: Spacing.two },
+  sheetList: { gap: 4 },
+  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   filter: { alignSelf: 'stretch', marginTop: Spacing.three },
   bigCell: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   bigDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: 'rgba(255,255,255,0.45)' },

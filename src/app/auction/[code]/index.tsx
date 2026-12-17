@@ -36,6 +36,9 @@ import { noteRecentLive } from '@/lib/recentLive';
 import { atLine } from '@/shared/auction/when';
 
 type Tab = 'now' | 'players' | 'squads';
+/** Players listed before Show all (a search always lists every match). */
+const PLAYERS_SHOWN = 20;
+
 const TABS: { value: Tab; label: string }[] = [
   { value: 'now', label: 'Now' },
   { value: 'players', label: 'Players' },
@@ -64,6 +67,8 @@ export default function AuctionWatchScreen() {
   const tagsAll = useAuctionTagsAll(ok ? code : '', a?.players.length ?? 0);
   const tags = tagsAll.players;
   const [find, setFind] = useState('');
+  const [allPlayers, setAllPlayers] = useState(false);
+  const [openTeams, setOpenTeams] = useState<number[]>([]);
   const [big, setBig] = useState(false);
   const [card, setCard] = useState<number | null>(null);
   // The team this account is tagged as the owner of (GET /api/me/home, the website's own read), by name.
@@ -379,7 +384,16 @@ export default function AuctionWatchScreen() {
           <Panel>
             <View style={styles.listPad}>
               {shown.length ? (
-                shown.map((p) => <PlayerLine key={p.id} a={a} p={p} tag={tags[p.id]} onOpen={(x) => setCard(x.id)} />)
+                <>
+                  {(allPlayers || needle ? shown : shown.slice(0, PLAYERS_SHOWN)).map((p) => (
+                    <PlayerLine key={p.id} a={a} p={p} tag={tags[p.id]} onOpen={(x) => setCard(x.id)} />
+                  ))}
+                  {!needle && shown.length > PLAYERS_SHOWN ? (
+                    <Pressable onPress={() => setAllPlayers((v) => !v)} accessibilityRole="button" style={styles.morePlayers}>
+                      <Text style={styles.morePlayersText}>{allPlayers ? `Show the first ${PLAYERS_SHOWN}` : `Show all ${shown.length}`}</Text>
+                    </Pressable>
+                  ) : null}
+                </>
               ) : (
                 <Text style={styles.meta}>{needle ? 'No player by that name.' : 'No players here yet.'}</Text>
               )}
@@ -394,9 +408,17 @@ export default function AuctionWatchScreen() {
             const spent = squad.reduce((s, p) => s + (p.price ?? 0), 0);
             const ownerTag = tagsAll.owners[team.id];
             const plays = tagsAll.plays.includes(team.id);
+            // Each team a dropdown (the site owner, 16 Dec 2026: "Everything u think is big can be made a drop down").
+            const open = a.teams.length <= 2 || openTeams.includes(team.id);
             return (
               <Panel key={team.id} glow={team.color}>
-                <View style={[styles.squadHead, { backgroundColor: `${team.color}22` }]}>
+                <Pressable
+                  onPress={() => setOpenTeams((l) => (l.includes(team.id) ? l.filter((x) => x !== team.id) : [...l, team.id]))}
+                  disabled={a.teams.length <= 2}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  accessibilityLabel={`${team.name}, ${squad.length} players. ${open ? 'Hide' : 'Show'} the squad`}
+                  style={[styles.squadHead, { backgroundColor: `${team.color}22` }]}>
                   <View style={[styles.squadStripe, { backgroundColor: team.color }]} />
                   <TeamMark code={a.code} team={team} size={40} />
                   <View style={styles.flex}>
@@ -412,10 +434,13 @@ export default function AuctionWatchScreen() {
                       </Text>
                     ) : null}
                   </View>
-                </View>
-                <View style={styles.listPad}>
-                  {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} tag={tags[p.id]} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}
-                </View>
+                  {a.teams.length > 2 ? <Text style={styles.meta}>{open ? '▴' : '▾'}</Text> : null}
+                </Pressable>
+                {open ? (
+                  <View style={styles.listPad}>
+                    {squad.length ? squad.map((p) => <PlayerLine key={p.id} a={a} p={p} tag={tags[p.id]} onOpen={(x) => setCard(x.id)} />) : <Text style={styles.meta}>No players yet.</Text>}
+                  </View>
+                ) : null}
               </Panel>
             );
           })
@@ -483,6 +508,8 @@ const styles = StyleSheet.create({
   stat: { flex: 1, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.22)', paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
   statN: { color: AU.ink, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   listPad: { padding: 14, gap: 2 },
+  morePlayers: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  morePlayersText: { color: AU.lilacLight, fontSize: 14, fontWeight: '700' },
   flex: { flex: 1 },
   squadHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingRight: 14 },
   squadStripe: { width: 4, alignSelf: 'stretch', borderRadius: 2 },

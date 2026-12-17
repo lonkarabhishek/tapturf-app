@@ -91,7 +91,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
-Android bundle exports. The web build is not a phone: the phone check is his, on update "17 Dec · tap any player".
+Android bundle exports. The web build is not a phone: the phone check is his. Last updated with "17 Dec · finish the rest".
 
 1. Done. Every name in the batting and bowling tables, the awards and the hero is a button. Checked on the
    Tri-Series match 0o24pmqmn7np: 11 names linked (underlined, ›), Rushab opens /u/rushab; Rahul Tambuskar (no
@@ -103,13 +103,17 @@ Android bundle exports. The web build is not a phone: the phone check is his, on
 4. Done on live scores (Ball by ball and Runs per over are closed drops). The scorer's own screen has no ball by ball
    list; its full scorecard is a drop.
 5. Done on live scores: result hero, then one innings at a time with a switch.
-6. Partly done. Striker, non-striker, bowler and who bats first are big two-column buttons. Type-checked and bundled;
-   not driven in the web test (starting a match needs the hold button).
-7. Partly done. Drops on live scores, the scorer's full scorecard and tournament rounds of more than one match.
-   Not yet: auction pages, Me's long lists.
+6. Done (17 Dec, "finish the rest"). Striker, non-striker, bowler and who bats first are big two-column buttons.
+   Web test drove it: players added, hold to start, Who bats first, then "Asha on strike", "Ravi at the other end",
+   "Meera bowls" as 68 px buttons, then the scoring screen.
+7. Done (17 Dec). Drops on live scores, the scorer's full scorecard, tournament rounds, Me's matches (Live now,
+   Finished, Tagged in), Me's upcoming games (3, then Show all), an auction's Squads tab (each team folds), its
+   Players list (20, then Show all; search lists every match) and its Results (top buys 3 then all, each squad folds,
+   unsold folded). Web test on IDPL yqfwdo2cedpn: 4 squads folded, one opens. Me lists not seen (need a sign-in).
 8. Done. Your scores (scored and played in), Your tournaments (run and played in; 16 players qualify today).
 9. Done. Two football boards kept, the first reopened (web test).
-10. Partly done, ongoing. Tonight: tournament awards linked with photos, rounds fold, profile top card.
+10. Ongoing by its nature ("make it AWESOME"). Done for it since 16 Dec: tap any player, awards with photos,
+    innings switch, leaderboards and award race, organiser tag, sport art, fixtures picture, finished views.
 11. Done on public profiles (checked /u/rushab: All cricket, Turf (box cricket) · Overarm) and Me (shows when you have
     played a match). The tagged player sheet shows them when stats exist.
 12. Done on public profiles (checked /u/rushab: 6 matches, 20 runs, 3 wickets). Me's box shows the same three.
@@ -120,14 +124,15 @@ Android bundle exports. The web build is not a phone: the phone check is his, on
 
 Added items, as of the second 17 Dec update ("17 Dec · mine first"):
 
-21. Partly done. A finished match shows the result hero, awards and innings switch. A finished auction already
-    had a Results view (sold, unsold, spent, dearest buy with photo, top buys; checked on IDPL yqfwdo2cedpn).
-    A finished tournament shows Champions in the hero and awards with photos. Not yet: a final match card at the
-    top of a finished tournament, and squads in the auction's Results.
-22. Partly done. Your tournaments, matches and auctions are cards that open their own screens. Not yet: a stat
-    opening its breakdown.
-23. Done for the cricket scorer and the Live Scoreboard (web-tested). Built for Host a tournament and Auctions but
-    not driven in the web test (they need a signed-in account or a desk on the phone).
+21. Done (17 Dec). A finished match shows the result hero, awards and innings switch. A finished tournament leads
+    its Home with "The final" (web test on the Tri-Series: Parate Warriors won by 19 runs, opens the scorecard), then
+    Champions and awards. A finished auction's Results has sold, spent, dearest buy, top buys and every team's squad
+    (the squads were already there; my earlier "not yet" was wrong, the test had not scrolled to them).
+22. Done (17 Dec). Cards open their own screens, and a profile's Matches, Runs and Wickets open their breakdown
+    (web test on /u/rushab: Runs opens "Rushab's batting" with 20 runs, 3 innings, 7* highest, SR 181.8). On Me the
+    numbers open the Stats tab, as before.
+23. Done. Scorer and scoreboard web-tested; Auctions web-tested with a desk on the phone (yours above Start an
+    auction); Host a tournament built the same way but not driven (needs a signed-in account).
 24. Done (17 Dec, third update): "Scored by <name> ›" under the score in the app and on tapturf.in, only for a
     scorer signed in with a public profile, switch in Settings and on the website's Profile. Checked on the real
     scorecard u13w1r7nwtjp (opens /u/turfer15); the Tri-Series names nobody (its scorer is not public or was not
