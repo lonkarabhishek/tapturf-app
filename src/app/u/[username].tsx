@@ -23,6 +23,8 @@ import { careerTiles, heroOf, STATS_COPY, type StatTile } from '@/shared/stats/c
 import { KindSelect } from '@/components/kind-chips';
 import { kindLabel, type MatchKind } from '@/shared/cricket/kind';
 import { Sheet } from '@/components/filter-bar';
+import { api } from '@/lib/api';
+import { readTrophies, type Trophy } from '@/shared/profile/trophies';
 
 /** A number in the profile's top card that opens its breakdown. */
 type StatKey = 'matches' | 'runs' | 'wickets';
@@ -63,6 +65,16 @@ export default function ProfileScreen() {
   /** The stats filter: one type of cricket, or all (null). */
   const [kind, setKind] = useState<MatchKind | null>(null);
   const [stat, setStat] = useState<StatKey | null>(null);
+  // Tournament awards (the site owner, 17 Dec 2026: "on user profiles ... tournaments awards ... Those are importance").
+  const [trophies, setTrophies] = useState<Trophy[]>([]);
+  useEffect(() => {
+    if (!username) return;
+    let live = true;
+    void api<unknown>(`/api/profile/${encodeURIComponent(String(username).toLowerCase())}/trophies`).then((r) => live && r.ok && setTrophies(readTrophies(r.body)));
+    return () => {
+      live = false;
+    };
+  }, [username]);
   // Block or report: for someone signed in looking at another player's profile.
   const session = useSession();
   const [mine, setMine] = useState<string | null | undefined>(undefined);
@@ -213,6 +225,35 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         </Card>
+      ) : null}
+
+      {trophies.length ? (
+        <Section title="Tournament awards" right={String(trophies.length)}>
+          {trophies.map((tr) => (
+            <Pressable
+              key={`${tr.code}:${tr.title}`}
+              onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: tr.code } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${tr.title}, ${tr.tournament}${tr.text ? `, ${tr.text}` : ''}. Open the tournament`}
+              style={({ pressed }) => [styles.trophy, { borderColor: theme.border, backgroundColor: tr.champion ? theme.backgroundSelected : theme.backgroundElement }, pressed && { opacity: 0.75 }]}>
+              <View style={styles.trophyIcon}>
+                <Icon name="trophy" size={22} color="#3A2600" />
+              </View>
+              <View style={styles.flex}>
+                <ThemedText type="smallBold">{tr.title}</ThemedText>
+                <ThemedText type="small" numberOfLines={1}>
+                  {tr.tournament}
+                </ThemedText>
+                {tr.text && !tr.champion ? (
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                    {tr.text}
+                  </ThemedText>
+                ) : null}
+              </View>
+              <ThemedText style={{ color: theme.textSecondary, fontSize: 22 }}>›</ThemedText>
+            </Pressable>
+          ))}
+        </Section>
       ) : null}
 
       {medals.length ? (
@@ -504,6 +545,8 @@ const styles = StyleSheet.create({
   bigRow: { flexDirection: 'row', alignSelf: 'stretch', marginTop: Spacing.three, maxWidth: 320, alignItems: 'stretch', justifyContent: 'center', marginHorizontal: 'auto' },
   bigRowTight: { marginTop: Spacing.two },
   sheetBody: { gap: Spacing.two, paddingBottom: Spacing.two },
+  trophy: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, minHeight: 64 },
+  trophyIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F5C451', alignItems: 'center', justifyContent: 'center' },
   sheetList: { gap: 4 },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   filter: { alignSelf: 'stretch', marginTop: Spacing.three },

@@ -94,8 +94,9 @@ Status is filled in at the end of the night's work; see the bottom section for h
 38. Bug: "I started a tournament from my account in android phone and then tried to manage it from Iphone. It shows my
     tournaments but doesnt let me manage". Fixed: the app now asks the server for this phone's access, as the website
     does. Not tested signed in.
-39. "on user profiles, we havent added tournaments awards yet. Those are importance pls add them". Needs a website
-    route (no database change); built for his yes on one website deploy.
+39. "on user profiles, we havent added tournaments awards yet. Those are importance pls add them". Built: app section
+    (published, hidden until the route is live) and the website route (branch 149546f, tested, no database change).
+    Waiting for his yes on one website deploy.
 
 ## Status
 
