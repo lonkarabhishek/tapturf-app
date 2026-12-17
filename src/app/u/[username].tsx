@@ -25,10 +25,10 @@ import { kindLabel, type MatchKind } from '@/shared/cricket/kind';
 import { Sheet } from '@/components/filter-bar';
 import { api } from '@/lib/api';
 import { readTrophies, type Trophy } from '@/shared/profile/trophies';
+import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /** A number in the profile's top card that opens its breakdown. */
 type StatKey = 'matches' | 'runs' | 'wickets';
-import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /**
  * A player's public profile, drawn by the app (no website page inside it):

@@ -13,6 +13,7 @@ import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { addOwnerPhotos, confirmPhotoRights, loadOwnerPhotos, loadPhotoRights, makeCover, removeOwnerPhoto, type AddStep, type Picked } from '@/lib/photos';
+import { askAiConsent } from '@/lib/aiConsent';
 import { PHOTO, ownerPhotoCount, ownerPhotoMessage, ownerPhotoNudge, photoCountLine } from '@/shared/my/photoMath';
 import type { AddResult, OwnerPhoto, OwnerPhotoList } from '@/shared/my/photoTypes';
 
@@ -99,6 +100,8 @@ export default function TurfPhotosScreen() {
   const add = async (from: 'gallery' | 'camera') => {
     if (busyRef.current || room <= 0) return;
     setResult(null);
+    // The check runs on Anthropic's AI: asked once before the first photo (lib/aiConsent.ts).
+    if (!(await askAiConsent('turf-photos'))) return;
     let picked: ImagePicker.ImagePickerResult;
     try {
       if (from === 'camera') {

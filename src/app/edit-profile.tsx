@@ -14,6 +14,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth';
 import { fetchProfile, type Profile } from '@/lib/me';
+import { askAiConsent } from '@/lib/aiConsent';
 import {
   AVAILABILITY_TEXT,
   checkUsername,
@@ -136,6 +137,8 @@ export default function EditProfileScreen() {
 
   const choosePhoto = async () => {
     setPhotoMsg(null);
+    // The check runs on Anthropic's AI: asked once before the first photo (lib/aiConsent.ts).
+    if (!(await askAiConsent('photo'))) return;
     let picked: ImagePicker.ImagePickerResult;
     try {
       picked = await ImagePicker.launchImageLibraryAsync({
@@ -202,7 +205,7 @@ export default function EditProfileScreen() {
           <View style={styles.flex}>
             <ThemedText type="smallBold">Profile photo</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {canUpload ? 'Every photo is checked before it shows.' : photo ? "Uploading a photo isn't available right now." : 'Shows on your profile, games and lineups.'}
+              {canUpload ? 'Every photo is checked by Anthropic’s AI before it shows.' : photo ? "Uploading a photo isn't available right now." : 'Shows on your profile, games and lineups.'}
             </ThemedText>
           </View>
         </View>

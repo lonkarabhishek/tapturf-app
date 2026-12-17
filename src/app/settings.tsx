@@ -17,6 +17,7 @@ import { BUILD } from '@/build';
 import { signOut, useSession } from '@/lib/auth';
 import { clearPhoneMatches } from '@/lib/matchShelf';
 import { haptic, setHapticsOn, useHapticsOn } from '@/lib/haptics';
+import { AI_COPY, aiConsentGiven, setAiConsent } from '@/lib/aiConsent';
 import { pushWanted, turnPushOff, turnPushOn, type PushResult } from '@/lib/push';
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/themePref';
 import { fetchPlayed, fetchProfile, type Profile } from '@/lib/me';
@@ -53,6 +54,8 @@ export default function SettingsScreen() {
   const [pushBusy, setPushBusy] = useState(false);
   // "Scored by" on scorecards you score (his "Go with all five": on by default, with a switch). null: not read yet.
   const [scorerShow, setScorerShow] = useState<boolean | null>(null);
+  // Anthropic's AI for Ask TapTurf and photo checks (lib/aiConsent.ts): off, the next use asks again.
+  const [aiOn, setAiOn] = useState(false);
   const themePref = useThemePref();
   const font = useFontPref();
 
@@ -66,6 +69,14 @@ export default function SettingsScreen() {
       on = false;
     };
   }, [session]);
+
+  useEffect(() => {
+    let on = true;
+    void aiConsentGiven().then((v) => on && setAiOn(v));
+    return () => {
+      on = false;
+    };
+  }, []);
 
   useEffect(() => {
     let on = true;
@@ -246,6 +257,21 @@ export default function SettingsScreen() {
 
       <Group title="Privacy and terms">
         <Item icon="shield" title="Privacy policy" body="What TapTurf keeps, and how to get a copy or delete your account" external onPress={() => openSite('/privacy')} />
+        <Item
+          icon="sparkle"
+          title={AI_COPY.setting}
+          body={AI_COPY.settingBody}
+          right={
+            <BallSwitch
+              value={aiOn}
+              onChange={(v) => {
+                setAiOn(v);
+                void setAiConsent(v);
+              }}
+              accessibilityLabel={AI_COPY.setting}
+            />
+          }
+        />
         <Item icon="note" title="Terms" external onPress={() => openSite('/terms')} />
       </Group>
 

@@ -11,6 +11,7 @@ import { askSignIn } from '@/components/live-panel';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { AI_COPY, aiConsentGiven, setAiConsent } from '@/lib/aiConsent';
 import { askChips, askTapTurf, type AskContext, type AskTurn } from '@/lib/ask';
 import type { AskAnswer, AskTurf, AskView } from '@/lib/askAnswer';
 import { haptic } from '@/lib/haptics';
@@ -71,9 +72,21 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [chips, setChips] = useState<string[]>([]);
+  // Nothing is sent to the AI before the player allows it on this phone (lib/aiConsent.ts, Apple 5.1.2(i)).
+  const [allowed, setAllowed] = useState<boolean | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const nextId = useRef(1);
   const key = threadKey(ctx);
+
+  useEffect(() => {
+    void aiConsentGiven().then(setAllowed);
+  }, []);
+
+  const allow = async () => {
+    haptic.tap();
+    await setAiConsent(true);
+    setAllowed(true);
+  };
 
   // The page's chat from last time, and its first questions.
   useEffect(() => {
@@ -99,7 +112,7 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
 
   const send = async (q: string, at: { lat: number; lng: number } | null = null) => {
     const question = q.trim();
-    if (!question || busy) return;
+    if (!question || busy || !allowed) return;
     setText('');
     setBusy(true);
     const id = nextId.current++;
@@ -142,7 +155,8 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
   };
 
   const last = msgs[msgs.length - 1];
-  const next = last?.a ? last.a.followups : msgs.length ? [] : chips;
+  const next = !allowed ? [] : last?.a ? last.a.followups : msgs.length ? [] : chips;
+  const canType = allowed === true && !busy;
 
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -169,7 +183,38 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
           </View>
 
           <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-            {!msgs.length ? (
+            {allowed === false ? (
+              <View style={[styles.consent, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityLabel="Before you ask">
+                <View style={[styles.bigSpark, styles.selfCenter, { backgroundColor: Brand.lilac }]}>
+                  <Icon name="sparkle" size={28} color={Brand.onAccent} />
+                </View>
+                <ThemedText type="subtitle" style={styles.center}>
+                  Before you ask
+                </ThemedText>
+                <ThemedText type="smallBold" style={styles.center}>
+                  {AI_COPY.title}
+                </ThemedText>
+                <ThemedText type="small">{AI_COPY.ask}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {AI_COPY.more}
+                </ThemedText>
+                <Pressable onPress={() => void WebBrowser.openBrowserAsync('https://www.tapturf.in/privacy').catch(() => {})} accessibilityRole="link" hitSlop={8}>
+                  <ThemedText type="smallBold" style={{ color: theme.link }}>
+                    Read the privacy policy
+                  </ThemedText>
+                </Pressable>
+                <View style={styles.consentBtns}>
+                  <Pressable onPress={onClose} accessibilityRole="button" style={[styles.consentBtn, { borderColor: theme.border, borderWidth: 1 }]}>
+                    <ThemedText type="smallBold">Not now</ThemedText>
+                  </Pressable>
+                  <Pressable onPress={() => void allow()} accessibilityRole="button" style={[styles.consentBtn, { backgroundColor: theme.primary }]}>
+                    <ThemedText style={styles.mineText}>Allow</ThemedText>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {!msgs.length && allowed ? (
               <View style={styles.welcome}>
                 <View style={[styles.bigSpark, { backgroundColor: Brand.lilac }]}>
                   <Icon name="sparkle" size={28} color={Brand.onAccent} />
@@ -233,7 +278,7 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
               </View>
             ) : null}
             <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-              Answers are written by AI from what is on TapTurf, and can be wrong. Check with the turf before you go.
+              Answers are written by Claude, Anthropic’s AI, from what is on TapTurf, and can be wrong. Check with the turf before you go.
             </ThemedText>
           </ScrollView>
 
@@ -241,8 +286,9 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="Ask a question"
+              placeholder={allowed === false ? 'Allow above to ask' : 'Ask a question'}
               placeholderTextColor={theme.textSecondary}
+              editable={allowed === true}
               maxLength={160}
               returnKeyType="send"
               onSubmitEditing={() => void send(text)}
@@ -252,10 +298,10 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
             />
             <Pressable
               onPress={() => void send(text)}
-              disabled={busy || text.trim().length < 2}
+              disabled={!canType || text.trim().length < 2}
               accessibilityRole="button"
               accessibilityLabel="Send"
-              style={[styles.send, { backgroundColor: theme.primary }, (busy || text.trim().length < 2) && styles.dim]}>
+              style={[styles.send, { backgroundColor: theme.primary }, (!canType || text.trim().length < 2) && styles.dim]}>
               <Icon name="sparkle" size={18} color="#fff" />
             </Pressable>
           </View>
@@ -797,4 +843,8 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, minHeight: 46, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 16, fontSize: 16 },
   send: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  consent: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two, alignItems: 'stretch', marginBottom: Spacing.three },
+  selfCenter: { alignSelf: 'center' },
+  consentBtns: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.one },
+  consentBtn: { flex: 1, minHeight: 48, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.three },
 });

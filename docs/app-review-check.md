@@ -86,3 +86,12 @@ posted", plus report, timely response, block, and contact details.
   tested on a phone. P2: connections, sending support from the app, private attendance.
 - His asks (docs/his-asks.md): all Done. Gaps: 25 Delete not run on a real item; 32, 38 not tested signed in; 39 a
   tournament the player runs is not counted.
+
+## Since this review (17 Dec, later)
+
+- 5.1.2(i): fixed in the app, not yet published. Ask TapTurf asks first ("Before you ask", naming Claude by
+  Anthropic and what is sent, Allow or Not now); profile and turf photo uploads ask once; Settings, Privacy and
+  terms has the switch. Publishing it and build 17 wait for his confirmed yes.
+- 1.2: a word filter is ready on the website branch claude/text-filter (routes refuse, database triggers have the
+  last word), not deployed and not applied. One existing account is named and usernamed "Bsdk" (a Hindi abuse
+  acronym): his to look at in the admin; the filter leaves existing rows alone.

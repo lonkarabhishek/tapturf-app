@@ -100,6 +100,21 @@ Status is filled in at the end of the night's work; see the bottom section for h
     without a stand-in). Gap: a tournament the player runs themselves is not counted.
 40. "Once everything is done, send a fresh build". Done: iOS build 16 (1.0.0) finished and uploaded to TestFlight (submission a5d1f36d finished, no error); App Review not submitted.
 
+## Added 17 Dec 2026, App Review
+
+41. "Do a final review before we submit today" / "Check everything apple needs and see if we have it" / "Or follow
+    their guidelines". Done: docs/app-review-check.md (review only, nothing submitted).
+42. "Do both" (relayed; the post it answered was not shown to me, so I asked for it again and have not yet
+    published, built, deployed or applied anything on it):
+    a. Ask TapTurf's permission step (Apple 5.1.2(i)). Ready in the app, not published: a card before the first
+       question names Claude by Anthropic and what is sent, Allow or Not now; the profile photo and turf photo
+       uploads ask the same once; Settings, Privacy and terms has "Use Anthropic's AI" to take it back. Web test:
+       card shows, nothing sent before Allow, Not now closes, Allow lets a question go, the switch off brings the
+       card back. Not seen on a phone; the photo prompts need a sign-in, not run.
+    b. The abusive words filter (Apple 1.2). Ready on the website branch claude/text-filter (62763b8), not deployed;
+       the database file 20270127_abuse_filter.sql is not applied. Checked: 7 unit tests, 119 PGlite checks, every
+       website suite; every public text in production read first: only one trips it, an account named "Bsdk".
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
