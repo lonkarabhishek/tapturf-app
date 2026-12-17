@@ -89,9 +89,20 @@ posted", plus report, timely response, block, and contact details.
 
 ## Since this review (17 Dec, later)
 
-- 5.1.2(i): fixed in the app, not yet published. Ask TapTurf asks first ("Before you ask", naming Claude by
-  Anthropic and what is sent, Allow or Not now); profile and turf photo uploads ask once; Settings, Privacy and
-  terms has the switch. Publishing it and build 17 wait for his confirmed yes.
-- 1.2: a word filter is ready on the website branch claude/text-filter (routes refuse, database triggers have the
-  last word), not deployed and not applied. One existing account is named and usernamed "Bsdk" (a Hindi abuse
-  acronym): his to look at in the admin; the filter leaves existing rows alone.
+- 5.1.2(i): fixed. Ask TapTurf asks first ("Before you ask", naming Claude by Anthropic and what is sent, Allow or
+  Not now); profile and turf photo uploads ask once; Settings, Privacy and terms has the switch. Published (EAS
+  update e9060d51) and in iOS build 17 (uploaded to App Store Connect; not submitted for review).
+- 1.2: fixed. The word filter is live on tapturf.in (deploy 62763b8) and in the database (20270127 applied):
+  routes refuse with a plain message, database triggers have the last word. One existing account is named and
+  usernamed "Bsdk" (a Hindi abuse acronym): his to look at in the admin; the filter leaves existing rows alone.
+
+## Left before submitting (all his, in App Store Connect or on his iPhone)
+
+1. Attach build 17 (not 15 or 16) once Apple shows it processed.
+2. Screenshots from build 17; retake screenshot 2.
+3. Copyright: "2026 TapTurf" or "2026 Abhishek Lonkar".
+4. App Privacy: enter the draft; settle its two [Check] rows.
+5. Age rating questionnaire (user-generated content: Yes); content rights: Yes.
+6. Review contact and notes (guest mode, Apple sign-in, where Report, Block and Delete account are, that Ask
+   TapTurf asks before sending anything to Anthropic, and that typed text is filtered).
+7. On his iPhone with TestFlight build 17: sign in with Apple, each tab, a toss, a score, Ask TapTurf's card.

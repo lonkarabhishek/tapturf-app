@@ -107,14 +107,16 @@ Status is filled in at the end of the night's work; see the bottom section for h
 42. "Do both", then confirmed in full: "Yes to both items from the final review ... App Store submission stays
     paused".
     a. Ask TapTurf's permission step (Apple 5.1.2(i)). Done: published (EAS update group e9060d51) and in iOS build
-       17 (EAS 2c2cec10, uploading to TestFlight; not submitted for review). A card before the first
+       17 (EAS 2c2cec10, finished 08:03 UTC, uploaded to App Store Connect, submission 66c1abc5 finished with no
+       error; not submitted for review). A card before the first
        question names Claude by Anthropic and what is sent, Allow or Not now; the profile photo and turf photo
        uploads ask the same once; Settings, Privacy and terms has "Use Anthropic's AI" to take it back. Web test:
        card shows, nothing sent before Allow, Not now closes, Allow lets a question go, the switch off brings the
        card back. Not seen on a phone; the photo prompts need a sign-in, not run.
-    b. The abusive words filter (Apple 1.2). Ready on the website branch claude/text-filter (62763b8). Not live:
-       the auto mode permission check blocked the push to main (the production deploy), so the database file
-       20270127_abuse_filter.sql is not applied either. Waiting for him to allow the deploy in this session. Checked: 7 unit tests, 119 PGlite checks, every
+    b. The abusive words filter (Apple 1.2). Done (his "Yes, deploy the website abusive words filter and apply the
+       database file"): website 62763b8 deployed to tapturf.in (READY), then 20270127_abuse_filter.sql applied; in
+       production every function's md5 matches the tested copy, 16 triggers are on, the 37 shared cases answer the
+       same, and the Terms line is live. Not run for real: a refused post on production (that would write real data). Checked: 7 unit tests, 119 PGlite checks, every
        website suite; every public text in production read first: only one trips it, an account named "Bsdk".
 
 ## Status
