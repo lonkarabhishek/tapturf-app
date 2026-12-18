@@ -18,10 +18,9 @@
       },
       "usesAppleSignIn": true,
       "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.in.tapturf.app"
-        ]
-      }
+        "com.apple.security.application-groups": ["group.in.tapturf.app"]
+      },
+      "associatedDomains": ["applinks:www.tapturf.in"]
     },
     "android": {
       "adaptiveIcon": {
@@ -31,7 +30,46 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "in.tapturf.app"
+      "package": "in.tapturf.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "www.tapturf.in",
+              "pathPrefix": "/turf/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.tapturf.in",
+              "pathPrefix": "/game/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.tapturf.in",
+              "pathPrefix": "/u/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.tapturf.in",
+              "pathPrefix": "/live/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.tapturf.in",
+              "pathPrefix": "/tournament/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.tapturf.in",
+              "pathPrefix": "/auction/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "static",

@@ -126,6 +126,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     table itself has the final word."), turfs and games keep the turf line. The app has no Ask on auction screens,
     so nothing changed there. Web test on the Tri-Series match and tournament and the Turfs tab. Text only, as an
     update; no new build.
+44. (18 Dec) "Yes, start on it": tapturf.in links open the app when it is installed (iPhone universal links,
+    Android App Links). Done in code, not live: app.json claims www.tapturf.in (associatedDomains; an Android
+    verified link filter for /turf, /game, /u, /live, /tournament, /auction); src/lib/appLink.ts turns the three
+    website-only pages into the nearest screen (Host a game, an auction's big screen, an owner's bid link with its
+    token); website branch claude/app-links adds /.well-known/assetlinks.json (upload key; the Play key to add).
+    Waiting on him: the Associated Domains tick for in.tapturf.app, the Play App Signing SHA-256, his yes to the
+    website deploy, and to new builds (iOS needs one more Apple review).
 
 ## Status
 
