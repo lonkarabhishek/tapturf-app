@@ -155,6 +155,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     who is tagged and plays counts by that name. App: web test on the real Tri-Series, Best Bowler now shows
     @pratikluniya with his photo; MVP and Best Fielder unchanged. Website: branch claude/owner-awards f7d7f14, suites
     pass; his profile's award shows once it is deployed (cached up to 10 minutes). Nothing published or deployed.
+48. (19 Dec) "Broo check this auction. Players doesnt look right" (KPL season 8 mini auction, 7hsxkkawt9cc). Cause:
+    the website's player import read any file that wasn't an Excel workbook as CSV text, so a picture (most likely
+    an AI-made image with content-credential data inside) became 400 junk "players" (353 with broken characters or
+    markup). Not the app (it has no import). Fixed on website branch claude/import-guard (2e19709, 8cf1bd1):
+    pictures and PDFs refused before reading, picture-like text refused, junk rows skipped, and the server refuses
+    such names. Auction suite 104 pass. Not deployed; the auction's data untouched (his call: organiser redoes it, or
+    a database clean-up on his word).
 
 ## Status
 
