@@ -142,6 +142,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     with the turf filled in: "Something here is wrong" or "I own it: take it off TapTurf"). Web test: Pune tab with
     unclaimed turfs and no rating or price on them, no image anywhere that is not an owner's, the unclaimed page,
     the claim link (/my?claim=<id>&owner=1), the report sheet, and a claimed turf's full page unchanged.
+46. (19 Dec, his iPhone screenshot) "when searching, its not pulling user pics. I know Pratik Luniya has pic".
+    Cause: Search's People rows always drew the plain person icon; the search answer already carried each
+    player's photo. Fixed: the row shows the photo, or the player's initial when there is none (src/app/search.tsx,
+    a lead picture on me-parts Line). Web test with a stand-in sign-in and a stand-in answer (photo shown, initial
+    shown). Not published: waiting for his OK, together with item 45.
 
 ## Status
 

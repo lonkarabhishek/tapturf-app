@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert as RNAlert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -87,6 +87,7 @@ export function Line({
   href,
   tagColor,
   icon,
+  lead,
   bodyLines = 2,
   onDelete,
 }: {
@@ -96,6 +97,8 @@ export function Line({
   href?: Href;
   tagColor?: string;
   icon?: IconName;
+  /** A picture in the icon's place (a player's photo in Search); the icon shows when there is none. */
+  lead?: ReactNode;
   bodyLines?: number;
   /** The scorer's or organiser's own item: a Delete under it (the site owner, 16 Dec 2026: delete "in the same first screen"). */
   onDelete?: () => void;
@@ -108,7 +111,9 @@ export function Line({
       accessibilityRole={href ? 'button' : undefined}
       accessibilityLabel={title}
       style={({ pressed }) => [styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-      {icon ? (
+      {lead ? (
+        <View style={styles.lineLead}>{lead}</View>
+      ) : icon ? (
         <View style={[styles.lineIcon, { backgroundColor: theme.backgroundSelected }]}>
           <Icon name={icon} size={18} color={theme.text} />
         </View>
@@ -189,6 +194,7 @@ export const partStyles = StyleSheet.create({
   emptyIcon: { fontSize: 30, lineHeight: 38 },
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three },
   lineIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  lineLead: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   chev: { fontSize: 24, lineHeight: 26 },
   del: { minHeight: 44, minWidth: 52, alignItems: 'center', justifyContent: 'center' },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

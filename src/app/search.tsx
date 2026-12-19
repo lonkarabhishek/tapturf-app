@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { TextField } from '@/components/inputs';
 import { askSignIn } from '@/components/live-panel';
 import { cap, dayWords, Empty, Line, Section } from '@/components/me-parts';
+import { Avatar } from '@/components/player-stats-sheet';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -180,7 +181,8 @@ export default function SearchScreen() {
       ) : peopleHits.length ? (
         <Section title="People" right={String(peopleHits.length)}>
           {peopleHits.map((p) => (
-            <Line key={p.u} icon="user" title={p.name} body={`@${p.u}`} href={`/u/${p.u}`} />
+            // The player's photo from the search answer (the default picture with their initial when they have none).
+            <Line key={p.u} icon="user" lead={<Avatar name={p.name} photo={p.photo} size={42} />} title={p.name} body={`@${p.u}`} href={`/u/${p.u}`} />
           ))}
         </Section>
       ) : null}
