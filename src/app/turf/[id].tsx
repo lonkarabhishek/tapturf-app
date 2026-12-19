@@ -1,7 +1,7 @@
-import * as WebBrowser from 'expo-web-browser';
 import { AskButton } from '@/components/ask-panel';
 import { Image } from 'expo-image';
 import { SportScene } from '@/components/sport-scene';
+import { UnclaimedTurf } from '@/components/unclaimed-turf';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
@@ -11,7 +11,6 @@ import { Text } from '@/components/app-text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Loading, Notice } from '@/components/notice';
-import { Button } from '@/components/button';
 import { SlotAskSheet } from '@/components/slot-ask-sheet';
 import { RequestSheet } from '@/components/request-sheet';
 import { ReviewSheet } from '@/components/review-sheet';
@@ -280,25 +279,10 @@ function TurfView() {
     for (const f of turf.formats.slice(0, 4)) facts.push(`${cap(f)}`);
   }
 
-  // A turf its owner has not claimed is not shown in the app (the site owner, 16 Dec 2026: the app lists claimed turfs
-  // only). Reached from a game, Ask, an old favourite or a link, it says so and opens the website's page instead.
-  if (turf && turf.claimed !== true)
-    return (
-      <View style={[styles.flex, styles.notHere, { backgroundColor: theme.background }]}>
-        <Stack.Screen options={{ title: name }} />
-        <Notice
-          title={`${name} isn't on the app yet`}
-          body={`${turf.address ? `${turf.address}. ` : ''}Its details are on tapturf.in. Directions open your maps app.`}
-          actionLabel="Open on tapturf.in"
-          onRetry={() => void WebBrowser.openBrowserAsync(pageUrl)}
-        />
-        {turf.lat != null && turf.lng != null ? (
-          <View style={styles.notHereBtn}>
-            <Button label="Directions" variant="secondary" onPress={() => directions(turf)} />
-          </View>
-        ) : null}
-      </View>
-    );
+  // A turf its owner has not claimed (the site owner, 19 Dec 2026: "Do the safe version" of listing every turf): its
+  // public listing facts only, drawn with its sport, with Claim this turf and Report or remove this listing
+  // (src/components/unclaimed-turf.tsx). Never a photo, never its Google copy.
+  if (turf && turf.claimed !== true) return <UnclaimedTurf turf={turf} id={turf.id} name={name} />;
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
@@ -893,8 +877,6 @@ function ReviewCard({ r, votedOn }: { r: Review; votedOn: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  notHere: { padding: Spacing.four, justifyContent: 'center' },
-  notHereBtn: { flexDirection: 'row', marginTop: Spacing.three },
   askRow: { flexDirection: 'row', marginTop: 6 },
   reviewActions: { flexDirection: 'row', gap: Spacing.four, marginTop: 4 },
   slotOff: { opacity: 0.55 },

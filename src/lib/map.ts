@@ -31,11 +31,12 @@ export function loadMapTurfs(): Promise<MapTurf[] | null> {
     const out: MapTurf[] = [];
     for (const raw of r.body.turfs) {
       const t = toMapTurf(raw);
-      // Only turfs their owners have claimed (the site owner, 16 Dec 2026: "in the turfs section on the app, only
-      // show which are claimed"). The rest stay in the database and on the website; the app's browsing leaves them out.
-      if (t && t.claimed && !seen.has(t.k)) {
+      // Every active turf (the site owner, 19 Dec 2026: "Do the safe version"; from 16 Dec to then the app listed
+      // claimed turfs only). An unclaimed one shows its sport drawn, never a photo (withOwnerPhotos below), and its page
+      // is src/components/unclaimed-turf.tsx.
+      if (t && !seen.has(t.k)) {
         seen.add(t.k);
-        out.push(t);
+        out.push(t.claimed ? t : listingOnly(t));
       }
     }
     return withOwnerPhotos(out);
@@ -44,9 +45,18 @@ export function loadMapTurfs(): Promise<MapTurf[] | null> {
 }
 
 /**
- * The map's list carries one photo per turf, its cover, which for most claimed turfs is a copy of a Google photo
- * the app does not show (src/lib/turfPhotos.ts). The app lists only claimed turfs (a few dozen), so it reads their
- * photos once and shows each one's first owner-uploaded photo instead; none, and the tile keeps its placeholder.
+ * An unclaimed turf as the app shows it: its name, place, sports and pin. Its rating, prices and photo come from
+ * copies of other sites' listings (Google's among them), so they are dropped here, once, for every list and the map.
+ */
+export function listingOnly(t: MapTurf): MapTurf {
+  return { ...t, rating: null, reviews: 0, hourly: null, reported: null, photo: null };
+}
+
+/**
+ * The map's list carries one photo per turf, its cover, which for most turfs is a copy of a Google photo the app
+ * does not show (src/lib/turfPhotos.ts). Only a claimed turf (a few dozen) can have an owner's photo, so the claimed
+ * ones' photos are read once and each shows its first cleared owner photo; every other turf, claimed or not, keeps
+ * its drawn sport. An unclaimed turf's cover is never shown.
  */
 async function withOwnerPhotos(list: MapTurf[]): Promise<MapTurf[]> {
   if (!list.length) return list;
@@ -60,9 +70,9 @@ async function withOwnerPhotos(list: MapTurf[]): Promise<MapTurf[]> {
         if (r.slug) own.set(r.slug, first);
       }
     }
-    return list.map((t) => ({ ...t, photo: own.get(t.k) ?? (isOwnerPhoto(t.photo) ? t.photo : null) }));
+    return list.map((t) => ({ ...t, photo: t.claimed ? (own.get(t.k) ?? (isOwnerPhoto(t.photo) ? t.photo : null)) : null }));
   } catch {
-    return list;
+    return list.map((t) => ({ ...t, photo: t.claimed && isOwnerPhoto(t.photo) ? t.photo : null }));
   }
 }
 

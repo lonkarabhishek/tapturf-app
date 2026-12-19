@@ -133,6 +133,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     token); website branch claude/app-links adds /.well-known/assetlinks.json (upload key; the Play key to add).
     Waiting on him: the Associated Domains tick for in.tapturf.app, the Play App Signing SHA-256, his yes to the
     website deploy, and to new builds (iOS needs one more Apple review).
+45. (19 Dec) "Bro tell me if we show all turfs now on the app. Will it be a problem?", then "Do the safe version".
+    Done in code, not published (his OK first): the Turfs tab, search, map, trending and nearby lists show every
+    active turf (4,333 on 19 Dec, 21 claimed). Claimed turfs are as before (cleared owner photos). Unclaimed turfs
+    show only name, area, address, sports and a map pin, drawn with their sport; their copied rating, prices and
+    photo are dropped in one place (src/lib/map.ts listingOnly), and their page (src/components/unclaimed-turf.tsx)
+    has Claim this turf (the website's claim flow) and Report or remove this listing (an email to info@tapturf.in
+    with the turf filled in: "Something here is wrong" or "I own it: take it off TapTurf"). Web test: Pune tab with
+    unclaimed turfs and no rating or price on them, no image anywhere that is not an owner's, the unclaimed page,
+    the claim link (/my?claim=<id>&owner=1), the report sheet, and a claimed turf's full page unchanged.
 
 ## Status
 

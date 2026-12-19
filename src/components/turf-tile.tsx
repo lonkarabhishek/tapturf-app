@@ -90,7 +90,14 @@ export function TurfTile({ t, badge, width }: { t: Placed; badge?: string | null
           {[away, place].filter(Boolean).join(' · ')}
         </ThemedText>
         <ThemedText type="small" numberOfLines={1}>
-          {price ? <Text style={{ fontWeight: 800, color: theme.text }}>{price}</Text> : <Text style={{ color: theme.textSecondary }}>Call for prices</Text>}
+          {price ? (
+            <Text style={{ fontWeight: 800, color: theme.text }}>{price}</Text>
+          ) : t.claimed ? (
+            <Text style={{ color: theme.textSecondary }}>Call for prices</Text>
+          ) : (
+            // An unclaimed turf: what you can play there (src/lib/map.ts listingOnly drops its copied prices and rating).
+            <Text style={{ color: theme.textSecondary }}>{t.sports.slice(0, 3).join(' · ') || 'Turf'}</Text>
+          )}
         </ThemedText>
       </View>
     </Pressable>
