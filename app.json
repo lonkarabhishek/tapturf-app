@@ -20,7 +20,8 @@
       "entitlements": {
         "com.apple.security.application-groups": ["group.in.tapturf.app"]
       },
-      "associatedDomains": ["applinks:www.tapturf.in"]
+      "associatedDomains": ["applinks:www.tapturf.in"],
+      "version": "1.0.1"
     },
     "android": {
       "adaptiveIcon": {
@@ -125,9 +126,7 @@
         "projectId": "acc4d03a-f381-4158-9c8f-9550570a9b01"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/acc4d03a-f381-4158-9c8f-9550570a9b01"
     }
