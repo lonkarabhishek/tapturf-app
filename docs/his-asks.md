@@ -169,7 +169,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     id check 1 to 30; four functions with only their numbers changed, md5-guarded; PGlite 82 checks). App: shared
     auction files copied (30 teams, 500 a sheet); app lists stack, so 30 teams fit (web test with a stand-in
     30-team auction, no sideways overflow). Unchanged: 500 players in all, 300 waiting registrations. Tournaments
-    still take 16 teams.
+    still take 16 teams. Live 19 Dec: website deployed, database file applied and checked, app update e83fa938.
 
 ## Status
 
