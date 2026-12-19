@@ -134,7 +134,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     Waiting on him: the Associated Domains tick for in.tapturf.app, the Play App Signing SHA-256, his yes to the
     website deploy, and to new builds (iOS needs one more Apple review).
 45. (19 Dec) "Bro tell me if we show all turfs now on the app. Will it be a problem?", then "Do the safe version".
-    Done in code, not published (his OK first): the Turfs tab, search, map, trending and nearby lists show every
+    Done, published 19 Dec (update 7d8972d5): the Turfs tab, search, map, trending and nearby lists show every
     active turf (4,333 on 19 Dec, 21 claimed). Claimed turfs are as before (cleared owner photos). Unclaimed turfs
     show only name, area, address, sports and a map pin, drawn with their sport; their copied rating, prices and
     photo are dropped in one place (src/lib/map.ts listingOnly), and their page (src/components/unclaimed-turf.tsx)
@@ -146,7 +146,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     Cause: Search's People rows always drew the plain person icon; the search answer already carried each
     player's photo. Fixed: the row shows the photo, or the player's initial when there is none (src/app/search.tsx,
     a lead picture on me-parts Line). Web test with a stand-in sign-in and a stand-in answer (photo shown, initial
-    shown). Not published: waiting for his OK, together with item 45.
+    shown). Published 19 Dec (update 7d8972d5).
 47. (19 Dec) "Pratik Luniya was an owner of a team in this tournament and he was also best bowler. He doesnt look
     tagged and also his profile doesnt show the award". Cause: award names were matched to profiles through the
     auction's players only, never its team owners (the app's tagForName, and the website's profile awards,
