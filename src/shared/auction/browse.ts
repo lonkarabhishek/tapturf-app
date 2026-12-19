@@ -1,4 +1,5 @@
 // Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/auction/browse.ts at 9f93c54. Keep in step with it.
+import { MAX_TEAMS } from "./types";
 import { hostOf, type AuctionHost } from "./host";
 import { AT_WORD, atLabel, atState, indiaDay, readAt } from "./when";
 
@@ -92,7 +93,7 @@ export function toCard(x: unknown): BrowseAuction | null {
     name,
     status: o.status,
     paused: o.status === "live" && o.paused === true,
-    teams: count(o.teams, 16),
+    teams: count(o.teams, MAX_TEAMS),
     players,
     sold: Math.min(count(o.sold, 500), players),
     at: readAt(o.at),

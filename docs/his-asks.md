@@ -162,6 +162,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     pictures and PDFs refused before reading, picture-like text refused, junk rows skipped, and the server refuses
     such names. Auction suite 104 pass. Not deployed; the auction's data untouched (his call: organiser redoes it, or
     a database clean-up on his word).
+49. (19 Dec) "Allow 30 teams to be in an auction asap / On every platform", "Deploy asap", "Yes, the migration can
+    drop and re-add auction_teams_id_check to allow 30 teams", "Also adding players shouldnt have problems /
+    Atleast 500 players should be able to add". Website commit ecb07d7 (MAX_TEAMS 30, sheet 500, desk route 200 KB,
+    big screen strip three rows over 16, poster three columns), database file 20270128_auction_30_teams.sql (team
+    id check 1 to 30; four functions with only their numbers changed, md5-guarded; PGlite 82 checks). App: shared
+    auction files copied (30 teams, 500 a sheet); app lists stack, so 30 teams fit (web test with a stand-in
+    30-team auction, no sideways overflow). Unchanged: 500 players in all, 300 waiting registrations. Tournaments
+    still take 16 teams.
 
 ## Status
 
