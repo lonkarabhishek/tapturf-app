@@ -66,13 +66,17 @@ export function withSquads(m: Match, s: Squads | null): Match {
 }
 
 /**
- * The profile username for a player named on a tournament card (an award winner), from the tournament's auction: only
- * when exactly one auction player has that name and that player is tagged with a public profile (a name two players
- * share opens nobody's profile).
+ * The profile username for a player named on a tournament card (an award winner), from the tournament's auction: the
+ * people the auction knows by that name are its players and the owners of its teams who also play (the site owner,
+ * 19 Dec 2026: an owner who was the Tri-Series' best bowler was not linked). Only when exactly one of them has the
+ * name and that one is tagged with a public profile (a name two people share opens nobody's profile).
  */
 export function tagForName(s: Squads | null, name: string | null | undefined): string | null {
   if (!s || !name) return null;
   const key = name.trim().toLowerCase();
-  const hits = s.auction.players.filter((p) => p.name.trim().toLowerCase() === key);
-  return hits.length === 1 ? (s.players[hits[0].id]?.u ?? null) : null;
+  const people: (string | null)[] = [
+    ...s.auction.players.filter((p) => p.name.trim().toLowerCase() === key).map((p) => s.players[p.id]?.u ?? null),
+    ...s.auction.teams.filter((t) => !!t.owner && t.owner.trim().toLowerCase() === key && s.plays.includes(t.id)).map((t) => s.owners[t.id]?.u ?? null),
+  ];
+  return people.length === 1 ? people[0] : null;
 }

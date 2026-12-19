@@ -147,6 +147,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     player's photo. Fixed: the row shows the photo, or the player's initial when there is none (src/app/search.tsx,
     a lead picture on me-parts Line). Web test with a stand-in sign-in and a stand-in answer (photo shown, initial
     shown). Not published: waiting for his OK, together with item 45.
+47. (19 Dec) "Pratik Luniya was an owner of a team in this tournament and he was also best bowler. He doesnt look
+    tagged and also his profile doesnt show the award". Cause: award names were matched to profiles through the
+    auction's players only, never its team owners (the app's tagForName, and the website's profile awards,
+    lib/profile/trophies.server.ts namesIn); the stats already counted playing owners. All three Tri-Series owners
+    (Pratik Luniya, Ravindra Parate, Maulik Vadnere) are tagged and marked as playing. Fixed in both: a team owner
+    who is tagged and plays counts by that name. App: web test on the real Tri-Series, Best Bowler now shows
+    @pratikluniya with his photo; MVP and Best Fielder unchanged. Website: branch claude/owner-awards f7d7f14, suites
+    pass; his profile's award shows once it is deployed (cached up to 10 minutes). Nothing published or deployed.
 
 ## Status
 
