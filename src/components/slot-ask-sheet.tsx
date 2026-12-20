@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Sheet } from '@/components/filter-bar';
+import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -49,6 +50,13 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
   const [day, setDay] = useState(0);
   const [start, setStart] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<(typeof MINUTES)[number]>(60);
+  // First, every time the sheet opens: what this is and is not (ASK_COPY.notice*), then the form.
+  const [notice, setNotice] = useState(true);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setNotice(true);
+  }
   // A free hour tapped on the turf page arrives already chosen (no finding it again).
   const [seenPick, setSeenPick] = useState(pick);
   if (pick !== seenPick) {
@@ -111,6 +119,35 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
     countSlotAsk({ turf: turfId, date, hour: Math.floor(m / 60), minute: m % 60, minutes, sport: sport?.toLowerCase() ?? null, players });
     void Linking.openURL(`https://wa.me/${whatsapp.digits}?text=${encodeURIComponent(text)}`).catch(() => {});
   };
+
+  if (notice)
+    return (
+      <Sheet title={C.noticeTitle} open={open} onClose={onClose}>
+        <View style={styles.body}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.center} numberOfLines={1}>
+            {turfName}
+          </ThemedText>
+          {(
+            [
+              ['chat', C.noticeWhat, theme.text],
+              ['warning', C.noticeNot, theme.warning],
+              ['check', C.noticeYes, theme.text],
+            ] as const
+          ).map(([icon, line, tone]) => (
+            <View key={line} style={styles.noticeLine}>
+              <Icon name={icon} size={20} color={tone} />
+              <ThemedText style={styles.noticeText}>{line}</ThemedText>
+            </View>
+          ))}
+          <Button label={C.noticeOk} onPress={() => setNotice(false)} />
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={C.noticeCancel} hitSlop={6} style={styles.just}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              {C.noticeCancel}
+            </ThemedText>
+          </Pressable>
+        </View>
+      </Sheet>
+    );
 
   return (
     <Sheet title={C.title} open={open} onClose={onClose}>
@@ -235,4 +272,6 @@ const styles = StyleSheet.create({
   stepText: { fontSize: 20, fontWeight: '700' },
   count: { minWidth: 64, textAlign: 'center', fontWeight: '700' },
   just: { alignSelf: 'center', paddingVertical: Spacing.one },
+  noticeLine: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start', paddingVertical: 2 },
+  noticeText: { flex: 1, fontSize: 16, lineHeight: 22 },
 });

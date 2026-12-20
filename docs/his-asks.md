@@ -171,6 +171,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     30-team auction, no sideways overflow). Unchanged: 500 players in all, 300 waiting registrations. Tournaments
     still take 16 teams. Live 19 Dec: website deployed, database file applied and checked, app update e83fa938.
 
+50. (20 Dec, relayed) "Ask for a Slot option make it very clear when user taps that this is just enquiry and not
+    availability of turfs. Give a good popup before they see. Do this on priority". Done on website branch
+    claude/slot-ask-notice (09cb816) and in the app (notice before the form, every tap). Tested in a browser on both.
+    Not deployed or published yet: waiting for his yes.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and

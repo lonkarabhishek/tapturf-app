@@ -1,4 +1,4 @@
-// Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/slotAsk/copy.ts at 9f93c54. Keep in step with it.
+// Copied from the website repo lonkarabhishek/turfer, tapturf-next/lib/slotAsk/copy.ts at the Ask for a slot notice (branch claude/slot-ask-notice). Keep in step with it.
 /**
  * The words of "Ask for a slot" a player reads on TapTurf: the turf
  * page's button and the sheet (components/turf/SlotAskSheet.tsx). They ask
@@ -40,4 +40,15 @@ export const ASK_COPY = {
   /** In the lead's place, back from that sign-in. */
   back: "You're signed in. Send your message.",
   hours: (minutes: number) => (minutes === 60 ? '1 h' : minutes === 90 ? '1.5 h' : `${minutes / 60} h`),
+  /**
+   * Shown first, every time the sheet opens from the button (the site owner, 20 Dec 2026: "Ask for a Slot option make
+   * it very clear when user taps that this is just enquiry and not availability of turfs. Give a good popup before they
+   * see"). Not shown again on the way back from the sign-in, where the player already saw it.
+   */
+  noticeTitle: 'Just a question to the turf',
+  noticeWhat: 'This sends the turf a WhatsApp message asking if your time is free.',
+  noticeNot: "It does not hold the slot or confirm it. The times you pick from are just times to ask about. They don't mean the turf is free then.",
+  noticeYes: 'The slot is yours only when the turf replies yes.',
+  noticeOk: 'OK, ask the turf',
+  noticeCancel: 'Cancel',
 } as const;
