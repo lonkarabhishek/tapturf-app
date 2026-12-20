@@ -19,7 +19,7 @@ import { haptic } from '@/lib/haptics';
 import { fetchLastUpdates, fetchLiveBrowse, LIVE_POLL_MS, QUIET_MATCH_MS, stampText, type LiveBrowse, type LiveMatch } from '@/lib/live';
 import { useNow } from '@/components/game-parts';
 import type { IconName } from '@/components/icons';
-import type { BrowseTournament } from '@/lib/tournament';
+import { nextMatchLine, type BrowseTournament } from '@/lib/tournament';
 import { readAuctionBrowse, type BrowseAuction } from '@/shared/auction/browse';
 import { dayLabel, timeLabel } from '@/shared/tournament/format';
 
@@ -95,7 +95,7 @@ export function MatchCard({ m, paused, stamp }: { m: LiveMatch; paused?: boolean
 function TournamentCard({ t, stamp }: { t: BrowseTournament; stamp?: string | null }) {
   const theme = useTheme();
   const done = tournamentDone(t);
-  const next = t.next ? `Next: ${t.next.home} vs ${t.next.away}${t.next.day ? ` · ${dayLabel(t.next.day)}` : ''}${t.next.time ? ` ${timeLabel(t.next.time)}` : ''}` : null;
+  const next = nextMatchLine(t, t.next ? [t.next.day ? dayLabel(t.next.day) : null, t.next.time ? timeLabel(t.next.time) : null].filter(Boolean).join(' ') : '');
   const share = t.total > 0 ? Math.min(1, t.played / t.total) : 0;
   return (
     <Pressable

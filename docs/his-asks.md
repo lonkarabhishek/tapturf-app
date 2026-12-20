@@ -182,6 +182,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     #turf-listings) and the app's unclaimed page. Not deployed or published yet: waiting for his yes.
 52. (20 Dec, relayed) Whether his own phone numbers show anywhere on TapTurf, and to remove them if so. Checked read
     only and reported to him (the numbers are deliberately not written here: this repo is public). Nothing changed yet.
+53. (20 Dec, relayed) "Bro see this bug where if next match is not fixed yet, it shows null vs null" (with a
+    screenshot of Nashik Premier League S3 on the Live tab). Fixed in the app, not published yet (waits for his yes):
+    the tournament card's Next line is built by nextMatchLine in src/lib/tournament.ts and never prints a missing
+    team: "Next: Final · teams not set yet" while a playoff place is not filled, "Next: Qualifier 1 · A vs B" once it
+    is, "Next: Csk vs Mi" for a league match as before. Checked in the web build against real tapturf.in data, read
+    only: no "null" anywhere on Live. The website did not have the bug (its line already says "Next: Final", and it
+    hides the Next line while a match of the tournament is live), so no website change and no deploy.
 
 ## Status
 

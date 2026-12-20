@@ -127,6 +127,11 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
           <ThemedText type="small" themeColor="textSecondary" style={styles.center} numberOfLines={1}>
             {turfName}
           </ThemedText>
+          <View style={[styles.askBox, { borderColor: theme.warning, backgroundColor: `${theme.warning}1A` }]}>
+            <ThemedText type="smallBold" style={[styles.noticeLead, { color: theme.warning }]}>
+              {C.noticeLead}
+            </ThemedText>
+          </View>
           {(
             [
               ['chat', C.noticeWhat, theme.text],
@@ -155,6 +160,12 @@ export function SlotAskSheet({ open, onClose, turfId, turfName, slug, sports, wh
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
           {C.lead}
         </ThemedText>
+        <View style={[styles.askBox, { borderColor: theme.warning, backgroundColor: `${theme.warning}1A` }]} accessibilityRole="text">
+          <Icon name="warning" size={18} color={theme.warning} />
+          <ThemedText type="smallBold" style={[styles.flexText, { color: theme.warning }]}>
+            {C.askOnly}
+          </ThemedText>
+        </View>
 
         <ThemedText type="smallBold">{C.day}</ThemedText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -274,4 +285,7 @@ const styles = StyleSheet.create({
   just: { alignSelf: 'center', paddingVertical: Spacing.one },
   noticeLine: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start', paddingVertical: 2 },
   noticeText: { flex: 1, fontSize: 16, lineHeight: 22 },
+  askBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  noticeLead: { fontSize: 18, lineHeight: 24, textAlign: 'center' },
+  flexText: { flex: 1 },
 });

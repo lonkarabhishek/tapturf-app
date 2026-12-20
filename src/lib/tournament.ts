@@ -19,7 +19,10 @@ export type BrowseTournament = {
   played: number;
   total: number;
   live: unknown[];
-  next: { home: string; away: string; day: string | null; time: string | null } | null;
+  /** The next match to play. home and away are null while a playoff place is not filled yet (the website's Live page says just "Next: Final"). */
+  next: { stage?: string; slot?: string | null; n?: number | null; home: string | null; away: string | null; day: string | null; time: string | null } | null;
+  /** none, final, semis or ipl: names a playoff match ("Qualifier 1"). */
+  playoffs?: string;
   venue: { name: string; area: string | null } | null;
   /** Set up, and last changed, server ms; null when the list does not say. */
   created: number | null;
@@ -38,6 +41,33 @@ export function toBrowseTournaments(x: unknown): BrowseTournament[] {
       created: Number.isFinite(Number(t.created)) && t.created != null ? Number(t.created) : null,
       updated: Number.isFinite(Number(t.updated)) && t.updated != null ? Number(t.updated) : null,
     }));
+}
+
+/** A match's name as the tournament page has it (shared/tournament/format.ts fixtureTitle): "Final", "Qualifier 1", "Semi-final 2", "Match 18". */
+export function nextMatchName(n: { stage?: string; slot?: string | null; n?: number | null }, playoffs = 'none'): string {
+  if (n.stage === 'final') return 'Final';
+  if (n.stage === 'semi') {
+    if (playoffs === 'ipl') return n.slot === 's1' ? 'Qualifier 1' : n.slot === 's2' ? 'Eliminator' : 'Qualifier 2';
+    return n.slot === 's2' ? 'Semi-final 2' : 'Semi-final 1';
+  }
+  return n.n ? `Match ${n.n}` : 'Next match';
+}
+
+/**
+ * The Live card's next-match line, never "null vs null": "Next: Final · teams
+ * not set yet" while a playoff place is not filled, "Next: Qualifier 1 · Titans
+ * vs Kings · Sat 21 Dec 7:30 PM" once it is, "Next: Titans vs Kings" for a
+ * league match. when: the day and time already in words, or ''.
+ */
+export function nextMatchLine(t: Pick<BrowseTournament, 'next' | 'playoffs'>, when: string): string | null {
+  const n = t.next;
+  if (!n) return null;
+  const home = typeof n.home === 'string' ? n.home.trim() : '';
+  const away = typeof n.away === 'string' ? n.away.trim() : '';
+  const known = !!home && !!away;
+  const named = n.stage === 'final' || n.stage === 'semi';
+  const parts = [named || !known ? nextMatchName(n, t.playoffs) : null, known ? `${home} vs ${away}` : 'teams not set yet', when || null];
+  return `Next: ${parts.filter(Boolean).join(' · ')}`;
 }
 
 export function validTournamentCode(code: string | undefined): code is string {
