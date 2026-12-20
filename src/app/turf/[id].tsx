@@ -280,7 +280,7 @@ function TurfView() {
   }
 
   // A turf its owner has not claimed (the site owner, 19 Dec 2026: "Do the safe version" of listing every turf): its
-  // public listing facts only, drawn with its sport, with Claim this turf and Report or remove this listing
+  // public listing facts only, drawn with its sport, with the "About this listing" notice, Report this turf and Claim this turf
   // (src/components/unclaimed-turf.tsx). Never a photo, never its Google copy.
   if (turf && turf.claimed !== true) return <UnclaimedTurf turf={turf} id={turf.id} name={name} />;
 

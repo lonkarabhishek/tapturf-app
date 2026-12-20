@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Sheet } from '@/components/filter-bar';
+import { Icon } from '@/components/icons';
 import { SportScene } from '@/components/sport-scene';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -26,11 +27,17 @@ const SITE = 'https://www.tapturf.in';
 const TEAM = 'info@tapturf.in';
 
 export const UNCLAIMED_COPY = {
-  note: 'Its owner has not set up this page on TapTurf yet, so it shows only where it is and what you can play here.',
+  /**
+   * The notice, the website's own words (tapturf-next/lib/turfPage/unclaimed.ts; the site owner, 20 Dec 2026: "across
+   * turf pages which are not claimed, mention that the data here is used which was available on public. If the turf is
+   * not claimed, we aren't responsible for things. If you want to report, report the turf").
+   */
+  noticeTitle: 'About this listing',
+  noticeBody: "These details come from public sources, like Google Maps. The owner hasn't claimed this page yet, so TapTurf can't check them and isn't responsible for them. Confirm with the turf before you go.",
   claim: 'Claim this turf',
   claimNote: 'Own or run it? Claim it on tapturf.in to add photos, prices, hours and your number.',
-  report: 'Report or remove this listing',
-  reportTitle: 'Report or remove this listing',
+  report: 'Report this turf',
+  reportTitle: 'Report this turf',
   wrong: 'Something here is wrong',
   wrongBody: 'The name, the place or the sports are not right, or it has closed.',
   remove: 'I own it: take it off TapTurf',
@@ -109,10 +116,23 @@ export function UnclaimedTurf({ turf, id, name }: { turf: TurfDetail; id: string
             </View>
           ) : null}
 
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessibilityRole="summary">
+            <View style={styles.noticeHead}>
+              <Icon name="warning" size={18} color={theme.warning} />
+              <ThemedText type="smallBold">{UNCLAIMED_COPY.noticeTitle}</ThemedText>
+            </View>
+            <ThemedText style={styles.noticeBody}>{UNCLAIMED_COPY.noticeBody}</ThemedText>
+            <Button
+              label={UNCLAIMED_COPY.report}
+              variant="secondary"
+              onPress={() => {
+                haptic.select();
+                setReporting(true);
+              }}
+            />
+          </View>
+
           <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {UNCLAIMED_COPY.note}
-            </ThemedText>
             <ThemedText type="smallBold">{UNCLAIMED_COPY.claimNote}</ThemedText>
             <Button
               label={UNCLAIMED_COPY.claim}
@@ -122,15 +142,6 @@ export function UnclaimedTurf({ turf, id, name }: { turf: TurfDetail; id: string
               }}
             />
           </View>
-
-          <Button
-            label={UNCLAIMED_COPY.report}
-            variant="secondary"
-            onPress={() => {
-              haptic.select();
-              setReporting(true);
-            }}
-          />
         </View>
       </ScrollView>
 
@@ -164,4 +175,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
   card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
   sheetBody: { gap: Spacing.two, paddingBottom: Spacing.three },
+  noticeHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  noticeBody: { fontSize: 15, lineHeight: 21 },
 });

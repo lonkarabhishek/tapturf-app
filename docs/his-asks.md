@@ -176,6 +176,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     claude/slot-ask-notice (09cb816) and in the app (notice before the form, every tap). Tested in a browser on both.
     Not deployed or published yet: waiting for his yes.
 
+51. (20 Dec, relayed) "across turf pages which are not claimed, mention that the data here is used which was available
+    on public. If the turf is not claimed, we aren't responsible for things. If you want to report, report the turf",
+    "Update privacy accordingly if necessary". Website 088ecda (notice under the name, Report this turf, privacy
+    #turf-listings) and the app's unclaimed page. Not deployed or published yet: waiting for his yes.
+52. (20 Dec, relayed) Whether his own phone numbers show anywhere on TapTurf, and to remove them if so. Checked read
+    only and reported to him (the numbers are deliberately not written here: this repo is public). Nothing changed yet.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
