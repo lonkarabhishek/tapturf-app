@@ -22,6 +22,14 @@ import { freshStartUpdate } from '@/lib/launchUpdate';
 
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * The tabs are always the bottom of the stack (the site owner, 21 Dec 2026: "if link is opened in the app we dont get
+ * any back option", "No way to come out from tournament like to go to home or any other tab!"). A tapturf.in or
+ * tapturf:// link that opens the app straight onto a tournament, a live score or a turf puts Home under it, so the
+ * header's back arrow is there and leads to the tabs.
+ */
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 /** A screen that fails to draw shows this instead of a blank page: try again, or go Home. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
@@ -142,12 +150,22 @@ export default function RootLayout() {
         },
       }}>
       <Stack
-        screenOptions={{
+        screenOptions={({ navigation }) => ({
           headerTintColor: c.primary,
           headerTitleStyle: { color: c.text, ...(fontFamily ? { fontFamily } : null) },
           headerBackButtonDisplayMode: 'minimal',
-        }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          // Nothing under this screen (a link opened it on its own): a Home button where the back arrow would be.
+          ...(navigation.canGoBack()
+            ? null
+            : {
+                headerLeft: () => (
+                  <Pressable onPress={() => router.replace('/')} accessibilityRole="button" accessibilityLabel="Home" hitSlop={10} style={{ paddingRight: 12, paddingVertical: 6 }}>
+                    <Text style={{ color: c.primary, fontSize: 17, fontWeight: '600' }}>Home</Text>
+                  </Pressable>
+                ),
+              }),
+        })}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
         <Stack.Screen name="tools/cricket-toss" options={{ title: 'Cricket toss' }} />
         <Stack.Screen name="tools/umpire-counter" options={{ title: 'Umpire counter' }} />
         <Stack.Screen name="tools/nrr-calculator" options={{ title: 'NRR calculator' }} />

@@ -215,6 +215,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     against a stand-in (Google account with a number: list, Remove asked first, DELETE sent, number gone; the list on
     Link another account). Not checked: a phone account removing Google or Apple (needs a real phone sign-in), any of it
     on a phone. Not done: making an email-less Apple ID work with owner tools (a bigger database change).
+56. (21 Dec, relayed) "Also if link is opened in the app we dont get any back option on the app", "No way to come out
+    from tournament like to go to home or any other tab! Not even hamburger menu or profile or bottom menu displayed",
+    then to me directly: "Fix it as well pls". Cause: a link that opens the app cold put its screen alone in the stack,
+    with nothing under it. Fix: app/_layout.tsx unstable_settings initialRouteName '(tabs)' (Home is always under a
+    linked screen, so the header's back arrow is there and leads to the tabs), a Home button where the back arrow would
+    be if a screen still has nothing under it, and the tabs' screen is named Home (the arrow read "(tabs), back").
+    Checked in the web build, opened cold on a tournament, a live score and a turf: the arrow is there and leads to Home
+    with the tabs. Not checked on a phone.
 
 ## Status
 
