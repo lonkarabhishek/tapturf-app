@@ -25,7 +25,7 @@ import { profileUrl } from '@/lib/profile';
 import { openPhoneSheet } from '@/components/phone-sign-in';
 import { StoryCardSheet, type Story } from '@/components/story-card';
 import { addGoogleToPhone, mergeOpen } from '@/lib/accountLink';
-import { pickAddWay } from '@/lib/profileAsks';
+import { ADD_WAY_BODY, pickAddWay } from '@/lib/profileAsks';
 import { FACE_LABEL, FACES, setFontPref, SIZE_LABEL, SIZES, useFontPref, type FontFace, type FontSize } from '@/lib/fontPref';
 import { Icon, type IconName } from '@/components/icons';
 
@@ -172,7 +172,7 @@ export default function SettingsScreen() {
                 !profile.email && !profile.googleEmail && profile.googleLinkable
                   ? () =>
                       void (async () => {
-                        const how = await pickAddWay('Add Google or Apple', 'Log in with it too, and get TapTurf emails about your games. Your number stays how you log in.', 'Cancel');
+                        const how = await pickAddWay('Add Google or Apple', ADD_WAY_BODY, 'Cancel');
                         if (!how) return;
                         const r = await addGoogleToPhone(how, profile.phone);
                         if ('error' in r) Alert.alert('Could not add it', r.error);

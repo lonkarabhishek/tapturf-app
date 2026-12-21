@@ -137,17 +137,23 @@ export async function addGoogleToPhone(how: AddWay, myPhone: string | null): Pro
       r = await send(proof);
     }
     if (r.ok) return { ok: true };
-    return { error: addError(r.error, how) };
+    // "Link another account" is in Settings only once linking is open to this account: don't point anyone at it otherwise.
+    return { error: addError(r.error, how, r.error === 'has_account' && (await mergeOpen())) };
   } finally {
     void g.ok.done();
   }
 }
 
-function addError(error: string, how: AddWay): string {
+function addError(error: string, how: AddWay, canLink = false): string {
   const who = how === 'google' ? 'Google' : 'Apple';
   switch (error) {
     case 'has_account':
-      return `That ${who} account already has its own TapTurf account. To make the two one, use Link another account in Settings.`;
+      return canLink
+        ? `That ${who} account already has its own TapTurf account. To make the two one, use Link another account in Settings.`
+        : `That ${who} account already has its own TapTurf account, so it can't be added to this one. Write to us from Help and feedback and we'll look at it.`;
+    case 'bad':
+      // The website refused this sign-in as not a Google or Apple one (before 21 Dec 2026 it said so of every Apple account).
+      return `TapTurf couldn't add that ${who} account. Please try again, or write to us from Help and feedback.`;
     case 'other_account':
       return `That ${who} account is already added to another TapTurf account.`;
     case 'unverified':

@@ -189,6 +189,17 @@ Status is filled in at the end of the night's work; see the bottom section for h
     is, "Next: Csk vs Mi" for a league match as before. Checked in the web build against real tapturf.in data, read
     only: no "null" anywhere on Live. The website did not have the bug (its line already says "Next: Final", and it
     hides the Next line while a match of the tournament is live), so no website change and no deploy.
+54. (21 Dec, relayed) "I think confirming account with Apple and google is broken when someone logs in through phone
+    and wants to add apple or gmail / Fix it asap / On app". Cause found in the database, read only: adding Apple was
+    refused for every Apple account (private.google_link_problem said 'bad' unless the sign-in was Google), and the app
+    then said "Couldn't reach TapTurf". Both app attempts on 19 and 20 Dec were Apple, both refused this way. Adding
+    Google was not refused anywhere (one linked on the website on 20 Dec; no app attempt with Google reached the
+    server). Fix: website repo, branch claude/link-apple, supabase/migrations/20270129_link_apple.sql (takes Apple;
+    md5-guarded; PGlite check link_apple 42 checks, and account_links 420 with it layered). NOT applied: waits for his
+    yes. It needs no website deploy and no app update: the published app already sends Apple the right way. App commit:
+    honest messages (a refusal no longer says "Couldn't reach TapTurf"; "Link another account" is named only when
+    Settings shows it) and the prompt no longer promises emails to an Apple address (only Google gets TapTurf emails).
+    Not checked on a phone: Google or Apple cannot be signed in to from here.
 
 ## Status
 

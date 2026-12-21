@@ -9,7 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { currentAuth } from '@/lib/auth';
 import { fetchProfile } from '@/lib/me';
-import { askedFor, missingOf, noteAsked, pickAddWay, type Missing } from '@/lib/profileAsks';
+import { ADD_WAY_BODY, askedFor, missingOf, noteAsked, pickAddWay, type Missing } from '@/lib/profileAsks';
 import { addGoogleToPhone } from '@/lib/accountLink';
 
 /**
@@ -86,7 +86,7 @@ export function CompleteProfile() {
         <Pressable
           onPress={() =>
             void (async () => {
-              const how = await pickAddWay('Add Google or Apple', 'Log in with it too, and get TapTurf emails about your games.', 'Cancel');
+              const how = await pickAddWay('Add Google or Apple', ADD_WAY_BODY, 'Cancel');
               if (!how) return;
               const r = await addGoogleToPhone(how, state.phone);
               if ('error' in r) Alert.alert('Could not add it', r.error);
@@ -104,7 +104,7 @@ export function CompleteProfile() {
           <View style={styles.flex}>
             <ThemedText type="smallBold">Add Google or Apple</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Log in with it too, and get emails about your games.
+              Log in with it too. With Google, also get emails about your games.
             </ThemedText>
           </View>
           <ThemedText themeColor="textSecondary">›</ThemedText>

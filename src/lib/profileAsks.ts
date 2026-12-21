@@ -38,6 +38,12 @@ export async function emailLinkReady(): Promise<boolean> {
 }
 
 /** Google, or Apple on an iPhone that has it: which to add, or null. */
+/**
+ * What adding Google or Apple does, said where it is offered. Only a Google address gets TapTurf emails (the website's
+ * private.email_proven counts Google-confirmed addresses only), so the email line is said of Google alone.
+ */
+export const ADD_WAY_BODY = 'Log in with it too. Your number stays how you log in. With Google, you also get TapTurf emails about your games.';
+
 export async function pickAddWay(title: string, body: string, no = 'No thanks'): Promise<AddWay | null> {
   const apple = await appleAvailable();
   return new Promise((resolve) =>
@@ -77,7 +83,7 @@ export async function askAfterSignIn(): Promise<void> {
       await noteAsked(auth.userId, { phone: done ? 'done' : 'later' });
     }
     if (miss.email && !asked.email) {
-      const how = await pickAddWay('Add Google or Apple?', 'Log in with it too, and get TapTurf emails about your games. Your number stays how you log in.');
+      const how = await pickAddWay('Add Google or Apple?', ADD_WAY_BODY);
       const r = how ? await addGoogleToPhone(how, r0.data.phone) : null;
       if (r && 'error' in r) Alert.alert('Could not add it', r.error);
       await noteAsked(auth.userId, { email: r && 'ok' in r ? 'done' : 'later' });
