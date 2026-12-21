@@ -8,6 +8,7 @@ import { Card } from '@/components/card';
 import { Loading, Notice } from '@/components/notice';
 import { provePhone } from '@/components/phone-sign-in';
 import { Screen } from '@/components/screen';
+import { SignInWays } from '@/components/sign-in-ways';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -183,6 +184,7 @@ export default function LinkAccountScreen() {
     <Screen>
       {!preview ? (
         <>
+          <SignInWays />
           <ThemedText type="small" themeColor="textSecondary">
             {`Have a second TapTurf account that opens with your ${otherKind}? Link the two and both ways in open one account, with your games, tournaments, auctions, reviews and medals from both. You confirm both accounts first; nothing changes until you tap Link.`}
           </ThemedText>

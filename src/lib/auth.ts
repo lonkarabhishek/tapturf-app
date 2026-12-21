@@ -274,6 +274,19 @@ export async function currentAuth(): Promise<{ token: string; userId: string; vi
   return t ? { token: t, userId: p.id, via: 'phone' } : null;
 }
 
+/**
+ * Which Google or Apple sign-ins the current Supabase session's user has (app_metadata.providers): the ways it can be
+ * confirmed again with. Empty for a phone sign-in or none.
+ */
+export async function sessionWays(): Promise<('google' | 'apple')[]> {
+  const { data } = await supabase().auth.getSession();
+  const meta = (data.session?.user?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
+  const list = Array.isArray(meta.providers) ? meta.providers : [meta.provider];
+  const ways = (['google', 'apple'] as const).filter((w) => list.includes(w));
+  // The one this account was made with first, when it has both.
+  return meta.provider === 'apple' ? [...ways].reverse() : ways;
+}
+
 /** Sign-in and sign-out, from either way in. */
 export function onAuthChange(cb: (event: 'SIGNED_IN' | 'SIGNED_OUT') => void): () => void {
   listeners.add(cb);

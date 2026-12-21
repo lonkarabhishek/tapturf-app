@@ -163,7 +163,20 @@ export function PhoneSheetHost() {
       }
       if (mode === 'add') {
         const t = await confirmCode(verification.current, c, proof.current?.auth);
-        const r = await api<{ profile?: unknown }>('/api/account/phone', { method: 'POST', auth: true, body: JSON.stringify({ proof: t }) });
+        let r = await api<{ profile?: unknown }>('/api/account/phone', { method: 'POST', auth: true, body: JSON.stringify({ proof: t }) });
+        if (!r.ok && r.error === 'reauth') {
+          // This Google or Apple sign-in is older than 10 minutes: confirm it again on a throwaway session (the website's
+          // `self`), so nobody has to log out to add a number (his ask, 21 Dec 2026).
+          const { proveSelf } = await import('@/lib/accountLink');
+          const me = await proveSelf();
+          if ('ok' in me) {
+            try {
+              r = await api<{ profile?: unknown }>('/api/account/phone', { method: 'POST', auth: true, body: JSON.stringify({ proof: t, self: me.ok.token }) });
+            } finally {
+              void me.ok.done();
+            }
+          } else if ('cancelled' in me) return;
+        }
         if (r.ok) {
           haptic.success();
           return close(true);

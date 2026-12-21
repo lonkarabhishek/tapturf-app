@@ -185,8 +185,13 @@ export default function SettingsScreen() {
               }
             />
           ) : null}
-          {profile && linkOpen && ((profile.phoneSettable && !profile.phone) || (profile.googleLinkable && !profile.googleEmail)) ? (
-            <Item icon="swap" title="Link another account" body="Have a second TapTurf account with your number or with Google or Apple? Make them one." onPress={() => router.push('/link-account')} />
+          {profile ? (
+            <Item
+              icon="swap"
+              title="Ways to log in"
+              body={linkOpen ? 'Your number, Google and Apple: see them, add or remove one, or link another account' : 'Your number, Google and Apple: see them, add or remove one'}
+              onPress={() => router.push('/sign-ins')}
+            />
           ) : null}
         </Group>
       ) : null}

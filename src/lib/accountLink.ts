@@ -1,3 +1,5 @@
+import { Alert } from 'react-native';
+
 import { api } from '@/lib/api';
 
 /**
@@ -157,7 +159,10 @@ function addError(error: string, how: AddWay, canLink = false): string {
     case 'other_account':
       return `That ${who} account is already added to another TapTurf account.`;
     case 'unverified':
-      return `${who} hasn't confirmed that email address yet.`;
+      // An Apple ID that shares no email with TapTurf has none to confirm (read in production, 21 Dec 2026).
+      return how === 'apple'
+        ? "That Apple ID doesn't share an email address with TapTurf, so it can't be added. Add Google instead, or write to us from Help and feedback."
+        : "Google hasn't confirmed that email address yet.";
     case 'limit':
       return 'Too many tries today. Please try again tomorrow.';
     case 'proof':
@@ -166,6 +171,89 @@ function addError(error: string, how: AddWay, canLink = false): string {
       return 'That took a little too long. Please try again.';
     case 'not_allowed':
       return 'This account already has Google or Apple added.';
+    default:
+      return "Couldn't reach TapTurf. Check your connection and try again.";
+  }
+}
+
+/**
+ * This Google or Apple account confirmed again on a throwaway session (the website's `self`), so the app's own sign-in
+ * never changes. With both on the account, the person picks. done() ends the throwaway session.
+ */
+export async function proveSelf(): Promise<{ ok: { token: string; done: () => Promise<void> } } | { cancelled: true } | { error: string }> {
+  const { appleAvailable, proveApple, proveGoogle, sessionWays } = await import('@/lib/auth');
+  const apple = await appleAvailable();
+  const ways = (await sessionWays()).filter((w) => w === 'google' || apple);
+  if (!ways.length) return { error: 'Log out and log in again with Google or Apple, then try this again.' };
+  const how =
+    ways.length === 1
+      ? ways[0]
+      : await new Promise<'google' | 'apple' | null>((resolve) =>
+          Alert.alert('Confirm it is you', 'Log in again with the Google or Apple account you use here.', [
+            { text: 'Google', onPress: () => resolve('google') },
+            { text: 'Apple', onPress: () => resolve('apple') },
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+          ]),
+        );
+  if (!how) return { cancelled: true };
+  const g = await (how === 'google' ? proveGoogle() : proveApple());
+  if ('cancelled' in g) return { cancelled: true };
+  if ('notBack' in g) return { error: "The sign-in didn't come back to the app. Please try again." };
+  if ('error' in g) return g;
+  return { ok: g.ok };
+}
+
+type Changed = { ok: true } | { cancelled: true } | { error: string };
+
+/**
+ * A phone account takes off the Google or Apple account added to it (website POST /api/account/link/google/remove):
+ * the phone sign-in must be fresh, else an OTP to the same number confirms it. The number stays its way in.
+ */
+export async function removeGoogleFromPhone(myPhone: string | null): Promise<Changed> {
+  const { provePhone } = await import('@/components/phone-sign-in');
+  const send = (proof?: string) => api<{ profile?: unknown }>('/api/account/link/google/remove', { method: 'POST', auth: true, body: JSON.stringify(proof ? { proof } : {}) });
+  let r = await send();
+  if (!r.ok && r.error === 'reauth') {
+    const proof = await provePhone({ phone: myPhone, note: 'For your safety, confirm your number with an OTP, then we take it off.' });
+    if (!proof) return { cancelled: true };
+    r = await send(proof);
+  }
+  if (r.ok) return { ok: true };
+  return { error: changeError(r.error) };
+}
+
+/**
+ * A Google or Apple account takes its number off (website DELETE /api/account/phone): its Google or Apple sign-in must
+ * be fresh, else it is confirmed again on a throwaway session and sent as `self`. Google or Apple stays its way in.
+ */
+export async function removeNumber(): Promise<Changed> {
+  const send = (self?: string) => api<{ profile?: unknown }>('/api/account/phone', { method: 'DELETE', auth: true, body: JSON.stringify(self ? { self } : {}) });
+  let r = await send();
+  if (!r.ok && r.error === 'reauth') {
+    const p = await proveSelf();
+    if (!('ok' in p)) return p;
+    try {
+      r = await send(p.ok.token);
+    } finally {
+      void p.ok.done();
+    }
+  }
+  if (r.ok) return { ok: true };
+  return { error: changeError(r.error) };
+}
+
+function changeError(error: string): string {
+  switch (error) {
+    case 'reauth':
+      return 'For your safety, log out and log in again, then try this within 10 minutes.';
+    case 'proof':
+    case 'used':
+    case 'expired':
+      return 'That took a little too long. Please try again.';
+    case 'limit':
+      return 'Too many tries today. Please try again tomorrow.';
+    case 'not_allowed':
+      return "This can't be taken off this account here. Write to us from Help and feedback.";
     default:
       return "Couldn't reach TapTurf. Check your connection and try again.";
   }

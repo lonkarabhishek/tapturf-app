@@ -200,6 +200,21 @@ Status is filled in at the end of the night's work; see the bottom section for h
     honest messages (a refusal no longer says "Couldn't reach TapTurf"; "Link another account" is named only when
     Settings shows it) and the prompt no longer promises emails to an Apple address (only Google gets TapTurf emails).
     Not checked on a phone: Google or Apple cannot be signed in to from here.
+55. (21 Dec, relayed, with two screenshots) "Tried but shows error like in first photo / In second can we show all
+    linked emails and accounts and give an option to remove if necessary?" The first photo is the Me tab card "Turf
+    tools could not confirm this sign-in". Read only in production: the Apple sign-in just before his message (04:45
+    UTC) is an Apple ID that shares no email with TapTurf; the database keys a Google or Apple session by its email, so
+    it matches that sign-in to no account for turf owner tools (and an Apple ID like that can't be added to a phone
+    account: no email). Done in the app (not published): Settings has "Ways to log in" (app/sign-ins.tsx,
+    components/sign-in-ways.tsx), also at the top of Link another account: every way in and its email, the one this
+    phone uses marked, Remove only on the way that was added (never the account's own, so never the last), asked first
+    and confirmed with an OTP or Google or Apple again. Adding a number to a Google or Apple account, or removing it, no
+    longer says "log out and log in again": the app confirms Google or Apple on a throwaway session and the website
+    takes it as `self` (website branch claude/link-apple, 7952b94, test:account 176; needs a website deploy, his yes).
+    The Me card now says owner tools are not open with this sign-in and what to log in with. Checked in the web build
+    against a stand-in (Google account with a number: list, Remove asked first, DELETE sent, number gone; the list on
+    Link another account). Not checked: a phone account removing Google or Apple (needs a real phone sign-in), any of it
+    on a phone. Not done: making an email-less Apple ID work with owner tools (a bigger database change).
 
 ## Status
 
