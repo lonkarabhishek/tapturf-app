@@ -247,7 +247,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     file; no website deploy. The tournament's own data is not touched (the organiser can take the unplayed match out).
 60. (22 Dec, relayed) "Spl looks like demo, why is it there? Also the one above it shouldnt be there too. Its not
     updating for so long so it should go into bottom", "Maybe add an Archived section for live", "And add those",
-    "Which havent had any updates in the last 3 days". Spl, read only: a real player's tournament (not his, not
+    "Which havent had any updates in the last 3 days" (Archived published 22 Dec with the new pages). Spl, read only: a real player's tournament (not his, not
     TapTurf's), made 13 Dec by an account created the day before, its only one; teams A, B, C, D, 9 matches, none
     played, never changed since. Nothing about it was changed. Done in the app, not published: Live has an Archived
     fold at the bottom (closed): every tournament with no match on and no update in the last 3 days, finished or not
@@ -258,7 +258,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     and tournament pages like this? I like the layout here / Can we replicate similar but with our design language? /
     Everything should be crystal clear. Also, add tabs like ball by ball okay and in that show it over wise. / Make it
     awesome!! Then push it to the testflight or if over the air is possible like that and i can test / Let it have
-    some critiques review it too". Done in the app, not published: TapTurf's own look, nothing copied. Match page:
+    some critiques review it too". Done in the app, published 22 Dec (update group 3e6c3f35-4ea2-459a-8f8b-53f8d7f4c913): TapTurf's own look, nothing copied. Match page:
     the score (or the result) in a pill in the top bar; tabs that scroll, the open one underlined (components/
     scroll-tabs.tsx): Live (Summary once finished), Scorecard, Ball by ball, Info, Squads, Points table (a tournament's
     match). Ball by ball (components/over-cards.tsx): one card per over, newest first, the over and the score after it,
