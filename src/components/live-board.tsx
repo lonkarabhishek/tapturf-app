@@ -4,7 +4,7 @@ import { Text } from '@/components/app-text';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Brand, Colors, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { BoardView, TimelineLine } from '@/shared/board/types';
 import type { BallChip, CommentaryLine, InningsView, MatchView, OverView } from '@/shared/cricket/scoring';
@@ -33,13 +33,17 @@ export function BallDot({ chip, tone, size = 28, onStage = true }: { chip: strin
     tone === 'four'
       ? { bg: Brand.lilac, fg: Brand.onAccent, border: Brand.lilac }
       : tone === 'six'
-        ? onStage
-          ? { bg: Brand.oatmeal, fg: Brand.pine, border: Brand.oatmeal }
+        ? onStage || theme.background === Colors.dark.background
+          ? // On the green stage, and on dark mode's pine cards, a six is oatmeal: pine on pine would not show.
+            { bg: Brand.oatmeal, fg: Brand.pine, border: Brand.oatmeal }
           : { bg: Brand.pine, fg: Brand.oatmeal, border: Brand.pine }
         : tone === 'wicket'
           ? { bg: RED, fg: '#fff', border: RED }
           : tone === 'extra'
-            ? { bg: 'transparent', fg: AMBER, border: AMBER }
+            ? // Amber on the stage and in dark mode; on light cards the theme's darker amber, so Wd and Nb read (4.6:1).
+              onStage || theme.background === Colors.dark.background
+              ? { bg: 'transparent', fg: AMBER, border: AMBER }
+              : { bg: 'transparent', fg: theme.warning, border: theme.warning }
             : { bg: base, fg: ink, border: base };
   const label = chip === '.' ? '•' : chip;
   return (
@@ -73,7 +77,7 @@ export function CricketHero({ v }: { v: MatchView }) {
         <Text style={styles.kicker} numberOfLines={2}>
           {[`${v.setup.teamA} vs ${v.setup.teamB}`, `${v.setup.overs} ov`, v.setup.kind ? kindLabel(v.setup.kind) : null].filter(Boolean).join(' · ').toUpperCase()}
         </Text>
-        {cur.target != null ? (
+        {cur.target != null && live ? (
           <View style={styles.targetChip}>
             <Text style={styles.targetText}>{`TARGET ${cur.target}`}</Text>
           </View>
@@ -86,7 +90,7 @@ export function CricketHero({ v }: { v: MatchView }) {
 
       <View style={[styles.between, styles.gapTop]}>
         <View style={styles.flex}>
-          <Text style={styles.label}>BATTING</Text>
+          <Text style={styles.label}>{live ? 'BATTING' : 'FINAL SCORE'}</Text>
           <Text style={styles.team} numberOfLines={1}>
             {cur.battingName}
           </Text>

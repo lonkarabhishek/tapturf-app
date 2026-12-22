@@ -151,7 +151,7 @@ export default function RootLayout() {
       }}>
       <Stack
         screenOptions={({ navigation }) => ({
-          headerTintColor: c.primary,
+          headerTintColor: c.link,
           headerTitleStyle: { color: c.text, ...(fontFamily ? { fontFamily } : null) },
           headerBackButtonDisplayMode: 'minimal',
           // Nothing under this screen (a link opened it on its own): a Home button where the back arrow would be.

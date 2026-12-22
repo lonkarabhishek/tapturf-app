@@ -20,6 +20,9 @@ import { COUNT_UP, TOSS_TOTAL_URL, countUpAt, parseTotal, totalLine, totalNumber
 
 /** The most this app run has shown (the website keeps it per tab). */
 let seenThisRun = 0;
+const noteSeen = (n: number) => {
+  seenThisRun = Math.max(seenThisRun, n);
+};
 
 export function TossCount({ mine }: { mine: number }) {
   const theme = useTheme();
@@ -54,7 +57,11 @@ export function TossCount({ mine }: { mine: number }) {
   }, []);
 
   const line = totalLine(total, mine);
-  if (total && line) seenThisRun = Math.max(seenThisRun, total.n + mine);
+  const shown = total && line ? total.n + mine : null;
+  // What is on the screen now is the least this app run shows from here on.
+  useEffect(() => {
+    if (shown !== null) noteSeen(shown);
+  }, [shown]);
   return (
     <View style={styles.row}>
       {line ? (

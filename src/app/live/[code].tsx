@@ -2,13 +2,17 @@ import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } fr
 import { useLiveCard } from '@/lib/liveCard';
 import { feedLiveMatch } from '@/lib/widgets';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, AppState, Share, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { AskButton } from '@/components/ask-panel';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { InningsCard, inningsLines, Row, type PlayerTap } from '@/components/cricket';
 import { Drop } from '@/components/drop';
+import { Icon } from '@/components/icons';
+import { InfoRow } from '@/components/info-row';
+import { OverCards } from '@/components/over-cards';
+import { ScrollTabs } from '@/components/scroll-tabs';
 import { Segmented } from '@/components/inputs';
 import { openPlayer } from '@/components/player-stats-sheet';
 import { useSquads, withSquads } from '@/lib/squadLinks';
@@ -32,6 +36,7 @@ import { fetchFollowed, isLiveBoard, validCode, type Followed } from '@/lib/foll
 import { deriveBoard } from '@/shared/board/index';
 import type { Board, BoardView } from '@/shared/board/types';
 import { derive, type AwardLine, type MatchView, type Match } from '@/shared/cricket/scoring';
+import { kindLabel } from '@/shared/cricket/kind';
 import { noteRecentLive } from '@/lib/recentLive';
 import { countPageView } from '@/lib/siteCounts';
 import { freshness, nextPoll } from '@/shared/live/follow';
@@ -108,55 +113,202 @@ function matchAwardCards(v: MatchView): AwardCard[] {
   return [card('potm', 'Player of the match', v.awards.potm), card('top', 'Top scorer', v.awards.topScorer), card('bowl', 'Best bowler', v.awards.bestBowler)].filter((c): c is AwardCard => !!c);
 }
 
+type MatchTab = 'live' | 'scorecard' | 'overs' | 'info' | 'squads' | 'table';
+
+/** "Tue 22 Dec, 7:30 pm" in India time. */
+const startedWords = (ms: number) => new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+
 /**
- * A cricket score as good score apps lay it out (the site owner, 16 Dec 2026: "Score cards can be nicely shown with
- * switch, instead of scrolling to the end", "Ball by ball can be a drop down", "important things should be obvious to
- * see"): the score and result first, then the awards, then a switch between the innings, each with its batting and
- * bowling, and the rest (ball by ball, runs per over, the points table) folded away below. Every player's name opens
- * the player.
+ * A cricket match in tabs (the site owner, 22 Dec 2026: "make the live match, and tournament pages like this ... with
+ * our design language? Everything should be crystal clear. Also, add tabs like ball by ball okay and in that show it
+ * over wise"). The score stays in the top bar on every tab. Live: the score card, what was just bowled and the quick
+ * links. Scorecard: each innings' batting and bowling, with a switch. Ball by ball: every over as a card, newest first.
+ * Info: the match's details. Squads: both teams. Table: the tournament's, when it is a tournament's match. Every
+ * player's name opens the player.
  */
-function CricketView({ v, table, strip, title }: { v: MatchView; table?: ReactNode; strip?: ReactNode; title?: string | null }) {
+function CricketView({
+  v,
+  code,
+  tour,
+  table,
+  strip,
+  createdAt,
+  fresh,
+  info,
+  footer,
+}: {
+  v: MatchView;
+  code: string;
+  tour: MatchTournament | null;
+  table?: ReactNode;
+  strip?: ReactNode;
+  createdAt: number | null;
+  fresh?: ReactNode;
+  /** The Info tab's own end: who scored it, share, report, delete. */
+  info?: ReactNode;
+  /** Under the Live tab: Ask TapTurf and the way home. */
+  footer?: ReactNode;
+}) {
+  const theme = useTheme();
+  const [tab, setTab] = useState<MatchTab>('live');
   const played = v.innings.filter((i) => i.legalBalls > 0 || i.batters.length > 0);
   const [pick, setPick] = useState<number | null>(null);
-  const shown = played.find((i) => i.index === pick) ?? v.current;
-  const matchName = title ?? `${v.teams.a.name} v ${v.teams.b.name}`;
+  // At the innings break the current innings has nothing yet: show the one just played until the next one starts.
+  const shown = played.find((i) => i.index === pick) ?? (played.includes(v.current) ? v.current : played[played.length - 1]) ?? v.current;
+  const matchName = tour?.title ?? `${v.teams.a.name} v ${v.teams.b.name}`;
   // A player's lines from the whole match (both innings), for anyone not on TapTurf.
   const tap: PlayerTap = (p) => openPlayer({ tag: p.tag, name: p.name, team: null, lines: v.innings.flatMap((i) => inningsLines(i, p.id)), match: matchName });
-  const balls = shown.commentary.filter((l) => l.kind === 'ball').length;
+  const tabs: { key: MatchTab; label: string }[] = [
+    { key: 'live', label: v.status === 'done' ? 'Summary' : 'Live' },
+    { key: 'scorecard', label: 'Scorecard' },
+    { key: 'overs', label: 'Ball by ball' },
+    { key: 'info', label: 'Info' },
+    { key: 'squads', label: 'Squads' },
+    ...(table ? [{ key: 'table' as const, label: 'Points table' }] : []),
+  ];
+  const inningsSwitch =
+    played.length > 1 ? (
+      <Segmented
+        options={played.map((i) => ({ value: String(i.index), label: `${i.battingName.length > 14 ? `${i.battingName.slice(0, 13)}…` : i.battingName} ${i.score}` }))}
+        value={String(shown.index)}
+        onChange={(x) => {
+          haptic.select();
+          setPick(Number(x));
+        }}
+      />
+    ) : null;
+  const latestInn = played.includes(v.current) ? v.current : (played[played.length - 1] ?? v.current);
+  const latest = latestInn.commentary.filter((l) => l.kind === 'ball');
+  const chip = (label: string, to: MatchTab) => (
+    <Pressable
+      key={to}
+      onPress={() => {
+        haptic.select();
+        setTab(to);
+      }}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.quick, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+      <ThemedText type="smallBold">{label}</ThemedText>
+    </Pressable>
+  );
+  const team = (side: 'a' | 'b') => v.teams[side];
   return (
     <>
-      {/* The score and, once finished, the result. */}
-      <CricketHero v={v} />
-      {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
-      {strip}
-      <Card>
-        {played.length > 1 ? (
-          <Segmented
-            options={played.map((i) => ({ value: String(i.index), label: `${i.battingName} ${i.score}` }))}
-            value={String(shown.index)}
-            onChange={(x) => {
-              haptic.select();
-              setPick(Number(x));
-            }}
-          />
-        ) : null}
-        <InningsCard inn={shown} onPlayer={tap} plain />
-      </Card>
-      {balls ? (
-        <Drop title="Ball by ball" summary={`${shown.battingName} innings · ${balls} ${balls === 1 ? 'ball' : 'balls'}`}>
-          <BallByBall lines={shown.commentary} count={240} />
-        </Drop>
-      ) : null}
-      {shown.byOver.length ? (
-        <Drop title="Runs per over" summary={`${shown.byOver.length} ${shown.byOver.length === 1 ? 'over' : 'overs'}`}>
-          <OverBars inn={shown} />
-        </Drop>
-      ) : null}
-      {table ? (
-        <Drop title="Points table" summary="The tournament's table, with this match's teams marked">
-          {table}
-        </Drop>
-      ) : null}
+      <ScrollTabs tabs={tabs} tab={tab} setTab={setTab} />
+      {tab === 'live' ? (
+        <>
+          {fresh}
+          <CricketHero v={v} />
+          {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
+          <View style={styles.quickRow}>
+            {chip('Scorecard', 'scorecard')}
+            {chip('Ball by ball', 'overs')}
+            {table ? chip('Points table', 'table') : chip('Squads', 'squads')}
+          </View>
+          {strip}
+          {latest.length ? (
+            <>
+              <BallByBall lines={latest} count={8} />
+              <Pressable
+                onPress={() => {
+                  haptic.select();
+                  setPick(null);
+                  setTab('overs');
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+                <ThemedText type="smallBold" style={{ color: theme.link }}>
+                  Every over, ball by ball ›
+                </ThemedText>
+              </Pressable>
+            </>
+          ) : null}
+          {footer}
+        </>
+      ) : tab === 'scorecard' ? (
+        <>
+          {inningsSwitch}
+          <Card>
+            <InningsCard inn={shown} onPlayer={tap} plain />
+          </Card>
+          {shown.byOver.length ? (
+            <Drop title="Runs per over" summary={`${shown.battingName} · ${shown.byOver.length} ${shown.byOver.length === 1 ? 'over' : 'overs'}`}>
+              <OverBars inn={shown} />
+            </Drop>
+          ) : null}
+        </>
+      ) : tab === 'overs' ? (
+        <>
+          {inningsSwitch}
+          <ThemedText type="small" themeColor="textSecondary">
+            {`${shown.battingName} batting · newest over first`}
+          </ThemedText>
+          <OverCards inn={shown} />
+        </>
+      ) : tab === 'info' ? (
+        <>
+          <Card>
+            <ThemedText type="smallBold">Match details</ThemedText>
+            <InfoRow k="Teams" v={`${team('a').name} vs ${team('b').name}`} />
+            {tour ? (
+              <InfoRow k="Tournament" v={tour.t.name} onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: tour.t.code } })} />
+            ) : v.setup.title ? (
+              <InfoRow k="Series" v={v.setup.title} />
+            ) : null}
+            {tour?.title ? <InfoRow k="Match" v={tour.title} /> : null}
+            {v.setup.kind ? <InfoRow k="Match type" v={kindLabel(v.setup.kind)} /> : null}
+            <InfoRow k="Overs" v={`${v.setup.overs} per innings`} />
+            <InfoRow k="Players" v={`${v.setup.playersPerSide} per team`} />
+            <InfoRow k="Batted first" v={team(v.setup.battingFirst).name} />
+            {createdAt ? <InfoRow k="Started" v={startedWords(createdAt)} /> : null}
+            {/* The venue always (his ask, 22 Dec 2026: "Match details and tournament details should also show venue"): the scorer's own,
+                else the tournament's turf, which opens its page. */}
+            {v.setup.venue ? (
+              <InfoRow k="Venue" v={v.setup.venue} />
+            ) : tour?.t.settings.venue ? (
+              <InfoRow
+                k="Venue"
+                v={`${tour.t.settings.venue.name}${tour.t.settings.venue.area ? `, ${tour.t.settings.venue.area}` : ''}`}
+                onPress={tour.t.settings.venue.id ? () => router.push({ pathname: '/turf/[id]', params: { id: tour.t.settings.venue!.slug || tour.t.settings.venue!.id } }) : undefined}
+              />
+            ) : (
+              <InfoRow k="Venue" v="Not given" />
+            )}
+            <InfoRow k="Status" v={v.status === 'done' ? (v.result?.text ?? 'Finished') : 'Live'} />
+            <InfoRow k="Match ID" v={code} />
+          </Card>
+          {info}
+        </>
+      ) : tab === 'squads' ? (
+        <View style={styles.squads}>
+          {(['a', 'b'] as const).map((side) => (
+            <Card key={side}>
+              <ThemedText type="smallBold">{team(side).name}</ThemedText>
+              {team(side).players.length ? (
+                team(side).players.map((pl) => (
+                  <Pressable
+                    key={pl.id}
+                    onPress={() => tap({ id: pl.id, name: pl.name, tag: pl.tag?.u ?? null, side: 'bat' })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${pl.name}. Open the player`}
+                    style={({ pressed }) => [styles.player, { borderTopColor: theme.border }, pressed && styles.pressed]}>
+                    <ThemedText style={pl.tag ? { color: theme.link, fontWeight: '700' } : null} numberOfLines={1}>
+                      {pl.name}
+                    </ThemedText>
+                    <ThemedText themeColor="textSecondary">›</ThemedText>
+                  </Pressable>
+                ))
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary">
+                  No players named.
+                </ThemedText>
+              )}
+            </Card>
+          ))}
+        </View>
+      ) : (
+        table
+      )}
     </>
   );
 }
@@ -349,47 +501,120 @@ export default function FollowScreen() {
       <PointsTable res={tour.res} t={tour.t} mark={tour.teams} title={`${tour.t.name} · table`} onMore={() => router.push({ pathname: '/tournament/[code]', params: { code: tour.t.code } })} />
     ) : null;
 
+  const freshLine = fresh ? (
+    <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.link : theme.textSecondary }}>
+      {fresh.text}
+      {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Updates by itself.` : ''}
+    </ThemedText>
+  ) : null;
+  const shareIt = () => void Share.share({ message: link }).catch(() => {});
+  const goHome = !navigation.canGoBack() ? (
+    // Opened from a link with nothing behind it: a way into the rest of the app.
+    <View style={styles.row}>
+      <Button label="Open TapTurf home" variant="secondary" onPress={() => router.replace('/')} />
+    </View>
+  ) : null;
+  const owner =
+    ok && secret && data && data.status !== 'stopped' && data.status !== 'expired' ? (
+      <View style={styles.owner}>
+        <ThemedText type="small" themeColor="textSecondary">
+          You started this live score on this phone.
+        </ThemedText>
+        <View style={styles.row}>
+          <Button label="Delete live score" variant="danger" loading={deleting} onPress={askDelete} />
+        </View>
+      </View>
+    ) : null;
+  const c = view?.cricket ?? null;
+  // The score in the top bar, on every tab: "Titans 98/3 (12.4)", a red dot while live.
+  const pill = c
+    ? c.result
+      ? c.result.kind === 'tie'
+        ? 'Match tied'
+        : c.result.kind === 'noResult'
+          ? 'No result'
+          : `${c.result.winnerName} won by ${c.result.margin} ${c.result.kind === 'runs' ? (c.result.margin === 1 ? 'run' : 'runs') : c.result.margin === 1 ? 'wkt' : 'wkts'}`
+      : (() => {
+          const inn = c.inningsBreak ? (c.innings.filter((i) => i.legalBalls > 0).at(-1) ?? c.current) : c.current;
+          return `${inn.battingName} ${inn.score} (${inn.overs} ov)${c.inningsBreak ? ' · break' : ''}`;
+        })()
+    : null;
+  const createdAt = data?.match && typeof (data.match as { createdAt?: unknown }).createdAt === 'number' ? ((data.match as { createdAt: number }).createdAt as number) : null;
+
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen options={{ title: data?.status === 'done' ? 'Result' : 'Live score' }} />
+      <Stack.Screen
+        options={{
+          title: data?.status === 'done' ? 'Result' : 'Live score',
+          headerTitle: pill
+            ? () => (
+                <View style={[styles.pill, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} accessible accessibilityLabel={`${pill}${data?.status === 'live' ? ', live' : ''}`}>
+                  {data?.status === 'live' ? <View style={[styles.liveDot, { backgroundColor: theme.danger }]} /> : null}
+                  <ThemedText type="smallBold" numberOfLines={1} style={styles.pillText}>
+                    {pill}
+                  </ThemedText>
+                </View>
+              )
+            : undefined,
+          headerRight: ok
+            ? () => (
+                <Pressable onPress={shareIt} accessibilityRole="button" accessibilityLabel="Share this live score" hitSlop={12} style={styles.headBtn}>
+                  <Icon name="share" size={20} color={theme.link} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       {!ok ? <Notice title="This is not a live link" /> : null}
       {ok && !data && !error ? <Loading kind="stage" /> : null}
       {error && !data ? <Notice title="Could not load the score" body={error} onRetry={refresh} /> : null}
       {data?.status === 'waiting' ? <Notice title="Waiting for the first ball" body="The scorer has not sent a score yet. Pull down to check again." /> : null}
       {data && (data.status === 'stopped' || data.status === 'expired') ? <Notice title="This live score has ended" body="The scorer turned the link off or deleted it." /> : null}
-      {fresh ? (
-        <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.link : theme.textSecondary }}>
-          {fresh.text}
-          {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Updates by itself.` : ''}
-        </ThemedText>
+      {c ? (
+        <CricketView
+          v={c}
+          code={code}
+          tour={tour}
+          table={tourTable}
+          strip={tourStrip}
+          createdAt={createdAt}
+          fresh={freshLine}
+          footer={
+            <>
+              <AskButton title="Ask about this match" ctx={{ live: code }} />
+              {goHome}
+            </>
+          }
+          info={
+            <>
+              <ScoredBy code={code} />
+              <View style={styles.row}>
+                <Button label="Share link" variant="secondary" onPress={shareIt} />
+              </View>
+              {data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
+              {owner}
+            </>
+          }
+        />
       ) : null}
-      {ok && view ? <ScoredBy code={code} /> : null}
-      {view?.cricket ? <CricketView v={view.cricket} table={tourTable} strip={tourStrip} title={tour?.title ?? null} /> : null}
-      {view?.board ? <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} /> : null}
-      {ok && view ? <AskButton title="Ask about this match" ctx={{ live: code }} /> : null}
-      {ok && data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
-      {data?.match && !view ? <Notice title="This score could not be shown in the app" body="Open it on tapturf.in instead." /> : null}
-      {ok ? (
-        <View style={styles.row}>
-          <Button label="Share link" variant="secondary" onPress={() => Share.share({ message: link }).catch(() => {})} />
-        </View>
-      ) : null}
-      {!navigation.canGoBack() ? (
-        // Opened from a link with nothing behind it: a way into the rest of the app.
-        <View style={styles.row}>
-          <Button label="Open TapTurf home" variant="secondary" onPress={() => router.replace('/')} />
-        </View>
-      ) : null}
-      {ok && secret && data && data.status !== 'stopped' && data.status !== 'expired' ? (
-        <View style={styles.owner}>
-          <ThemedText type="small" themeColor="textSecondary">
-            You started this live score on this phone.
-          </ThemedText>
+      {view?.board ? (
+        <>
+          {freshLine}
+          {ok ? <ScoredBy code={code} /> : null}
+          <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} />
+          <AskButton title="Ask about this match" ctx={{ live: code }} />
+          {data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
           <View style={styles.row}>
-            <Button label="Delete live score" variant="danger" loading={deleting} onPress={askDelete} />
+            <Button label="Share link" variant="secondary" onPress={shareIt} />
           </View>
-        </View>
+          {goHome}
+          {owner}
+        </>
       ) : null}
+      {data?.match && !view ? <Notice title="This score could not be shown in the app" body="Open it on tapturf.in instead." /> : null}
+      {data?.match && !view ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
+      {!view ? goHome : null}
+      {!view ? owner : null}
     </Screen>
   );
 }
@@ -404,4 +629,15 @@ const styles = StyleSheet.create({
   boardScore: { fontSize: 44, lineHeight: 52, fontWeight: 800 },
   row: { flexDirection: 'row' },
   owner: { gap: Spacing.two, marginTop: Spacing.two },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, maxWidth: 240 },
+  pillText: { fontVariant: ['tabular-nums'] },
+  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  headBtn: { paddingHorizontal: 4, minHeight: 44, justifyContent: 'center' },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  quick: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  squads: { gap: Spacing.three },
+  more: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  player: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44 },
 });

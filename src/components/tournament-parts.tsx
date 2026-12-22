@@ -194,7 +194,7 @@ function AwardPhoto({ c, size }: { c: AwardCard; size: number }) {
  */
 export function tournamentAwardCards(t: Tournament, res: Resolution, leaders: AwardLeaders = NO_LEADERS): AwardCard[] {
   const teamName = (id: number | null) => (id == null ? null : (t.teams.find((x) => x.id === id)?.name ?? null));
-  const rows: AwardRow[] = awardRows(t.settings.awards, t.settings.format, leaders, { over: res.played === res.total, teamName });
+  const rows: AwardRow[] = awardRows(t.settings.awards, t.settings.format, leaders, { over: res.played === res.total || !!res.champion, teamName });
   return rows.filter((r) => r.key !== 'match').map((r) => ({ key: r.key, title: r.title, name: r.name, sub: [r.team, r.text].filter(Boolean).join(' · ') || null, label: r.label }));
 }
 

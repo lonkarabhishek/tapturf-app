@@ -254,6 +254,26 @@ Status is filled in at the end of the night's work; see the bottom section for h
     (ARCHIVE_AFTER_MS). Display only. Checked against the real list: Archived holds Mridul cricket League, The Poisson
     Sheild, Spl, Intellinum Premier League, TapTurf Tri-Series. The website's Live page already sorts by last update
     (stale ones last); it has no Archived fold (that would need a website deploy).
+61. (22 Dec, relayed, with 4 screenshots of another cricket app's pages) "Can we also in our app make the live match,
+    and tournament pages like this? I like the layout here / Can we replicate similar but with our design language? /
+    Everything should be crystal clear. Also, add tabs like ball by ball okay and in that show it over wise. / Make it
+    awesome!! Then push it to the testflight or if over the air is possible like that and i can test / Let it have
+    some critiques review it too". Done in the app, not published: TapTurf's own look, nothing copied. Match page:
+    the score (or the result) in a pill in the top bar; tabs that scroll, the open one underlined (components/
+    scroll-tabs.tsx): Live (Summary once finished), Scorecard, Ball by ball, Info, Squads, Points table (a tournament's
+    match). Ball by ball (components/over-cards.tsx): one card per over, newest first, the over and the score after it,
+    the bowler to the batters, a chip per ball, the runs and wickets; a tap shows every ball in words. Info: teams,
+    tournament, match, type, overs, players, batted first, started, venue, status, match ID, who scored it, share,
+    report, delete for the phone that started it. Tournament page: tabs Overview, Matches, Points table, Leaderboard,
+    Stats, Teams, About (with share and QR code); the big card on Overview only, one line on the others. Two
+    reviewers (design, from screenshots in light and dark; code) and their fixes: tabs higher on the tournament page,
+    one story once there is a champion ("Not played", "Winner" not "Leading"), readable extras chips in light mode,
+    clearer over cards, the innings break, delete and report kept in every state, run-out batters, 44 point taps, the
+    live status read aloud, the full commentary back (in each over). Not done: points table polish, award wording
+    (both from the website's shared code). Over the air.
+62. (22 Dec, relayed) "Match details and tournament details should also show venue". Done: both always have a Venue
+    row; a tournament's match without its own venue shows the tournament's turf, which opens its page; "Not given"
+    when there is none.
 
 ## Status
 
