@@ -243,8 +243,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     never played or taken out (Match 1, RAMSENA v V.S.N BOYS), and the Live list's database read gives the first match
     with no result as next without looking at the final. Fix, not applied: website branch claude/link-apple 8066e10,
     20270130_live_finished.sql (live_browse and turf_events_now answer finished and no next once the final has a
-    result; PGlite 231 checks); app (not published): a finished one goes under Finished. Needs his yes for the database
-    file; no website deploy. The tournament's own data is not touched (the organiser can take the unplayed match out).
+    result; PGlite 231 checks); app (published 22 Dec with the new pages): a finished one goes under Finished. The
+    database file was applied 22 Dec on his "Apply the database fix" (production's bodies match the file). I had said no
+    website deploy was needed: wrong for the app. The website's route rebuilds each tournament and dropped finished, so
+    NPL S3 lost its "Next: Match 1" at once but stays under Coming up in the app (18 of 19 played) until a website deploy
+    passes finished on (claude/link-apple b512154, not deployed; needs his yes), or it moves to Archived after 3 quiet
+    days. The tournament's own data is not touched (the organiser can take the unplayed match out).
 60. (22 Dec, relayed) "Spl looks like demo, why is it there? Also the one above it shouldnt be there too. Its not
     updating for so long so it should go into bottom", "Maybe add an Archived section for live", "And add those",
     "Which havent had any updates in the last 3 days" (Archived published 22 Dec with the new pages). Spl, read only: a real player's tournament (not his, not
