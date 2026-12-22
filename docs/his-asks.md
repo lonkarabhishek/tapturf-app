@@ -300,10 +300,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     Then "Like scores of both teams", "With highest batter and opposition bowler": under each innings its top batter
     (left) and the other side's best bowler in it (right). A live match keeps the batting side large.
 67. (22 Dec, relayed) "Also on user profiles, show if they have organised a tournament, auction or match is being
-    scored by them etc", "As well". Not built: no read today lists a player's tournaments, auctions or live
-    scorecards (only the other way round: a tournament's or auction's organiser, a scorecard's "Scored by"). It needs
-    a new database read, a website route, a privacy page line and a website deploy, then an app update. Plan and
-    questions sent to him first.
+    scored by them etc", "As well", then "Keep scoring now". Built, nothing applied, deployed or published: a new
+    database read (website branch claude/profile-activity c04118c, 20270131_profile_activity.sql, PGlite 220 checks:
+    public profiles only; the Live and Auctions pages' own rules; never a private or taken-down one; no "Scoring now"
+    for a scorer who turned "Scored by" off), GET /api/profile/<u>/activity, "Runs on TapTurf" on the website's
+    /u/<u> and a privacy line; in the app the same section on a player's profile (Scoring now, Tournaments organised,
+    Auctions run), shown only once the website has the route. Needs his yes for: the website deploy, then the
+    database file, then the app update.
 
 ## Status
 

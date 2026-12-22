@@ -25,6 +25,7 @@ import { kindLabel, type MatchKind } from '@/shared/cricket/kind';
 import { Sheet } from '@/components/filter-bar';
 import { api } from '@/lib/api';
 import { readTrophies, type Trophy } from '@/shared/profile/trophies';
+import { ACTIVITY_COPY, NO_ACTIVITY, activityEmpty, toActivity, type ProfileActivity } from '@/shared/profile/activity';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /** A number in the profile's top card that opens its breakdown. */
@@ -71,6 +72,17 @@ export default function ProfileScreen() {
     if (!username) return;
     let live = true;
     void api<unknown>(`/api/profile/${encodeURIComponent(String(username).toLowerCase())}/trophies`).then((r) => live && r.ok && setTrophies(readTrophies(r.body)));
+    return () => {
+      live = false;
+    };
+  }, [username]);
+  // What they run (the site owner, 22 Dec 2026: "show if they have organised a tournament, auction or match is being
+  // scored by them", "Keep scoring now"): the website's /api/profile/<u>/activity; nothing until the website has it.
+  const [activity, setActivity] = useState<ProfileActivity>(NO_ACTIVITY);
+  useEffect(() => {
+    if (!username) return;
+    let live = true;
+    void api<unknown>(`/api/profile/${encodeURIComponent(String(username).toLowerCase())}/activity`).then((r) => live && r.ok && setActivity(toActivity(r.body)));
     return () => {
       live = false;
     };
@@ -225,6 +237,27 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         </Card>
+      ) : null}
+
+      {!activityEmpty(activity) ? (
+        <Section title={ACTIVITY_COPY.heading}>
+          {activity.scoring.length ? (
+            <ThemedText type="smallBold" style={{ color: theme.danger }}>
+              {`● ${ACTIVITY_COPY.scoring}`}
+            </ThemedText>
+          ) : null}
+          {activity.scoring.map((x) => (
+            <RunRow key={x.code} icon="live" live title={x.sides} line={ACTIVITY_COPY.scoringLine(x)} onPress={() => router.push({ pathname: '/live/[code]', params: { code: x.code } })} />
+          ))}
+          {activity.tournaments.length ? <ThemedText type="smallBold">{ACTIVITY_COPY.tournaments}</ThemedText> : null}
+          {activity.tournaments.map((x) => (
+            <RunRow key={x.code} icon="trophy" title={x.name} line={ACTIVITY_COPY.tournamentLine(x)} onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: x.code } })} />
+          ))}
+          {activity.auctions.length ? <ThemedText type="smallBold">{ACTIVITY_COPY.auctions}</ThemedText> : null}
+          {activity.auctions.map((x) => (
+            <RunRow key={x.code} icon="gavel" title={x.name} line={ACTIVITY_COPY.auctionLine(x)} onPress={() => router.push({ pathname: '/auction/[code]', params: { code: x.code } })} />
+          ))}
+        </Section>
       ) : null}
 
       {trophies.length ? (
@@ -472,6 +505,29 @@ function Hero({
   );
 }
 
+/** One thing they run: an icon, its name and a line, the whole row a 44 point button. */
+function RunRow({ icon, title, line, live, onPress }: { icon: 'live' | 'trophy' | 'gavel'; title: string; line: string; live?: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${line}${live ? ', live now' : ''}. Open it`}
+      style={({ pressed }) => [styles.runRow, { borderColor: live ? theme.danger : theme.border, backgroundColor: theme.backgroundElement }, pressed && { opacity: 0.75 }]}>
+      <Icon name={icon} size={20} color={live ? theme.danger : theme.link} />
+      <View style={styles.flex}>
+        <ThemedText type="smallBold" numberOfLines={2}>
+          {title}
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          {line}
+        </ThemedText>
+      </View>
+      <ThemedText style={{ color: theme.textSecondary, fontSize: 22 }}>›</ThemedText>
+    </Pressable>
+  );
+}
+
 function Section({ title, right, children }: { title: string; right?: string; children: React.ReactNode }) {
   const theme = useTheme();
   return (
@@ -525,6 +581,7 @@ function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
 const shadow = { textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
 
 const styles = StyleSheet.create({
+  runRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56, paddingHorizontal: Spacing.three, paddingVertical: 10, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   blockLink: { alignSelf: 'center', padding: Spacing.two, minHeight: 44, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },
   hero: { borderRadius: 24, paddingVertical: Spacing.five, paddingHorizontal: Spacing.four, alignItems: 'center', gap: 4 },
