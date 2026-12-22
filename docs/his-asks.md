@@ -310,7 +310,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     as the file; anon only), app update group b395a213-73f9-4bb7-966c-5a741983d22a. Checked on tapturf.in/u/magnetic_i
     and in the app's web build: 2 tournaments and 2 auctions, read only.
 68. (22 Dec, relayed) "Bro a user should be able to share his stats easily / Give an option in the me tab to share
-    profile as well as stats". Done in the app, not published: two buttons on the Me tab's profile card. Share
+    profile as well as stats". Done in the app, published 22 Dec on his Allow (update group af33166e): two buttons on the Me tab's profile card. Share
     profile opens the phone's share sheet with the profile link (tapturf.in/u/<username>); with no username, or the
     profile not public ("Let others find and tag me" off), it says so and offers Edit profile instead of sending a
     link that opens for nobody. Share stats opens a picture card (src/components/stats-card.tsx): name, @username, the
