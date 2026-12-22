@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { SearchButton } from '@/components/search-button';
 import { Button } from '@/components/button';
@@ -42,6 +42,7 @@ import { KindSelect, useMyStatsKind } from '@/components/kind-chips';
 import { Drop } from '@/components/drop';
 import { useDeleteItem } from '@/components/delete-sheet';
 import type { Career } from '@/shared/stats/career';
+import { profileLink, StatsCardSheet, type StatsShare } from '@/components/stats-card';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -441,6 +442,53 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
   const best = earned[0] ?? null;
   const [medalsOpen, setMedalsOpen] = useState(false);
   const [open, setOpen] = useState<MedalInfo | null>(null);
+  // Share profile and Share stats (the site owner, 22 Dec 2026: "Bro a user should be able to share his stats easily /
+  // Give an option in the me tab to share profile as well as stats").
+  const isPublic = !!profile.username && profile.taggable !== false;
+  const [statsOpen, setStatsOpen] = useState<StatsShare | null>(null);
+  const shareProfile = () => {
+    haptic.select();
+    if (!profile.username) {
+      Alert.alert('Pick a username first', 'Your profile link is made from your username. Pick one in Edit profile, then share it.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Edit profile', onPress: () => router.push('/edit-profile') },
+      ]);
+      return;
+    }
+    if (!isPublic) {
+      Alert.alert('Your profile is private', 'Its link opens for nobody while "Let others find and tag me" is off. Turn it on in Edit profile to share it.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Edit profile', onPress: () => router.push('/edit-profile') },
+      ]);
+      return;
+    }
+    const url = profileLink(profile.username);
+    void Share.share(Platform.OS === 'ios' ? { message: `My TapTurf profile: @${profile.username}`, url } : { message: `My TapTurf profile: ${url}` }).catch(() => {});
+  };
+  const shareStats = () => {
+    haptic.select();
+    // The numbers the box shows: one kind of cricket when one is picked (its best figures are not split by kind, so
+    // they are left out then), else all of it.
+    setStatsOpen({
+      name,
+      username: profile.username ?? null,
+      public: isPublic,
+      kind: line ? line.label : null,
+      matches: line ? line.matches : (career?.matches ?? 0),
+      runs: line ? line.runs : (career?.bat.runs ?? 0),
+      wickets: line ? line.wickets : (career?.bowl.wickets ?? 0),
+      batBest: !line && career?.bat.best ? `${career.bat.best}` : null,
+      bowlBest: !line && career?.bowl.best ? career.bowl.best : null,
+      sr: !line && career ? career.bat.sr : null,
+      econ: !line && career ? career.bowl.econ : null,
+      fours: !line && career ? career.bat.fours : 0,
+      sixes: !line && career ? career.bat.sixes : 0,
+      catches: !line && career ? career.field.catches : 0,
+      games: played?.games ?? 0,
+      turfers: played?.people ?? 0,
+      medals: earned.length,
+    });
+  };
   return (
     <LinearGradient colors={['#4E7A5E', '#2A3B30', '#16211A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <View style={styles.heroGlow} />
@@ -533,6 +581,17 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
           ))}
         </ScrollView>
       ) : null}
+      <View style={styles.shareRow}>
+        <Pressable onPress={shareProfile} accessibilityRole="button" accessibilityLabel="Share your profile link" style={({ pressed }) => [styles.shareBtn, styles.shareHalf, pressed && styles.pressed]}>
+          <Icon name="share" size={16} color="#fff" />
+          <ThemedText style={styles.shareText}>Share profile</ThemedText>
+        </Pressable>
+        <Pressable onPress={shareStats} accessibilityRole="button" accessibilityLabel="Share your stats as a picture" style={({ pressed }) => [styles.shareBtn, styles.shareHalf, pressed && styles.pressed]}>
+          <Icon name="chart" size={16} color="#fff" />
+          <ThemedText style={styles.shareText}>Share stats</ThemedText>
+        </Pressable>
+      </View>
+      {statsOpen ? <StatsCardSheet stats={statsOpen} onClose={() => setStatsOpen(null)} /> : null}
       <Sheet title={`Your medals · ${earned.length}`} open={medalsOpen} onClose={() => setMedalsOpen(false)}>
         <View style={styles.medalGrid}>
           {earned.map((m) => (
@@ -931,7 +990,9 @@ const styles = StyleSheet.create({
   alertRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three },
   when: { ...Type.caption },
   linkList: { gap: Spacing.two },
-  shareBtn: { marginTop: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', paddingVertical: 8, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
+  shareBtn: { marginTop: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', paddingVertical: 8, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
+  shareRow: { flexDirection: 'row', gap: Spacing.two, alignSelf: 'stretch', marginTop: Spacing.one },
+  shareHalf: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   shareText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   medalMore: { justifyContent: 'flex-start' },
   moreCoin: { width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },

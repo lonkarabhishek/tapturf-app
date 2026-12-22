@@ -309,6 +309,16 @@ Status is filled in at the end of the night's work; see the bottom section for h
     deploy 5875c02 (READY), 20270131_profile_activity.sql applied (production body md5 b487df9030bf72b2e26ae7e6a64af30f
     as the file; anon only), app update group b395a213-73f9-4bb7-966c-5a741983d22a. Checked on tapturf.in/u/magnetic_i
     and in the app's web build: 2 tournaments and 2 auctions, read only.
+68. (22 Dec, relayed) "Bro a user should be able to share his stats easily / Give an option in the me tab to share
+    profile as well as stats". Done in the app, not published: two buttons on the Me tab's profile card. Share
+    profile opens the phone's share sheet with the profile link (tapturf.in/u/<username>); with no username, or the
+    profile not public ("Let others find and tag me" off), it says so and offers Edit profile instead of sending a
+    link that opens for nobody. Share stats opens a picture card (src/components/stats-card.tsx): name, @username, the
+    Me box's own numbers (matches, runs, wickets; one kind of cricket when picked, then without best figures),
+    best batting with SR, best bowling with economy, fours and sixes, catches, Turfers and medals; any 0 left out;
+    someone with no cricket gets games, Turfers and medals. Shared as a picture (or the same words and the link as
+    text); nothing is uploaded. Checked: the card rendered in the web build with sample numbers, tsc, eslint, iOS and
+    Android exports. Not checked on a phone (the share sheet itself) or signed in on the web.
 
 ## Status
 
