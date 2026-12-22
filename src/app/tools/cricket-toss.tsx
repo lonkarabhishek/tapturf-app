@@ -15,6 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { flip, type Face } from '@/lib/toss';
 import { haptic } from '@/lib/haptics';
 import { logToolUse } from '@/lib/toolUse';
+import { currentAuth } from '@/lib/auth';
+import { TossCount } from '@/components/toss-total';
 import { readKey, writeKey } from '@/lib/store';
 
 /**
@@ -61,6 +63,14 @@ export default function CricketTossScreen() {
   useEffect(() => markStep('tool'), []);
   const sound = useTossSound();
   const theme = useTheme();
+  // Tosses finished here that TapTurf counts (signed in only: lib/toolUse.ts): each adds one to the counter's line.
+  const [counted, setCounted] = useState(0);
+  const signedIn = useRef(false);
+  useEffect(() => {
+    void currentAuth().then((a) => {
+      signedIn.current = !!a;
+    });
+  }, []);
   const [call, setCall] = useState<Face | null>(null);
   const [nudged, setNudged] = useState(false);
   const [rest, setRest] = useState<Face>('heads');
@@ -137,6 +147,7 @@ export default function CricketTossScreen() {
       setResult(face);
       setFlying(false);
       logToolUse('toss', 'finished');
+      if (signedIn.current) setCounted((n) => n + 1);
     });
   };
 
@@ -193,6 +204,7 @@ export default function CricketTossScreen() {
         </ThemedText>
         <SoundButton on={sound.on} toggle={sound.toggle} label="Toss sounds" />
       </View>
+      <TossCount mine={counted} />
       <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
         <View accessibilityLiveRegion="polite" style={styles.status}>
           {landed ? (

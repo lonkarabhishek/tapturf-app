@@ -230,6 +230,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     uses theme.link, the same colour as before in light; 17 places and the cricket toss). Checked in the web build, dark
     and light: Home, Games, Live, Tools, Turfs, Me, Settings, a tournament, a turf, the cricket toss and umpire counter.
     Over the air, no store build (the splash screen and other native colours are unchanged). Not checked on a phone.
+58. (22 Dec, relayed) "In app, can we also add toss counts like on the web?" Done in the app, not published: over the
+    Cricket toss card, "1,570 tosses flipped on TapTurf since Oct 2026", the website's own line and number
+    (shared/tools/tossTotal.ts copied from the website, GET /api/tools/toss-total, components/toss-total.tsx), counting
+    up on arrival, nothing shown under 100 or without an answer. A toss finished on the screen adds one only while signed
+    in, since the app counts a toss only then (a guest's would drop off again on the next visit). Checked in the web
+    build, light and dark: the real count shown, a guest flip leaves it, a signed-in flip adds one (the use itself
+    blocked). Over the air.
 
 ## Status
 
