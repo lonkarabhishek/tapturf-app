@@ -358,7 +358,7 @@ export default function FollowScreen() {
       {data?.status === 'waiting' ? <Notice title="Waiting for the first ball" body="The scorer has not sent a score yet. Pull down to check again." /> : null}
       {data && (data.status === 'stopped' || data.status === 'expired') ? <Notice title="This live score has ended" body="The scorer turned the link off or deleted it." /> : null}
       {fresh ? (
-        <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.primary : theme.textSecondary }}>
+        <ThemedText type="small" style={{ color: fresh.tone === 'live' ? theme.link : theme.textSecondary }}>
           {fresh.text}
           {data?.status === 'live' ? `${fresh.text.endsWith('.') ? '' : '.'} Updates by itself.` : ''}
         </ThemedText>

@@ -223,6 +223,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     be if a screen still has nothing under it, and the tabs' screen is named Home (the arrow read "(tabs), back").
     Checked in the web build, opened cold on a tournament, a live score and a turf: the arrow is there and leads to Home
     with the tabs. Not checked on a phone.
+57. (22 Dec, relayed, app only) Dark mode: "1. Rn its default is light so leave it / 2. Only sections rest goes green,
+    like the bg should be black / 3. Pure black". Done in the app, not published: Colors.dark is a pure black page
+    (#000000), the sections and cards pine (#2A3B30), chips and selected states a lighter pine (#3B5244), text colours
+    raised so each reads at 4.5:1 or more on the pine sections. Light stays the default and is unchanged (green text now
+    uses theme.link, the same colour as before in light; 17 places and the cricket toss). Checked in the web build, dark
+    and light: Home, Games, Live, Tools, Turfs, Me, Settings, a tournament, a turf, the cricket toss and umpire counter.
+    Over the air, no store build (the splash screen and other native colours are unchanged). Not checked on a phone.
 
 ## Status
 

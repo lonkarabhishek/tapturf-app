@@ -32,7 +32,7 @@ export function ScoredBy({ code }: { code: string }) {
       accessibilityLabel={`${scoredByLine(scorer)}. Open their profile`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Avatar name={scorer.name} photo={scorer.photo} size={28} />
-      <ThemedText type="small" style={{ color: theme.primary, fontWeight: '700' }}>
+      <ThemedText type="small" style={{ color: theme.link, fontWeight: '700' }}>
         {`${scoredByLine(scorer)} ›`}
       </ThemedText>
     </Pressable>

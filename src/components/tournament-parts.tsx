@@ -174,7 +174,7 @@ export function AwardCards({ cards, heading = 'Awards' }: { cards: AwardCard[]; 
                   {c.label}
                 </ThemedText>
               ) : null}
-              {c.tag ? <ThemedText type="small" style={{ color: theme.primary }}>{`@${c.tag} ›`}</ThemedText> : null}
+              {c.tag ? <ThemedText type="small" style={{ color: theme.link }}>{`@${c.tag} ›`}</ThemedText> : null}
             </Pressable>
           ))}
         </View>

@@ -10,7 +10,7 @@ import { Text } from '@/components/app-text';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { flip, type Face } from '@/lib/toss';
 import { haptic } from '@/lib/haptics';
@@ -183,7 +183,7 @@ export default function CricketTossScreen() {
     router.push(matchOn ? { pathname: '/tools/cricket-scorer', params: { teamA: nameOf(teams, 'a'), teamB: nameOf(teams, 'b') } } : '/tools/cricket-scorer');
   };
 
-  const choice = (on: boolean) => [styles.choice, { borderColor: on ? Brand.primary : theme.border, backgroundColor: on ? `${Brand.primary}14` : theme.background }];
+  const choice = (on: boolean) => [styles.choice, { borderColor: on ? theme.link : theme.border, backgroundColor: on ? `${theme.link}14` : theme.background }];
 
   return (
     <Screen>
@@ -198,9 +198,7 @@ export default function CricketTossScreen() {
           {landed ? (
             <>
               <Text style={[styles.itsFace, { color: theme.text }]}>{`It's ${result}.`}</Text>
-              <Text style={[styles.who, { color: winnerName || callerWon ? Brand.primary : theme.textSecondary }]}>
-                {winnerName ? `${winnerName} won the toss.` : callerWon ? 'You won the toss.' : 'You lost the toss.'}
-              </Text>
+              <Text style={[styles.who, { color: winnerName || callerWon ? theme.link : theme.textSecondary }]}>{winnerName ? `${winnerName} won the toss.` : callerWon ? 'You won the toss.' : 'You lost the toss.'}</Text>
             </>
           ) : (
             <Text style={[styles.statusText, { color: flying ? 'transparent' : nudged && !call ? theme.danger : theme.textSecondary }]}>{status}</Text>
@@ -234,7 +232,7 @@ export default function CricketTossScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: call === s, disabled: flying }}
                   style={({ pressed }) => [...choice(call === s), pressed && styles.pressed]}>
-                  <Text style={[styles.choiceText, { color: call === s ? Brand.primary : theme.text }]}>{s === 'heads' ? 'Heads' : 'Tails'}</Text>
+                  <Text style={[styles.choiceText, { color: call === s ? theme.link : theme.text }]}>{s === 'heads' ? 'Heads' : 'Tails'}</Text>
                 </Pressable>
               ))}
             </View>
@@ -242,7 +240,7 @@ export default function CricketTossScreen() {
               <Text style={[styles.flipText, { color: theme.background }]}>{flying ? 'In the air…' : 'Flip coin'}</Text>
             </Pressable>
             <Pressable onPress={() => saveTeams(teams, !matchOn)} disabled={flying} accessibilityRole="button" accessibilityState={{ expanded: matchOn }} style={styles.matchToggle}>
-              <ThemedText type="smallBold" style={{ color: Brand.primary, textDecorationLine: 'underline' }}>
+              <ThemedText type="smallBold" style={{ color: theme.link, textDecorationLine: 'underline' }}>
                 {matchOn ? 'Match Mode: on. Turn off' : 'Match Mode: add team names'}
               </ThemedText>
             </Pressable>
@@ -273,7 +271,7 @@ export default function CricketTossScreen() {
                       accessibilityRole="radio"
                       accessibilityState={{ checked: teams.caller === k }}
                       style={[...choice(teams.caller === k), styles.small]}>
-                      <Text numberOfLines={1} style={[styles.smallText, { color: teams.caller === k ? Brand.primary : theme.text }]}>
+                      <Text numberOfLines={1} style={[styles.smallText, { color: teams.caller === k ? theme.link : theme.text }]}>
                         {nameOf(teams, k)}
                       </Text>
                     </Pressable>
@@ -300,7 +298,7 @@ export default function CricketTossScreen() {
                 ))}
               </View>
             ) : null}
-            {(winnerName || callerWon) && pick ? <Text style={[styles.decision, { color: Brand.primary }]}>{decision}</Text> : null}
+            {(winnerName || callerWon) && pick ? <Text style={[styles.decision, { color: theme.link }]}>{decision}</Text> : null}
             {!winnerName && !callerWon ? (
               <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
                 The other side decides whether to bat or bowl.
@@ -316,9 +314,9 @@ export default function CricketTossScreen() {
                 <ThemedText type="smallBold">New toss</ThemedText>
               </Pressable>
             </View>
-            <Pressable onPress={scoreIt} accessibilityRole="button" style={({ pressed }) => [styles.next, { borderColor: `${Brand.primary}66`, backgroundColor: `${Brand.primary}12` }, pressed && styles.pressed]}>
-              <View style={[styles.nextIcon, { backgroundColor: theme.background, borderColor: `${Brand.primary}44` }]}>
-                <Icon name="bat" size={20} color={Brand.primary} />
+            <Pressable onPress={scoreIt} accessibilityRole="button" style={({ pressed }) => [styles.next, { borderColor: `${theme.link}66`, backgroundColor: `${theme.link}12` }, pressed && styles.pressed]}>
+              <View style={[styles.nextIcon, { backgroundColor: theme.background, borderColor: `${theme.link}44` }]}>
+                <Icon name="bat" size={20} color={theme.link} />
               </View>
               <View style={styles.flex}>
                 <ThemedText type="smallBold">{matchOn ? `Start scoring ${nameOf(teams, 'a')} vs ${nameOf(teams, 'b')}` : 'Score this match live'}</ThemedText>

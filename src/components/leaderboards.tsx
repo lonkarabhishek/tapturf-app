@@ -31,17 +31,17 @@ function Person({ r, rank }: { r: Row; rank: number }) {
       accessibilityRole="button"
       accessibilityLabel={`${rank}. ${r.name}, ${r.team}, ${r.value}${r.sub ? `, ${r.sub}` : ''}. Open the player`}
       style={({ pressed }) => [styles.row, lead && { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
-      <ThemedText style={[styles.rank, { color: lead ? theme.primary : theme.textSecondary }]}>{rank}</ThemedText>
+      <ThemedText style={[styles.rank, { color: lead ? theme.link : theme.textSecondary }]}>{rank}</ThemedText>
       <Avatar name={r.name} photo={photo} size={lead ? 40 : 32} />
       <View style={styles.flex}>
-        <ThemedText type="smallBold" numberOfLines={1} style={r.tag ? { color: theme.primary } : null}>
+        <ThemedText type="smallBold" numberOfLines={1} style={r.tag ? { color: theme.link } : null}>
           {`${r.name}${r.tag ? ' ›' : ''}`}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={r.value ? 1 : 2}>
           {[r.team, r.sub].filter(Boolean).join(' · ')}
         </ThemedText>
       </View>
-      {r.value ? <ThemedText style={[styles.value, lead && { color: theme.primary }]}>{r.value}</ThemedText> : null}
+      {r.value ? <ThemedText style={[styles.value, lead && { color: theme.link }]}>{r.value}</ThemedText> : null}
     </Pressable>
   );
 }
@@ -81,7 +81,7 @@ function List({ rows }: { rows: Row[] }) {
       ))}
       {rows.length > 3 ? (
         <Pressable onPress={() => setAll((v) => !v)} accessibilityRole="button" style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-          <ThemedText type="small" style={{ color: theme.primary, fontWeight: '700' }}>
+          <ThemedText type="small" style={{ color: theme.link, fontWeight: '700' }}>
             {all ? 'Show top 3' : `Show top ${rows.length}`}
           </ThemedText>
         </Pressable>

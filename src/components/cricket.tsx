@@ -40,7 +40,7 @@ export function Row({ cells, bold, dim, onName, linked }: { cells: string[]; bol
       {cells.map((c, i) =>
         i === 0 && onName ? (
           <Pressable key={i} onPress={onName} accessibilityRole="button" accessibilityLabel={`${c}. Open the player`} hitSlop={8} style={({ pressed }) => [styles.tdName, pressed && styles.pressed]}>
-            <ThemedText type={bold ? 'smallBold' : 'small'} style={[styles.tagged, { color: linked ? theme.primary : theme.text }]} numberOfLines={1}>
+            <ThemedText type={bold ? 'smallBold' : 'small'} style={[styles.tagged, { color: linked ? theme.link : theme.text }]} numberOfLines={1}>
               {c}
               {linked ? ' ›' : ''}
             </ThemedText>

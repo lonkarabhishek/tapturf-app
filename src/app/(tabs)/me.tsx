@@ -14,7 +14,7 @@ import { StatsBody } from '@/components/stats-body';
 import { cap, dayWords, Empty, Fold, Line, LIVE_RED, Section, TabBar } from '@/components/me-parts';
 import { inboxCounts, loadInbox, type InboxData } from '@/components/me-inbox';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing, Type } from '@/constants/theme';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
 import { appleAvailable, signInWithApple, signOut, useSession } from '@/lib/auth';
@@ -220,8 +220,7 @@ function OwnerAccess() {
   if (owner?.pending.length) return <Line icon="hourglass" title="Turf claim waiting" body={`TapTurf is checking: ${owner.pending.map((p) => p.name).join(', ')}`} />;
   // The database could not match this sign-in to an account for turf tools (21 Dec 2026, read in production: an Apple ID
   // that shares no email with TapTurf is one way this happens). An owner is told what to use.
-  if (problem?.kind === 'not_signed')
-    return <Line icon="warning" title="Turf owner tools are not open with this sign-in" body="Run a turf? Log in with the phone number or Google account you claimed it with." />;
+  if (problem?.kind === 'not_signed') return <Line icon="warning" title="Turf owner tools are not open with this sign-in" body="Run a turf? Log in with the phone number or Google account you claimed it with." />;
   if (problem?.kind === 'error') return <Line icon="warning" title="Could not check turf owner access" body={problem.detail.slice(0, 160)} />;
   return null;
 }
@@ -356,7 +355,7 @@ function SignInCard({ signedInButRefused }: { signedInButRefused: boolean }) {
             {apple ? (
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={theme.background === '#17211C' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                buttonStyle={theme.background === Colors.dark.background ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
                 cornerRadius={999}
                 style={styles.appleBtn}
                 onPress={() =>
@@ -602,7 +601,7 @@ function GameCard({ g }: { g: MyGame }) {
             {ownTitle(g.title, g.sport) ?? (cap(g.sport) || 'Game')}
           </ThemedText>
           <View style={[styles.role, g.hosting ? { backgroundColor: theme.backgroundSelected } : { borderColor: theme.border, borderWidth: 1 }]}>
-            <ThemedText style={[styles.roleText, { color: g.hosting ? theme.primary : theme.textSecondary }]}>{cancelled ? 'Cancelled' : g.hosting ? 'Hosting' : 'Playing'}</ThemedText>
+            <ThemedText style={[styles.roleText, { color: g.hosting ? theme.link : theme.textSecondary }]}>{cancelled ? 'Cancelled' : g.hosting ? 'Hosting' : 'Playing'}</ThemedText>
           </View>
         </View>
         {time ? (

@@ -86,7 +86,7 @@ function FixtureCard({
       </View>
       <Row cells={[`${r.homeName ?? r.homeLabel}${r.seeds && r.homeName ? ` (${r.seeds[0]})` : ''}`, side('a')]} bold={r.winner != null && r.winner === r.home} />
       <Row cells={[`${r.awayName ?? r.awayLabel}${r.seeds && r.awayName ? ` (${r.seeds[1]})` : ''}`, side('b')]} bold={r.winner != null && r.winner === r.away} />
-      <ThemedText type="small" style={{ color: r.state === 'scheduled' ? theme.textSecondary : theme.primary }}>
+      <ThemedText type="small" style={{ color: r.state === 'scheduled' ? theme.textSecondary : theme.link }}>
         {status}
       </ThemedText>
       {f.live ? (

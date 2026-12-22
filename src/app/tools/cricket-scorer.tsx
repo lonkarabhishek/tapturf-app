@@ -644,7 +644,7 @@ export default function CricketScorerScreen() {
           {cur.crr != null ? ` · RR ${cur.crr.toFixed(2)}` : ''}
           {view.chase?.rrr != null ? ` · Req ${view.chase.rrr.toFixed(2)}` : ''}
         </ThemedText>
-        <ThemedText type="smallBold" style={{ color: view.result ? theme.primary : theme.text, textAlign: 'center' }}>
+        <ThemedText type="smallBold" style={{ color: view.result ? theme.link : theme.text, textAlign: 'center' }}>
           {view.result ? view.result.text : (view.chase?.text ?? (view.innings.length > 1 ? `${view.innings[0].battingName} ${view.innings[0].score}` : ''))}
         </ThemedText>
         {view.freeHit && live ? <ThemedText style={{ color: theme.danger, fontWeight: 700 }}>Free hit</ThemedText> : null}

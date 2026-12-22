@@ -148,7 +148,7 @@ function Sheet({ e, onClose }: { e: CalEvent | null; onClose: () => void }) {
           </View>
         </View>
         {msg ? (
-          <ThemedText type="small" style={{ color: msg.startsWith('Added') ? theme.primary : theme.danger }}>
+          <ThemedText type="small" style={{ color: msg.startsWith('Added') ? theme.link : theme.danger }}>
             {msg}
           </ThemedText>
         ) : null}
@@ -303,7 +303,7 @@ export default function CalendarScreen() {
             ) : null}
             <View style={styles.dayRow}>
               <View style={styles.dayCol}>
-                <ThemedText type="small" style={{ color: isToday ? theme.primary : theme.textSecondary, fontWeight: 600 }}>
+                <ThemedText type="small" style={{ color: isToday ? theme.link : theme.textSecondary, fontWeight: 600 }}>
                   {weekday(day)}
                 </ThemedText>
                 <View style={[styles.dayCircle, isToday && { backgroundColor: theme.primary }]}>

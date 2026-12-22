@@ -132,7 +132,7 @@ function SectionHead({ title, right, onRight }: { title: string; right?: string;
       </ThemedText>
       {right ? (
         <Pressable onPress={onRight} disabled={!onRight} hitSlop={12} accessibilityRole={onRight ? 'button' : undefined}>
-          <ThemedText type="smallBold" style={{ color: onRight ? theme.primary : theme.textSecondary }}>
+          <ThemedText type="smallBold" style={{ color: onRight ? theme.link : theme.textSecondary }}>
             {right}
           </ThemedText>
         </Pressable>

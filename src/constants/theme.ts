@@ -44,20 +44,23 @@ export const Colors = {
     tileBorder: '#D6CAB2',
     tileHighlight: '#D6CAB2',
   },
-  // Dark lifted from near-black (#111915) to forest charcoal (review, 12 Dec 2026) so layers separate.
+  // Dark (the site owner, 22 Dec 2026: "the bg should be black", "Pure black", "Only sections" green; the default stays
+  // light): a pure black page, pine green sections and cards, a lighter pine for chips and selected states. Every text
+  // colour was checked for 4.5:1 on the pine sections (text 9.8, secondary 6.6, link 6.8, warning 5.3, danger 4.9,
+  // lilac 5.2) and on black.
   dark: {
     text: '#EFE8DA',
-    background: '#17211C',
-    backgroundElement: '#222E27',
-    backgroundSelected: '#2F4236',
-    textSecondary: '#A8B2A7',
-    border: '#34443A',
+    background: '#000000',
+    backgroundElement: Brand.pine,
+    backgroundSelected: '#3B5244',
+    textSecondary: '#BAC4B9',
+    border: '#3B5244',
     heading: '#FBF8F1',
-    tileBorder: '#46584C',
+    tileBorder: '#4A6354',
     tileHighlight: 'rgba(255,255,255,0.22)',
-    /** Contrast pass, 14 Dec 2026: primary is a fill (cream text on it 5.1:1); link is green text (6.8:1 on cards). */
+    /** A fill (cream text on it 5.1:1); link is green text (6.8:1 on the pine sections, 4.9 on selected chips). */
     primary: '#41704F',
-    link: '#8CC09C',
+    link: '#9DD0AC',
     warning: '#E0A23B',
     accent: Brand.lilac,
     onAccent: Brand.onAccent,

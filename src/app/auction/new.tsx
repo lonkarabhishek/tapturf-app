@@ -224,7 +224,7 @@ export default function NewAuctionScreen() {
             {`${quotaLine(quota)} ${QUOTA_COPY.more}`}
           </ThemedText>
           <Pressable onPress={askMore} accessibilityRole="link" hitSlop={8}>
-            <ThemedText type="small" style={{ color: theme.primary, fontWeight: '700' }}>
+            <ThemedText type="small" style={{ color: theme.link, fontWeight: '700' }}>
               {QUOTA_COPY.moreCta}
             </ThemedText>
           </Pressable>

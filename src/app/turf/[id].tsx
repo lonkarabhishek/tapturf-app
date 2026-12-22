@@ -861,7 +861,7 @@ function ReviewCard({ r, votedOn }: { r: Review; votedOn: boolean }) {
       {!r.google ? (
         <View style={styles.reviewActions}>
           <Pressable onPress={() => void helpful()} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={8}>
-            <ThemedText type="small" style={{ color: on ? theme.primary : theme.textSecondary, fontWeight: '700' }}>
+            <ThemedText type="small" style={{ color: on ? theme.link : theme.textSecondary, fontWeight: '700' }}>
               {`Helpful${n ? ` · ${n}` : ''}`}
             </ThemedText>
           </Pressable>

@@ -42,7 +42,7 @@ function Stamp({ text, live }: { text: string | null | undefined; live?: boolean
   if (!text) return null;
   return (
     <View style={styles.stampRow}>
-      <Icon name="clock" size={12} color={live ? theme.primary : theme.textSecondary} />
+      <Icon name="clock" size={12} color={live ? theme.link : theme.textSecondary} />
       <ThemedText themeColor="textSecondary" style={styles.stamp} numberOfLines={1}>
         {text}
       </ThemedText>
