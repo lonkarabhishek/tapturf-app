@@ -319,6 +319,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     someone with no cricket gets games, Turfers and medals. Shared as a picture (or the same words and the link as
     text); nothing is uploaded. Checked: the card rendered in the web build with sample numbers, tsc, eslint, iOS and
     Android exports. Not checked on a phone (the share sheet itself) or signed in on the web.
+69. (22 Dec, relayed) "Every team max bid ... show every team's max bid on the full screen as well as on phones,
+    websites etc ... Should'nt occupy too much space but need to show", then "Make this on all app, website, big
+    screen etc and deploy it asap". Website deployed 22 Dec (505c562, READY): every team's max bid on the big
+    screen, the watch page and the desk. The app already showed each team's "max" on its Teams list (watch, owner,
+    desk); not changed, so no app update before the auction.
+70. (22 Dec, relayed) "we need to make sure that our system holds for the Yuva Auction coming up on 23rd dec / Its big
+    one bro", "27 teams and i think starts at 2pm / But check everything now only". Checked read-only; report sent.
 
 ## Status
 
