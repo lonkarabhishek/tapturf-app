@@ -26,6 +26,7 @@ import { Sheet } from '@/components/filter-bar';
 import { api } from '@/lib/api';
 import { readTrophies, type Trophy } from '@/shared/profile/trophies';
 import { ACTIVITY_COPY, NO_ACTIVITY, activityEmpty, toActivity, type ProfileActivity } from '@/shared/profile/activity';
+import { StatsCardSheet, type StatsShare } from '@/components/stats-card';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /** A number in the profile's top card that opens its breakdown. */
@@ -91,6 +92,7 @@ export default function ProfileScreen() {
   const session = useSession();
   const [mine, setMine] = useState<string | null | undefined>(undefined);
   const [blockOpen, setBlockOpen] = useState(false);
+  const [shareStats, setShareStats] = useState<StatsShare | null>(null);
   useEffect(() => {
     if (!session) return;
     let on = true;
@@ -402,7 +404,36 @@ export default function ProfileScreen() {
 
       <View style={styles.buttons}>
         <Button label="Share profile" variant="secondary" onPress={() => Share.share({ message: `${p.name} on TapTurf: ${profileUrl(p.u)}` }).catch(() => {})} />
+        {/* Any player's stats, from their public profile (the site owner, 22 Dec 2026: "we should be able to share stats for other players too"). */}
+        <Button
+          label="Share stats"
+          variant="secondary"
+          onPress={() => {
+            const c = x?.career ?? null;
+            setShareStats({
+              mine: mine === p.u,
+              name: p.name,
+              username: p.u,
+              public: true,
+              kind: null,
+              matches: c?.matches ?? 0,
+              runs: c?.bat.runs ?? 0,
+              wickets: c?.bowl.wickets ?? 0,
+              batBest: c?.bat.best ?? null,
+              bowlBest: c?.bowl.best ?? null,
+              sr: c ? c.bat.sr : null,
+              econ: c ? c.bowl.econ : null,
+              fours: c?.bat.fours ?? 0,
+              sixes: c?.bat.sixes ?? 0,
+              catches: c?.field.catches ?? 0,
+              games: x?.numbers?.games ?? 0,
+              turfers: x?.numbers?.turfers ?? 0,
+              medals: x?.medals.length ?? 0,
+            });
+          }}
+        />
       </View>
+      {shareStats ? <StatsCardSheet stats={shareStats} onClose={() => setShareStats(null)} /> : null}
       {session && mine !== undefined && mine !== p.u ? (
         <>
           <Pressable onPress={() => setBlockOpen(true)} accessibilityRole="button" hitSlop={8} style={styles.blockLink}>
@@ -625,5 +656,5 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { minWidth: '30%', flexGrow: 1, borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
   tileNum: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
-  buttons: { flexDirection: 'row' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

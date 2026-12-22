@@ -326,6 +326,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     desk); not changed, so no app update before the auction.
 70. (22 Dec, relayed) "we need to make sure that our system holds for the Yuva Auction coming up on 23rd dec / Its big
     one bro", "27 teams and i think starts at 2pm / But check everything now only". Checked read-only; report sent.
+71. (22 Dec, relayed) "Broo we should be able to share stats for other players too", then "Also stats sharing isnt on
+    web yet? Make it available for web too pls". Built, not published or deployed: in the app, Share stats next to
+    Share profile on every public profile (the same picture card, "PLAYER STATS" and "<name>'s stats" for someone
+    else); on the website (branch claude/share-stats-web), Share stats on /u/<u> for anyone (a 1080x1350 picture
+    drawn from what the page already shows, public profiles only) and Share profile for visitors.
+72. (22 Dec, relayed) "can you make a highlights sharing option for auctions as a mp4 video?", his answers (top buys,
+    squads, bidding wars; shorter with fewer teams; anyone; during too; "It should make on phone apps itself so no
+    storing of it on our databases"). Plan only, sent.
 
 ## Status
 

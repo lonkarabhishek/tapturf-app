@@ -18,6 +18,8 @@ import { haptic } from '@/lib/haptics';
  * profile link as text beside it when the profile is public. Nothing is uploaded.
  */
 export type StatsShare = {
+  /** The player's own stats (Me tab), or another player's (their public profile). Default: their own. */
+  mine?: boolean;
   name: string;
   username: string | null;
   /** The profile is public ("Let others find and tag me" on), so its link opens for anyone. */
@@ -50,7 +52,8 @@ export const profileLink = (u: string) => `https://www.tapturf.in/u/${encodeURIC
 /** The words that go with the picture, and the whole share where a picture cannot go (the web). */
 export function statsText(s: StatsShare): string {
   const cricket = s.matches > 0 ? `${s.matches} ${s.matches === 1 ? 'match' : 'matches'}, ${s.runs} ${s.runs === 1 ? 'run' : 'runs'}, ${s.wickets} ${s.wickets === 1 ? 'wicket' : 'wickets'}` : null;
-  const lines = [`My ${s.kind ? `${s.kind.toLowerCase()} ` : ''}stats on TapTurf${cricket ? `: ${cricket}` : ''}.`];
+  const whose = s.mine === false ? `${s.name}'s` : 'My';
+  const lines = [`${whose} ${s.kind ? `${s.kind.toLowerCase()} ` : ''}stats on TapTurf${cricket ? `: ${cricket}` : ''}.`];
   if (s.batBest || s.bowlBest) lines.push([s.batBest ? `Best batting ${s.batBest}` : null, s.bowlBest ? `best bowling ${s.bowlBest}` : null].filter(Boolean).join(', ') + '.');
   if (s.public && s.username) lines.push(profileLink(s.username));
   return lines.join(' ');
@@ -89,7 +92,7 @@ function Card({ s }: { s: StatsShare }) {
         <LoginTurf width={W} height={120} />
       </View>
       <View style={styles.body}>
-        <Text style={styles.kicker}>{s.matches > 0 ? `MY ${s.kind ? `${s.kind.toUpperCase()} ` : ''}STATS` : 'MY TAPTURF'}</Text>
+        <Text style={styles.kicker}>{s.matches > 0 ? `${s.mine === false ? 'PLAYER' : 'MY'} ${s.kind ? `${s.kind.toUpperCase()} ` : ''}STATS` : s.mine === false ? 'ON TAPTURF' : 'MY TAPTURF'}</Text>
         <Text style={styles.name} numberOfLines={2}>
           {s.name}
         </Text>
@@ -132,7 +135,7 @@ export function StatsCardSheet({ stats, onClose }: { stats: StatsShare; onClose:
       const uri = shot.current ? await captureRef(shot, { format: 'png', quality: 1, result: 'tmpfile' }) : null;
       if (!uri || !(await Sharing.isAvailableAsync())) throw new Error('no share');
       haptic.tap();
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'My TapTurf stats' });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: stats.mine === false ? `${stats.name}'s TapTurf stats` : 'My TapTurf stats' });
     } catch {
       Alert.alert('Could not share it', 'Take a screenshot of the card instead.');
     } finally {
