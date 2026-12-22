@@ -12,7 +12,7 @@ import { Drop } from '@/components/drop';
 import { Icon } from '@/components/icons';
 import { InfoRow } from '@/components/info-row';
 import { OverCards } from '@/components/over-cards';
-import { ScrollTabs } from '@/components/scroll-tabs';
+import { ScrollTabs, useTabScroll, type TabScroll } from '@/components/scroll-tabs';
 import { Segmented } from '@/components/inputs';
 import { openPlayer } from '@/components/player-stats-sheet';
 import { useSquads, withSquads } from '@/lib/squadLinks';
@@ -24,7 +24,7 @@ import { fetchTournament, validTournamentCode } from '@/lib/tournament';
 import { fixtureTitle } from '@/shared/tournament/format';
 import { resolve, type Resolution } from '@/shared/tournament/standings';
 import type { Tournament } from '@/shared/tournament/types';
-import { BallByBall, BoardHero, BoardTimeline, CricketHero, OverBars } from '@/components/live-board';
+import { BoardHero, BoardTimeline, CricketHero, OverBars } from '@/components/live-board';
 import { Loading, Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -102,13 +102,18 @@ function useMatchTournament(code: string | null, given?: string): MatchTournamen
   return got;
 }
 
-/** A finished match's awards as cards: player of the match first, then top scorer and best bowler. */
+/**
+ * A match's awards as cards: player of the match first, then top scorer and best bowler. While it is being played each
+ * says "Leading" (the site owner, 22 Dec 2026: "if match is live, awards should show as leading awardee like that", as a
+ * tournament's do before its end); once it is finished they are the match's.
+ */
 function matchAwardCards(v: MatchView): AwardCard[] {
+  const leading = v.status !== 'done';
   const card = (key: string, title: string, a: AwardLine | null): AwardCard | null => {
     if (!a) return null;
     const team = v.teams[a.side]?.name ?? null;
     const figures = (a.text.startsWith(a.name) ? a.text.slice(a.name.length) : a.text).replace(/^[\s,·:-]+/, '').trim();
-    return { key, title, name: a.name, sub: [team, figures].filter(Boolean).join(' · ') || null, tag: a.tag?.u ?? null };
+    return { key, title, name: a.name, sub: [team, figures].filter(Boolean).join(' · ') || null, tag: a.tag?.u ?? null, label: leading ? 'Leading' : null };
   };
   return [card('potm', 'Player of the match', v.awards.potm), card('top', 'Top scorer', v.awards.topScorer), card('bowl', 'Best bowler', v.awards.bestBowler)].filter((c): c is AwardCard => !!c);
 }
@@ -134,8 +139,11 @@ function CricketView({
   strip,
   createdAt,
   fresh,
-  info,
-  footer,
+  about,
+  ask,
+  end,
+  home,
+  scroll,
 }: {
   v: MatchView;
   code: string;
@@ -144,10 +152,16 @@ function CricketView({
   strip?: ReactNode;
   createdAt: number | null;
   fresh?: ReactNode;
-  /** The Info tab's own end: who scored it, share, report, delete. */
-  info?: ReactNode;
-  /** Under the Live tab: Ask TapTurf and the way home. */
-  footer?: ReactNode;
+  /** Who scored it and the share button: on Info while live, on Summary once finished. */
+  about?: ReactNode;
+  /** Ask TapTurf about the match. */
+  ask?: ReactNode;
+  /** Report and, for the phone that started it, delete. */
+  end?: ReactNode;
+  /** The way into the app when the page was opened from a link. */
+  home?: ReactNode;
+  /** The page's scroll (useTabScroll): a tab tapped keeps the page where it is. */
+  scroll: TabScroll;
 }) {
   const theme = useTheme();
   const [tab, setTab] = useState<MatchTab>('live');
@@ -158,14 +172,20 @@ function CricketView({
   const matchName = tour?.title ?? `${v.teams.a.name} v ${v.teams.b.name}`;
   // A player's lines from the whole match (both innings), for anyone not on TapTurf.
   const tap: PlayerTap = (p) => openPlayer({ tag: p.tag, name: p.name, team: null, lines: v.innings.flatMap((i) => inningsLines(i, p.id)), match: matchName });
+  const done = v.status === 'done';
+  // A finished match has no Info tab: its details are on Summary, under the awards (the site owner, 22 Dec 2026: "This
+  // info can go under summary of the match if its finished", "Remove Info tab", "Below awards section").
   const tabs: { key: MatchTab; label: string }[] = [
-    { key: 'live', label: v.status === 'done' ? 'Summary' : 'Live' },
+    { key: 'live', label: done ? 'Summary' : 'Live' },
     { key: 'scorecard', label: 'Scorecard' },
     { key: 'overs', label: 'Ball by ball' },
-    { key: 'info', label: 'Info' },
+    ...(done ? [] : [{ key: 'info' as const, label: 'Info' }]),
     { key: 'squads', label: 'Squads' },
     ...(table ? [{ key: 'table' as const, label: 'Points table' }] : []),
   ];
+  // Info open when the match finished: Summary, which has its details now.
+  const open: MatchTab = tabs.some((x) => x.key === tab) ? tab : 'live';
+  useEffect(() => scroll.bring(), [open, scroll]);
   const inningsSwitch =
     played.length > 1 ? (
       <Segmented
@@ -177,8 +197,6 @@ function CricketView({
         }}
       />
     ) : null;
-  const latestInn = played.includes(v.current) ? v.current : (played[played.length - 1] ?? v.current);
-  const latest = latestInn.commentary.filter((l) => l.kind === 'ball');
   const chip = (label: string, to: MatchTab) => (
     <Pressable
       key={to}
@@ -192,123 +210,115 @@ function CricketView({
     </Pressable>
   );
   const team = (side: 'a' | 'b') => v.teams[side];
+  const details = (
+    <Card>
+      <ThemedText type="smallBold">Match details</ThemedText>
+      <InfoRow k="Teams" v={`${team('a').name} vs ${team('b').name}`} />
+      {tour ? <InfoRow k="Tournament" v={tour.t.name} onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: tour.t.code } })} /> : v.setup.title ? <InfoRow k="Series" v={v.setup.title} /> : null}
+      {tour?.title ? <InfoRow k="Match" v={tour.title} /> : null}
+      {v.setup.kind ? <InfoRow k="Match type" v={kindLabel(v.setup.kind)} /> : null}
+      <InfoRow k="Overs" v={`${v.setup.overs} per innings`} />
+      <InfoRow k="Players" v={`${v.setup.playersPerSide} per team`} />
+      <InfoRow k="Batted first" v={team(v.setup.battingFirst).name} />
+      {createdAt ? <InfoRow k="Started" v={startedWords(createdAt)} /> : null}
+      {/* The venue always (his ask, 22 Dec 2026: "Match details and tournament details should also show venue"): the scorer's own,
+          else the tournament's turf, which opens its page. */}
+      {v.setup.venue ? (
+        <InfoRow k="Venue" v={v.setup.venue} />
+      ) : tour?.t.settings.venue ? (
+        <InfoRow
+          k="Venue"
+          v={`${tour.t.settings.venue.name}${tour.t.settings.venue.area ? `, ${tour.t.settings.venue.area}` : ''}`}
+          onPress={tour.t.settings.venue.id ? () => router.push({ pathname: '/turf/[id]', params: { id: tour.t.settings.venue!.slug || tour.t.settings.venue!.id } }) : undefined}
+        />
+      ) : (
+        <InfoRow k="Venue" v="Not given" />
+      )}
+      <InfoRow k="Status" v={done ? (v.result?.text ?? 'Finished') : 'Live'} />
+      <InfoRow k="Match ID" v={code} />
+    </Card>
+  );
+  const awards = matchAwardCards(v);
   return (
     <>
-      <ScrollTabs tabs={tabs} tab={tab} setTab={setTab} />
-      {tab === 'live' ? (
-        <>
-          {fresh}
-          <CricketHero v={v} />
-          {v.status === 'done' ? <AwardCards cards={matchAwardCards(v)} heading="Match awards" /> : null}
-          <View style={styles.quickRow}>
-            {chip('Scorecard', 'scorecard')}
-            {chip('Ball by ball', 'overs')}
-            {table ? chip('Points table', 'table') : chip('Squads', 'squads')}
-          </View>
-          {strip}
-          {latest.length ? (
-            <>
-              <BallByBall lines={latest} count={8} />
-              <Pressable
-                onPress={() => {
-                  haptic.select();
-                  setPick(null);
-                  setTab('overs');
-                }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-                <ThemedText type="smallBold" style={{ color: theme.link }}>
-                  Every over, ball by ball ›
-                </ThemedText>
-              </Pressable>
-            </>
-          ) : null}
-          {footer}
-        </>
-      ) : tab === 'scorecard' ? (
-        <>
-          {inningsSwitch}
-          <Card>
-            <InningsCard inn={shown} onPlayer={tap} plain />
-          </Card>
-          {shown.byOver.length ? (
-            <Drop title="Runs per over" summary={`${shown.battingName} · ${shown.byOver.length} ${shown.byOver.length === 1 ? 'over' : 'overs'}`}>
-              <OverBars inn={shown} />
-            </Drop>
-          ) : null}
-        </>
-      ) : tab === 'overs' ? (
-        <>
-          {inningsSwitch}
-          <ThemedText type="small" themeColor="textSecondary">
-            {`${shown.battingName} batting · newest over first`}
-          </ThemedText>
-          <OverCards inn={shown} />
-        </>
-      ) : tab === 'info' ? (
-        <>
-          <Card>
-            <ThemedText type="smallBold">Match details</ThemedText>
-            <InfoRow k="Teams" v={`${team('a').name} vs ${team('b').name}`} />
-            {tour ? (
-              <InfoRow k="Tournament" v={tour.t.name} onPress={() => router.push({ pathname: '/tournament/[code]', params: { code: tour.t.code } })} />
-            ) : v.setup.title ? (
-              <InfoRow k="Series" v={v.setup.title} />
-            ) : null}
-            {tour?.title ? <InfoRow k="Match" v={tour.title} /> : null}
-            {v.setup.kind ? <InfoRow k="Match type" v={kindLabel(v.setup.kind)} /> : null}
-            <InfoRow k="Overs" v={`${v.setup.overs} per innings`} />
-            <InfoRow k="Players" v={`${v.setup.playersPerSide} per team`} />
-            <InfoRow k="Batted first" v={team(v.setup.battingFirst).name} />
-            {createdAt ? <InfoRow k="Started" v={startedWords(createdAt)} /> : null}
-            {/* The venue always (his ask, 22 Dec 2026: "Match details and tournament details should also show venue"): the scorer's own,
-                else the tournament's turf, which opens its page. */}
-            {v.setup.venue ? (
-              <InfoRow k="Venue" v={v.setup.venue} />
-            ) : tour?.t.settings.venue ? (
-              <InfoRow
-                k="Venue"
-                v={`${tour.t.settings.venue.name}${tour.t.settings.venue.area ? `, ${tour.t.settings.venue.area}` : ''}`}
-                onPress={tour.t.settings.venue.id ? () => router.push({ pathname: '/turf/[id]', params: { id: tour.t.settings.venue!.slug || tour.t.settings.venue!.id } }) : undefined}
-              />
-            ) : (
-              <InfoRow k="Venue" v="Not given" />
-            )}
-            <InfoRow k="Status" v={v.status === 'done' ? (v.result?.text ?? 'Finished') : 'Live'} />
-            <InfoRow k="Match ID" v={code} />
-          </Card>
-          {info}
-        </>
-      ) : tab === 'squads' ? (
-        <View style={styles.squads}>
-          {(['a', 'b'] as const).map((side) => (
-            <Card key={side}>
-              <ThemedText type="smallBold">{team(side).name}</ThemedText>
-              {team(side).players.length ? (
-                team(side).players.map((pl) => (
-                  <Pressable
-                    key={pl.id}
-                    onPress={() => tap({ id: pl.id, name: pl.name, tag: pl.tag?.u ?? null, side: 'bat' })}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${pl.name}. Open the player`}
-                    style={({ pressed }) => [styles.player, { borderTopColor: theme.border }, pressed && styles.pressed]}>
-                    <ThemedText style={pl.tag ? { color: theme.link, fontWeight: '700' } : null} numberOfLines={1}>
-                      {pl.name}
-                    </ThemedText>
-                    <ThemedText themeColor="textSecondary">›</ThemedText>
-                  </Pressable>
-                ))
-              ) : (
-                <ThemedText type="small" themeColor="textSecondary">
-                  No players named.
-                </ThemedText>
-              )}
+      <ScrollTabs tabs={tabs} tab={open} setTab={setTab} rowRef={scroll.rowRef} />
+      <View style={[styles.body, { minHeight: scroll.minHeight }]}>
+        {open === 'live' ? (
+          <>
+            {fresh}
+            <CricketHero v={v} />
+            {/* The last 8 balls are gone (the site owner, 22 Dec 2026: "the latest 8 balls can be removed not needed"): the
+              score card has this over, and Ball by ball has every over. */}
+            {awards.length ? <AwardCards cards={awards} heading="Match awards" /> : null}
+            {done ? details : null}
+            <View style={styles.quickRow}>
+              {chip('Scorecard', 'scorecard')}
+              {chip('Ball by ball', 'overs')}
+              {table ? chip('Points table', 'table') : chip('Squads', 'squads')}
+            </View>
+            {strip}
+            {done ? about : null}
+            {ask}
+            {done ? end : null}
+            {home}
+          </>
+        ) : open === 'scorecard' ? (
+          <>
+            {inningsSwitch}
+            <Card>
+              <InningsCard inn={shown} onPlayer={tap} plain />
             </Card>
-          ))}
-        </View>
-      ) : (
-        table
-      )}
+            {shown.byOver.length ? (
+              <Drop title="Runs per over" summary={`${shown.battingName} · ${shown.byOver.length} ${shown.byOver.length === 1 ? 'over' : 'overs'}`}>
+                <OverBars inn={shown} />
+              </Drop>
+            ) : null}
+          </>
+        ) : open === 'overs' ? (
+          <>
+            {inningsSwitch}
+            <ThemedText type="small" themeColor="textSecondary">
+              {`${shown.battingName} batting · newest over first`}
+            </ThemedText>
+            <OverCards inn={shown} />
+          </>
+        ) : open === 'info' ? (
+          <>
+            {details}
+            {about}
+            {end}
+          </>
+        ) : open === 'squads' ? (
+          <View style={styles.squads}>
+            {(['a', 'b'] as const).map((side) => (
+              <Card key={side}>
+                <ThemedText type="smallBold">{team(side).name}</ThemedText>
+                {team(side).players.length ? (
+                  team(side).players.map((pl) => (
+                    <Pressable
+                      key={pl.id}
+                      onPress={() => tap({ id: pl.id, name: pl.name, tag: pl.tag?.u ?? null, side: 'bat' })}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${pl.name}. Open the player`}
+                      style={({ pressed }) => [styles.player, { borderTopColor: theme.border }, pressed && styles.pressed]}>
+                      <ThemedText style={pl.tag ? { color: theme.link, fontWeight: '700' } : null} numberOfLines={1}>
+                        {pl.name}
+                      </ThemedText>
+                      <ThemedText themeColor="textSecondary">›</ThemedText>
+                    </Pressable>
+                  ))
+                ) : (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    No players named.
+                  </ThemedText>
+                )}
+              </Card>
+            ))}
+          </View>
+        ) : (
+          table
+        )}
+      </View>
     </>
   );
 }
@@ -356,6 +366,7 @@ export default function FollowScreen() {
   const [data, setData] = useState<Followed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const scroll = useTabScroll();
 
   const ok = validCode(code);
   // This phone started it: the organiser can delete it from here.
@@ -542,7 +553,7 @@ export default function FollowScreen() {
   const createdAt = data?.match && typeof (data.match as { createdAt?: unknown }).createdAt === 'number' ? ((data.match as { createdAt: number }).createdAt as number) : null;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen refreshing={refreshing} onRefresh={refresh} scrollRef={scroll.scrollRef} onScrollY={scroll.onScrollY}>
       <Stack.Screen
         options={{
           title: data?.status === 'done' ? 'Result' : 'Live score',
@@ -579,18 +590,19 @@ export default function FollowScreen() {
           strip={tourStrip}
           createdAt={createdAt}
           fresh={freshLine}
-          footer={
-            <>
-              <AskButton title="Ask about this match" ctx={{ live: code }} />
-              {goHome}
-            </>
-          }
-          info={
+          scroll={scroll}
+          ask={<AskButton title="Ask about this match" ctx={{ live: code }} />}
+          home={goHome}
+          about={
             <>
               <ScoredBy code={code} />
               <View style={styles.row}>
                 <Button label="Share link" variant="secondary" onPress={shareIt} />
               </View>
+            </>
+          }
+          end={
+            <>
               {data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
               {owner}
             </>
@@ -638,6 +650,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   squads: { gap: Spacing.three },
+  body: { gap: Spacing.three },
   more: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   player: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44 },
 });

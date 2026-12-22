@@ -1,6 +1,6 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, useState, type ReactNode } from 'react';
-import { Animated, Platform, RefreshControl, StyleSheet, View } from 'react-native';
+import { useContext, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { Animated, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TennisBall } from '@/components/tennis-ball';
@@ -23,12 +23,14 @@ type Props = {
   onNearEnd?: () => void;
   /** Called with the scroll position as the page scrolls (e.g. to shrink a floating button). */
   onScrollY?: (y: number) => void;
+  /** The page's scroll view, to move it (useTabScroll in components/scroll-tabs.tsx). */
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
 };
 
 type ScrollInfo = { nativeEvent: { contentOffset: { y: number }; layoutMeasurement: { height: number }; contentSize: { height: number } } };
 
 /** A tab's page: safe area, a big title, and scrolling content. */
-export function Screen({ title, subtitle, children, refreshing, onRefresh, arena, titleRight, onNearEnd, onScrollY }: Props) {
+export function Screen({ title, subtitle, children, refreshing, onRefresh, arena, titleRight, onNearEnd, onScrollY, scrollRef }: Props) {
   const theme = useTheme();
   // A page pushed on the stack has a header above it. On iOS that header is see-through and the page runs under it,
   // so the scroll view takes the header's height as its inset (automatic); the header already clears the status bar.
@@ -76,6 +78,7 @@ export function Screen({ title, subtitle, children, refreshing, onRefresh, arena
         </Animated.View>
       ) : null}
       <Animated.ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior={pushed ? 'automatic' : 'never'}
         contentContainerStyle={styles.content}
         onScroll={onScroll}

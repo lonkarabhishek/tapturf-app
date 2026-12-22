@@ -10,7 +10,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { Card } from '@/components/card';
 import { Row } from '@/components/cricket';
-import { ScrollTabs } from '@/components/scroll-tabs';
+import { ScrollTabs, useTabScroll } from '@/components/scroll-tabs';
 import { InfoRow } from '@/components/info-row';
 import { LinkCard } from '@/components/auction-desk-parts';
 import { AwardCards, PointsTable, tournamentAwardCards } from '@/components/tournament-parts';
@@ -153,6 +153,8 @@ export default function TournamentScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
+  const scroll = useTabScroll();
+  useEffect(() => scroll.bring(), [tab, scroll]);
   const [fixturesOpen, setFixturesOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const squads = useSquads(validTournamentCode(code) ? code : null);
@@ -302,7 +304,7 @@ export default function TournamentScreen() {
     .reverse();
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen refreshing={refreshing} onRefresh={refresh} scrollRef={scroll.scrollRef} onScrollY={scroll.onScrollY}>
       <Stack.Screen
         options={{
           title: t.name.length > 26 ? `${t.name.slice(0, 25)}…` : t.name,
@@ -343,209 +345,210 @@ export default function TournamentScreen() {
           {host !== 'scorer' ? <Button label="Manage the tournament" variant="secondary" onPress={() => setManaging(true)} /> : null}
         </Card>
       ) : null}
-      {tab === 'home' ? (
-        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
-          <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null, s.kind ? kindLabel(s.kind) : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
-          <Text style={styles.stageTitle}>{t.name}</Text>
-          {when || s.venue ? <Text style={styles.stageDim}>{[when, s.venue ? `${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}` : null].filter(Boolean).join(' · ')}</Text> : null}
-          {/* The organiser (his ask, 16 Dec 2026: "Tournament should have an organiser tag"): only when they started it signed in
+      {/* The same card over the tabs on every tab, so the row of tabs never moves when one is tapped (the site owner, 22 Dec
+          2026: "When clicked on the tabs like overview or matches it changes screen scroll, i dont want it to change the
+          scroll"). It was a smaller card on the other tabs, which moved everything under it. */}
+      <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
+        <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null, s.kind ? kindLabel(s.kind) : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
+        <Text style={styles.stageTitle}>{t.name}</Text>
+        {when || s.venue ? <Text style={styles.stageDim}>{[when, s.venue ? `${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}` : null].filter(Boolean).join(' · ')}</Text> : null}
+        {/* The organiser (his ask, 16 Dec 2026: "Tournament should have an organiser tag"): only when they started it signed in
               and their profile is public (the server's tournament_host decides, as on the website), tappable to their profile. */}
-          {data.host ? (
-            <Pressable
-              onPress={() => router.push({ pathname: '/u/[username]', params: { username: data.host!.username } })}
-              accessibilityRole="link"
-              accessibilityLabel={`Organised by ${data.host.name}. Open their profile`}
-              style={({ pressed }) => [styles.organiser, pressed && { opacity: 0.75 }]}>
-              <Avatar name={data.host.name} photo={data.host.photo} size={26} />
-              <Text style={styles.organiserText} numberOfLines={1}>{`Organised by ${data.host.name}${data.host.verified ? ' ✓' : ''} ›`}</Text>
-            </Pressable>
-          ) : null}
-          <View style={styles.stageStats}>
-            <View style={styles.stat}>
-              <Text style={styles.statNum}>{String(res.played)}</Text>
-              <Text style={styles.statLabel}>PLAYED</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statNum}>{String(res.total - res.played)}</Text>
-              <Text style={styles.statLabel}>{res.champion ? 'NOT PLAYED' : 'TO PLAY'}</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={[styles.statNum, liveCount ? { color: '#FF8A8A' } : null]}>{String(liveCount)}</Text>
-              <Text style={styles.statLabel}>LIVE NOW</Text>
-            </View>
+        {data.host ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/u/[username]', params: { username: data.host!.username } })}
+            accessibilityRole="link"
+            accessibilityLabel={`Organised by ${data.host.name}. Open their profile`}
+            style={({ pressed }) => [styles.organiser, pressed && { opacity: 0.75 }]}>
+            <Avatar name={data.host.name} photo={data.host.photo} size={26} />
+            <Text style={styles.organiserText} numberOfLines={1}>{`Organised by ${data.host.name}${data.host.verified ? ' ✓' : ''} ›`}</Text>
+          </Pressable>
+        ) : null}
+        <View style={styles.stageStats}>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{String(res.played)}</Text>
+            <Text style={styles.statLabel}>PLAYED</Text>
           </View>
-          {champion ? (
-            <View style={styles.champ}>
-              <Text style={styles.champText}>{champion}</Text>
-            </View>
-          ) : null}
-          {t.status === 'removed' ? <Text style={styles.removed}>The organiser took this tournament down.</Text> : null}
-        </LinearGradient>
-      ) : (
-        // On the other tabs the big card gives way to one line, so the tab's content starts near the top (review, 22 Dec 2026).
-        <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stageSmall}>
-          <Text style={styles.smallTitle} numberOfLines={1}>
-            {t.name}
-          </Text>
-          <Text style={styles.stageDim} numberOfLines={1}>
-            {champion ?? `${res.played} of ${res.total} played${liveCount ? ` · ${liveCount} live now` : ''}`}
-          </Text>
-        </LinearGradient>
-      )}
-
-      <ScrollTabs tabs={TABS} tab={tab} setTab={setTab} counts={{ matches: liveCount }} />
-
-      {tab === 'home' ? (
-        <>
-          {awards.length && (res.champion || awards.some((a) => a.name)) ? <AwardCards cards={awards} heading={t.settings.awards?.title || 'Awards'} /> : null}
-          {/* A finished tournament leads with its final (the site owner, 16 Dec 2026: finished tournaments "shown nicely"). */}
-          {finalDone ? (
-            <View style={styles.group}>
-              <ThemedText style={styles.h}>The final</ThemedText>
-              <FixtureCard r={finalDone} tcode={t.code} title={fixtureTitle(finalDone.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(finalDone)} onMore={host ? () => setSheet(finalDone) : undefined} />
-            </View>
-          ) : null}
-          {live.length ? (
-            <View style={styles.group}>
-              <ThemedText style={styles.h}>Live now</ThemedText>
-              {live.map((r) => (
-                <FixtureCard key={r.fixture.id} ended={!!res.champion} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
-              ))}
-            </View>
-          ) : null}
-          {next.length ? (
-            <View style={styles.group}>
-              <ThemedText style={styles.h}>Up next</ThemedText>
-              {next.map((r) => (
-                <FixtureCard key={r.fixture.id} ended={!!res.champion} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
-              ))}
-            </View>
-          ) : null}
-          {recent.length ? (
-            <View style={styles.group}>
-              <ThemedText style={styles.h}>Latest results</ThemedText>
-              {recent.map((r) => (
-                <FixtureCard key={r.fixture.id} ended={!!res.champion} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
-              ))}
-            </View>
-          ) : null}
-          {running ? (
-            <View style={styles.group}>
-              <AwardRaces t={t} leaders={leaders} squads={squads} />
-              <Button label="All leaderboards: runs, wickets, sixes and more" variant="secondary" onPress={() => setTab('stats')} />
-            </View>
-          ) : null}
-          {res.table.length ? <PointsTable res={res} t={t} limit={4} title="Top of the table" onMore={() => setTab('table')} /> : null}
-          <AskButton title="Ask about this tournament" ctx={{ tournament: t.code }} />
-        </>
-      ) : null}
-
-      {tab === 'home' ? null : tab === 'table' ? (
-        <PointsTable res={res} t={t} />
-      ) : tab === 'leaders' ? (
-        <View style={styles.group}>
-          {leaders.matches > 0 ? (
-            <AwardRaces t={t} leaders={leaders} squads={squads} />
-          ) : (
-            <ThemedText type="small" themeColor="textSecondary">
-              The leaderboard fills in once a match is scored live, ball by ball.
-            </ThemedText>
-          )}
-          <Button label="Runs, wickets, sixes and more" variant="secondary" onPress={() => setTab('stats')} />
-        </View>
-      ) : tab === 'stats' ? (
-        <View style={styles.group}>
-          <StatBoards boards={boards} />
-        </View>
-      ) : tab === 'teams' ? (
-        <View style={styles.group}>
-          {(res.table.length ? res.table.map((r) => ({ id: r.id, row: r })) : t.teams.map((x) => ({ id: x.id, row: null }))).map(({ id, row }) => {
-            const theirs = res.fixtures.filter((r) => r.home === id || r.away === id);
-            // Once there is a champion, a match nobody played is not "next" (his report, 22 Dec 2026).
-            const nextUp = theirs.find((r) => r.state === 'live' || (r.state === 'scheduled' && !res.champion)) ?? null;
-            return (
-              <Card key={id}>
-                <View style={styles.teamHead}>
-                  <ThemedText type="smallBold" style={styles.teamName} numberOfLines={1}>
-                    {nameOf(id)}
-                  </ThemedText>
-                  {row ? <ThemedText type="smallBold" style={{ color: theme.link }}>{`${row.points} ${row.points === 1 ? 'pt' : 'pts'}`}</ThemedText> : null}
-                </View>
-                {row ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {`Played ${row.played} · Won ${row.won} · Lost ${row.lost}${row.tied ? ` · Tied ${row.tied}` : ''}${row.nr ? ` · No result ${row.nr}` : ''}${row.nrr != null ? ` · NRR ${row.nrr >= 0 ? '+' : ''}${row.nrr.toFixed(3)}` : ''}`}
-                  </ThemedText>
-                ) : null}
-                <ThemedText type="small" themeColor="textSecondary">
-                  {nextUp
-                    ? `${nextUp.state === 'live' ? 'Live now' : 'Next'}: ${fixtureTitle(nextUp.fixture, t.fixtures, s.playoffs)} v ${nameOf(nextUp.home === id ? (nextUp.away ?? -1) : (nextUp.home ?? -1)) || 'to be decided'}`
-                    : `${theirs.length} ${theirs.length === 1 ? 'match' : 'matches'}${res.champion ? '' : ', none left to play'}`}
-                </ThemedText>
-              </Card>
-            );
-          })}
-        </View>
-      ) : tab === 'about' ? (
-        <View style={styles.group}>
-          <Card>
-            <ThemedText type="smallBold">About this tournament</ThemedText>
-            <InfoRow k="Format" v={formatLabel(s)} />
-            {s.overs ? <InfoRow k="Overs" v={`${s.overs} per innings`} /> : null}
-            {s.kind ? <InfoRow k="Match type" v={kindLabel(s.kind)} /> : null}
-            {when ? <InfoRow k="Dates" v={when} /> : null}
-            {s.venue ? (
-              <InfoRow
-                k="Venue"
-                v={`${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}`}
-                onPress={s.venue.id ? () => router.push({ pathname: '/turf/[id]', params: { id: s.venue!.slug || s.venue!.id } }) : undefined}
-              />
-            ) : (
-              <InfoRow k="Venue" v="Not given" />
-            )}
-            {data.host ? <InfoRow k="Organiser" v={data.host.name} onPress={() => router.push({ pathname: '/u/[username]', params: { username: data.host!.username } })} /> : null}
-            <InfoRow k="Teams" v={String(t.teams.length)} />
-            <InfoRow k="Matches" v={`${res.played} of ${res.total} played`} />
-            <InfoRow k="Points" v={`Win ${s.points.win} · Tie ${s.points.tie} · No result ${s.points.nr}`} />
-            <InfoRow k="Tournament ID" v={t.code} />
-          </Card>
-          <LinkCard
-            icon="trophy"
-            title="Share this tournament"
-            blurb="Anyone with the link sees the table, the matches and the live scores."
-            url={url}
-            shareText={shareText(t.name, url)}
-            qrNote="Show this QR code at the ground so teams can follow along."
-          />
-        </View>
-      ) : (
-        <>
-          {/* Share fixtures (his ask, 16 Dec 2026: "just like the webapp"): the matches as a picture for WhatsApp. */}
-          <View style={styles.row}>
-            {host && host !== 'scorer' ? <Button label="Add a match" onPress={() => setAdding(true)} /> : null}
-            <Button label={FIXTURES_COPY.open} variant="secondary" onPress={() => setFixturesOpen(true)} />
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{String(res.total - res.played)}</Text>
+            <Text style={styles.statLabel}>{res.champion ? 'NOT PLAYED' : 'TO PLAY'}</Text>
           </View>
-          {groups.map((g) => {
-            const body = (
-              <>
-                {g.items.map((r) => (
+          <View style={styles.stat}>
+            <Text style={[styles.statNum, liveCount ? { color: '#FF8A8A' } : null]}>{String(liveCount)}</Text>
+            <Text style={styles.statLabel}>LIVE NOW</Text>
+          </View>
+        </View>
+        {champion ? (
+          <View style={styles.champ}>
+            <Text style={styles.champText}>{champion}</Text>
+          </View>
+        ) : null}
+        {t.status === 'removed' ? <Text style={styles.removed}>The organiser took this tournament down.</Text> : null}
+      </LinearGradient>
+
+      <ScrollTabs tabs={TABS} tab={tab} setTab={setTab} counts={{ matches: liveCount }} rowRef={scroll.rowRef} />
+
+      <View style={[styles.body, { minHeight: scroll.minHeight }]}>
+        {tab === 'home' ? (
+          <>
+            {awards.length && (res.champion || awards.some((a) => a.name)) ? <AwardCards cards={awards} heading={t.settings.awards?.title || 'Awards'} /> : null}
+            {/* A finished tournament leads with its final (the site owner, 16 Dec 2026: finished tournaments "shown nicely"). */}
+            {finalDone ? (
+              <View style={styles.group}>
+                <ThemedText style={styles.h}>The final</ThemedText>
+                <FixtureCard r={finalDone} tcode={t.code} title={fixtureTitle(finalDone.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(finalDone)} onMore={host ? () => setSheet(finalDone) : undefined} />
+              </View>
+            ) : null}
+            {live.length ? (
+              <View style={styles.group}>
+                <ThemedText style={styles.h}>Live now</ThemedText>
+                {live.map((r) => (
                   <FixtureCard key={r.fixture.id} ended={!!res.champion} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
                 ))}
-              </>
-            );
-            // A group of one match shows as it is; a longer one folds, open while it has a match still to play.
-            return g.items.length > 1 ? (
-              <Drop key={g.key} title={g.title} summary={groupSummary(g.items, !!res.champion)} open={groups.length <= 2 || g.items.some((r) => r.state !== 'done')}>
-                {body}
-              </Drop>
-            ) : (
-              <View key={g.key} style={styles.group}>
-                <ThemedText type="smallBold">{g.title}</ThemedText>
-                {body}
               </View>
-            );
-          })}
-        </>
-      )}
+            ) : null}
+            {next.length ? (
+              <View style={styles.group}>
+                <ThemedText style={styles.h}>Up next</ThemedText>
+                {next.map((r) => (
+                  <FixtureCard key={r.fixture.id} ended={!!res.champion} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
+                ))}
+              </View>
+            ) : null}
+            {recent.length ? (
+              <View style={styles.group}>
+                <ThemedText style={styles.h}>Latest results</ThemedText>
+                {recent.map((r) => (
+                  <FixtureCard key={r.fixture.id} ended={!!res.champion} r={r} tcode={t.code} title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)} onScore={scoreOf(r)} onMore={host ? () => setSheet(r) : undefined} />
+                ))}
+              </View>
+            ) : null}
+            {running ? (
+              <View style={styles.group}>
+                <AwardRaces t={t} leaders={leaders} squads={squads} />
+                <Button label="All leaderboards: runs, wickets, sixes and more" variant="secondary" onPress={() => setTab('stats')} />
+              </View>
+            ) : null}
+            {res.table.length ? <PointsTable res={res} t={t} limit={4} title="Top of the table" onMore={() => setTab('table')} /> : null}
+            <AskButton title="Ask about this tournament" ctx={{ tournament: t.code }} />
+          </>
+        ) : null}
+
+        {tab === 'home' ? null : tab === 'table' ? (
+          <PointsTable res={res} t={t} />
+        ) : tab === 'leaders' ? (
+          <View style={styles.group}>
+            {leaders.matches > 0 ? (
+              <AwardRaces t={t} leaders={leaders} squads={squads} />
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                The leaderboard fills in once a match is scored live, ball by ball.
+              </ThemedText>
+            )}
+            <Button label="Runs, wickets, sixes and more" variant="secondary" onPress={() => setTab('stats')} />
+          </View>
+        ) : tab === 'stats' ? (
+          <View style={styles.group}>
+            <StatBoards boards={boards} />
+          </View>
+        ) : tab === 'teams' ? (
+          <View style={styles.group}>
+            {(res.table.length ? res.table.map((r) => ({ id: r.id, row: r })) : t.teams.map((x) => ({ id: x.id, row: null }))).map(({ id, row }) => {
+              const theirs = res.fixtures.filter((r) => r.home === id || r.away === id);
+              // Once there is a champion, a match nobody played is not "next" (his report, 22 Dec 2026).
+              const nextUp = theirs.find((r) => r.state === 'live' || (r.state === 'scheduled' && !res.champion)) ?? null;
+              return (
+                <Card key={id}>
+                  <View style={styles.teamHead}>
+                    <ThemedText type="smallBold" style={styles.teamName} numberOfLines={1}>
+                      {nameOf(id)}
+                    </ThemedText>
+                    {row ? <ThemedText type="smallBold" style={{ color: theme.link }}>{`${row.points} ${row.points === 1 ? 'pt' : 'pts'}`}</ThemedText> : null}
+                  </View>
+                  {row ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {`Played ${row.played} · Won ${row.won} · Lost ${row.lost}${row.tied ? ` · Tied ${row.tied}` : ''}${row.nr ? ` · No result ${row.nr}` : ''}${row.nrr != null ? ` · NRR ${row.nrr >= 0 ? '+' : ''}${row.nrr.toFixed(3)}` : ''}`}
+                    </ThemedText>
+                  ) : null}
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {nextUp
+                      ? `${nextUp.state === 'live' ? 'Live now' : 'Next'}: ${fixtureTitle(nextUp.fixture, t.fixtures, s.playoffs)} v ${nameOf(nextUp.home === id ? (nextUp.away ?? -1) : (nextUp.home ?? -1)) || 'to be decided'}`
+                      : `${theirs.length} ${theirs.length === 1 ? 'match' : 'matches'}${res.champion ? '' : ', none left to play'}`}
+                  </ThemedText>
+                </Card>
+              );
+            })}
+          </View>
+        ) : tab === 'about' ? (
+          <View style={styles.group}>
+            <Card>
+              <ThemedText type="smallBold">About this tournament</ThemedText>
+              <InfoRow k="Format" v={formatLabel(s)} />
+              {s.overs ? <InfoRow k="Overs" v={`${s.overs} per innings`} /> : null}
+              {s.kind ? <InfoRow k="Match type" v={kindLabel(s.kind)} /> : null}
+              {when ? <InfoRow k="Dates" v={when} /> : null}
+              {s.venue ? (
+                <InfoRow
+                  k="Venue"
+                  v={`${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}`}
+                  onPress={s.venue.id ? () => router.push({ pathname: '/turf/[id]', params: { id: s.venue!.slug || s.venue!.id } }) : undefined}
+                />
+              ) : (
+                <InfoRow k="Venue" v="Not given" />
+              )}
+              {data.host ? <InfoRow k="Organiser" v={data.host.name} onPress={() => router.push({ pathname: '/u/[username]', params: { username: data.host!.username } })} /> : null}
+              <InfoRow k="Teams" v={String(t.teams.length)} />
+              <InfoRow k="Matches" v={`${res.played} of ${res.total} played`} />
+              <InfoRow k="Points" v={`Win ${s.points.win} · Tie ${s.points.tie} · No result ${s.points.nr}`} />
+              <InfoRow k="Tournament ID" v={t.code} />
+            </Card>
+            <LinkCard
+              icon="trophy"
+              title="Share this tournament"
+              blurb="Anyone with the link sees the table, the matches and the live scores."
+              url={url}
+              shareText={shareText(t.name, url)}
+              qrNote="Show this QR code at the ground so teams can follow along."
+            />
+          </View>
+        ) : (
+          <>
+            {/* Share fixtures (his ask, 16 Dec 2026: "just like the webapp"): the matches as a picture for WhatsApp. */}
+            <View style={styles.row}>
+              {host && host !== 'scorer' ? <Button label="Add a match" onPress={() => setAdding(true)} /> : null}
+              <Button label={FIXTURES_COPY.open} variant="secondary" onPress={() => setFixturesOpen(true)} />
+            </View>
+            {groups.map((g) => {
+              const body = (
+                <>
+                  {g.items.map((r) => (
+                    <FixtureCard
+                      key={r.fixture.id}
+                      ended={!!res.champion}
+                      r={r}
+                      tcode={t.code}
+                      title={fixtureTitle(r.fixture, t.fixtures, s.playoffs)}
+                      onScore={scoreOf(r)}
+                      onMore={host ? () => setSheet(r) : undefined}
+                    />
+                  ))}
+                </>
+              );
+              // A group of one match shows as it is; a longer one folds, open while it has a match still to play.
+              return g.items.length > 1 ? (
+                <Drop key={g.key} title={g.title} summary={groupSummary(g.items, !!res.champion)} open={groups.length <= 2 || g.items.some((r) => r.state !== 'done')}>
+                  {body}
+                </Drop>
+              ) : (
+                <View key={g.key} style={styles.group}>
+                  <ThemedText type="smallBold">{g.title}</ThemedText>
+                  {body}
+                </View>
+              );
+            })}
+          </>
+        )}
+      </View>
 
       <View style={styles.row}>
         <Button label="Share" variant="secondary" onPress={shareIt} />
@@ -604,8 +607,7 @@ const styles = StyleSheet.create({
   champText: { color: Brand.onAccent, fontSize: 15, lineHeight: 20, fontWeight: 900 },
   removed: { color: '#FF8A8A', fontSize: 13, lineHeight: 18, marginTop: Spacing.one },
   group: { gap: Spacing.two },
-  stageSmall: { borderRadius: Radius.card, paddingHorizontal: Spacing.three, paddingVertical: 12, gap: 2 },
-  smallTitle: { color: '#F6F1E7', fontSize: 17, lineHeight: 22, fontWeight: '800' },
+  body: { gap: Spacing.three },
   teamHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   teamName: { flex: 1, fontSize: 16, lineHeight: 21 },
   row: { flexDirection: 'row', gap: Spacing.two },

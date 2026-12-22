@@ -71,6 +71,9 @@ export function CricketHero({ v }: { v: MatchView }) {
   const cur = v.current;
   const live = v.status === 'live';
   const other = v.innings.find((i) => i !== cur && i.legalBalls > 0) ?? null;
+  // Every innings with a ball or a batter, first innings first; the current one when nothing was bowled at all.
+  const batted = v.innings.filter((i) => i.legalBalls > 0 || i.batters.length > 0);
+  const finals = batted.length ? batted : [cur];
   return (
     <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stage}>
       <View style={styles.between}>
@@ -88,20 +91,41 @@ export function CricketHero({ v }: { v: MatchView }) {
         {v.freeHit && live ? <Text style={styles.freeHit}>FREE HIT</Text> : null}
       </View>
 
-      <View style={[styles.between, styles.gapTop]}>
-        <View style={styles.flex}>
-          <Text style={styles.label}>{live ? 'BATTING' : 'FINAL SCORE'}</Text>
-          <Text style={styles.team} numberOfLines={1}>
-            {cur.battingName}
-          </Text>
+      {live ? (
+        <View style={[styles.between, styles.gapTop]}>
+          <View style={styles.flex}>
+            <Text style={styles.label}>BATTING</Text>
+            <Text style={styles.team} numberOfLines={1}>
+              {cur.battingName}
+            </Text>
+          </View>
+          <View style={styles.right}>
+            <Text style={styles.bigScore}>{cur.score}</Text>
+            <Text style={styles.dim}>{`${cur.overs} ov`}</Text>
+          </View>
         </View>
-        <View style={styles.right}>
-          <Text style={styles.bigScore}>{cur.score}</Text>
-          <Text style={styles.dim}>{`${cur.overs} ov`}</Text>
+      ) : (
+        // A finished match as a TV summary (the site owner, 22 Dec 2026: "show summary score nicely bro. Like rn golden
+        // team's font is big and the next team is small. We are used to Star sports type summary"): both innings in the
+        // order they were batted, the same size, the winner's score in lilac; the result under them.
+        <View style={[styles.final, styles.gapTop]} accessibilityLabel={finals.map((i) => `${i.battingName} ${i.score}, ${i.overs} overs`).join('. ')}>
+          <Text style={styles.label}>FINAL SCORE</Text>
+          {finals.map((i, k) => {
+            const won = v.result?.winner != null && v.result.winner === i.batting;
+            return (
+              <View key={i.index} style={[styles.finalRow, k > 0 && styles.finalRule]}>
+                <Text style={[styles.finalTeam, won ? styles.finalWon : null]} numberOfLines={1}>
+                  {i.battingName}
+                </Text>
+                <Text style={[styles.finalScore, won ? styles.finalWon : null]}>{i.score}</Text>
+                <Text style={styles.finalOvers}>{`(${i.overs})`}</Text>
+              </View>
+            );
+          })}
         </View>
-      </View>
+      )}
 
-      {other ? (
+      {live && other ? (
         <View style={[styles.between, styles.gapSmall]}>
           <Text style={styles.dim} numberOfLines={1}>
             {`${other.battingName}  ${other.score}`}
@@ -306,6 +330,13 @@ const styles = StyleSheet.create({
   label: { color: OAT_DIM, fontSize: 11, lineHeight: 14, fontWeight: 700, letterSpacing: 1.2 },
   team: { color: OAT, fontSize: 20, lineHeight: 26, fontWeight: 800 },
   bigScore: { color: Brand.lilac, fontSize: 44, lineHeight: 50, fontWeight: 900, letterSpacing: -1 },
+  final: { gap: 2 },
+  finalRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two, paddingVertical: 6 },
+  finalRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(239,232,218,0.22)' },
+  finalTeam: { flex: 1, color: OAT, fontSize: 18, lineHeight: 24, fontWeight: 800 },
+  finalScore: { color: OAT, fontSize: 26, lineHeight: 32, fontWeight: 900, fontVariant: ['tabular-nums'] },
+  finalOvers: { color: OAT_DIM, fontSize: 13, lineHeight: 18, minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  finalWon: { color: Brand.lilac },
   dim: { color: OAT_DIM, fontSize: 13, lineHeight: 18 },
   oat: { color: OAT, fontSize: 14, lineHeight: 20, flexShrink: 1 },
   oatBold: { color: OAT, fontSize: 14, lineHeight: 20, fontWeight: 700, flexShrink: 1 },

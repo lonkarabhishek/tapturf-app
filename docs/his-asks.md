@@ -278,6 +278,29 @@ Status is filled in at the end of the night's work; see the bottom section for h
 62. (22 Dec, relayed) "Match details and tournament details should also show venue". Done: both always have a Venue
     row; a tournament's match without its own venue shows the tournament's turf, which opens its page; "Not given"
     when there is none.
+63. (22 Dec, relayed, with a screenshot of Magnetic Premier League - 5) "When clicked on the tabs like overview or
+    matches it changes screen scroll, i dont want it to change the scroll". Cause: the big card showed on Overview
+    only, so every other tab moved the row of tabs up. Done in the app, not published: the same card on every tab,
+    and each tab at least a screen tall, so a tap leaves the page where it was (checked on all 7 tabs, light and
+    dark); a link far down a tab (a "See all") brings the row to the top. The match page works the same way.
+64. (22 Dec, relayed, with 2 screenshots of a finished MPL - 5 - GIRLS - FINAL match) "This info can go under summary
+    of the match if its finished and the latest 8 balls can be removed not needed", then "Remove Info tab", "Above
+    Awards okay?", "Sorry", "Below awards section". Done in the app, not published: a finished match has no Info
+    tab; Summary has the match details under the awards, then the quick links, Scored by, Share link, Ask, Report and
+    (for the phone that started it) Delete. The "Latest 8 balls" card is gone from Live and Summary (the score card
+    keeps "This over"; Ball by ball has every over). A live match keeps its Info tab.
+65. (22 Dec, relayed) "And if match is live, awards should show as leading awardee like that". Done in the app, not
+    published: while a match is being played its awards show under the score card, each marked "Leading", as a
+    tournament's are before its end; once finished, the match's awards without the mark.
+66. (22 Dec, relayed) "And show summary score nicely bro. Like rn golden team's font is big and the next team is small
+    / We are used to Star sports type summary". Done in the app, not published: a finished match's score card lists
+    both innings in batting order at the same size (team, score, overs), the winner in lilac, the result under them.
+    A live match keeps the batting side large.
+67. (22 Dec, relayed) "Also on user profiles, show if they have organised a tournament, auction or match is being
+    scored by them etc", "As well". Not built: no read today lists a player's tournaments, auctions or live
+    scorecards (only the other way round: a tournament's or auction's organiser, a scorecard's "Scored by"). It needs
+    a new database read, a website route, a privacy page line and a website deploy, then an app update. Plan and
+    questions sent to him first.
 
 ## Status
 
