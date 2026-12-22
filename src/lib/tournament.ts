@@ -23,6 +23,12 @@ export type BrowseTournament = {
   next: { stage?: string; slot?: string | null; n?: number | null; home: string | null; away: string | null; day: string | null; time: string | null } | null;
   /** none, final, semis or ipl: names a playoff match ("Qualifier 1"). */
   playoffs?: string;
+  /**
+   * Its final has a result (website 20270130_live_finished.sql, 22 Dec 2026): finished, even with a league match nobody
+   * played; next is then null. Not sent by a database without that file (a tournament with no final is finished when
+   * every match is played, as before).
+   */
+  finished?: boolean;
   venue: { name: string; area: string | null } | null;
   /** Set up, and last changed, server ms; null when the list does not say. */
   created: number | null;
@@ -36,6 +42,7 @@ export function toBrowseTournaments(x: unknown): BrowseTournament[] {
     .map((t) => ({
       ...t,
       live: Array.isArray(t.live) ? t.live : [],
+      finished: t.finished === true,
       played: Number(t.played) || 0,
       total: Number(t.total) || 0,
       created: Number.isFinite(Number(t.created)) && t.created != null ? Number(t.created) : null,

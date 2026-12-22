@@ -238,6 +238,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     in, since the app counts a toss only then (a guest's would drop off again on the next visit). Checked in the web
     build, light and dark: the real count shown, a guest flip leaves it, a signed-in flip adds one (the use itself
     blocked). Over the air.
+59. (22 Dec, relayed, with a screenshot) "Second tournament nashik premier league is finished still shown here for
+    some reason". Cause, read only in production: its final has a result (Champions: RAMSENA) but one league match was
+    never played or taken out (Match 1, RAMSENA v V.S.N BOYS), and the Live list's database read gives the first match
+    with no result as next without looking at the final. Fix, not applied: website branch claude/link-apple 8066e10,
+    20270130_live_finished.sql (live_browse and turf_events_now answer finished and no next once the final has a
+    result; PGlite 231 checks); app (not published): a finished one goes under Finished. Needs his yes for the database
+    file; no website deploy. The tournament's own data is not touched (the organiser can take the unplayed match out).
 
 ## Status
 

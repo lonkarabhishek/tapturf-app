@@ -26,7 +26,7 @@ import { dayLabel, timeLabel } from '@/shared/tournament/format';
 const cap = (s: string | null | undefined) => (s ? s.replace(/[_-]/g, ' ')[0].toUpperCase() + s.replace(/[_-]/g, ' ').slice(1) : '');
 
 /** Every match played: no match on, none left to play, nothing next. */
-export const tournamentDone = (t: BrowseTournament) => t.total > 0 && t.played >= t.total && t.live.length === 0 && !t.next;
+export const tournamentDone = (t: BrowseTournament) => t.live.length === 0 && (t.finished === true || (t.total > 0 && t.played >= t.total && !t.next));
 
 const PAUSED_PILL = '#C98A1B';
 
@@ -96,7 +96,7 @@ function TournamentCard({ t, stamp }: { t: BrowseTournament; stamp?: string | nu
   const theme = useTheme();
   const done = tournamentDone(t);
   const next = nextMatchLine(t, t.next ? [t.next.day ? dayLabel(t.next.day) : null, t.next.time ? timeLabel(t.next.time) : null].filter(Boolean).join(' ') : '');
-  const share = t.total > 0 ? Math.min(1, t.played / t.total) : 0;
+  const share = done ? 1 : t.total > 0 ? Math.min(1, t.played / t.total) : 0;
   return (
     <Pressable
       onPress={() => {
