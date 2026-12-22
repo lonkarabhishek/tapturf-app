@@ -295,7 +295,8 @@ Status is filled in at the end of the night's work; see the bottom section for h
 66. (22 Dec, relayed) "And show summary score nicely bro. Like rn golden team's font is big and the next team is small
     / We are used to Star sports type summary". Done in the app, not published: a finished match's score card lists
     both innings in batting order at the same size (team, score, overs), the winner in lilac, the result under them.
-    A live match keeps the batting side large.
+    Then "Like scores of both teams", "With highest batter and opposition bowler": under each innings its top batter
+    (left) and the other side's best bowler in it (right). A live match keeps the batting side large.
 67. (22 Dec, relayed) "Also on user profiles, show if they have organised a tournament, auction or match is being
     scored by them etc", "As well". Not built: no read today lists a player's tournaments, auctions or live
     scorecards (only the other way round: a tournament's or auction's organiser, a scorecard's "Scored by"). It needs

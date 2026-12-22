@@ -107,18 +107,47 @@ export function CricketHero({ v }: { v: MatchView }) {
       ) : (
         // A finished match as a TV summary (the site owner, 22 Dec 2026: "show summary score nicely bro. Like rn golden
         // team's font is big and the next team is small. We are used to Star sports type summary"): both innings in the
-        // order they were batted, the same size, the winner's score in lilac; the result under them.
+        // order they were batted, the same size, the winner's score in lilac; the result under them. Under each innings its
+        // top batter and the other side's best bowler in it ("With highest batter and opposition bowler").
         <View style={[styles.final, styles.gapTop]} accessibilityLabel={finals.map((i) => `${i.battingName} ${i.score}, ${i.overs} overs`).join('. ')}>
           <Text style={styles.label}>FINAL SCORE</Text>
           {finals.map((i, k) => {
             const won = v.result?.winner != null && v.result.winner === i.batting;
+            const bat = [...i.batters].filter((b) => b.balls > 0 || b.runs > 0).sort((x, y) => y.runs - x.runs || x.balls - y.balls)[0] ?? null;
+            const bowl = [...i.bowlers].filter((b) => b.balls > 0).sort((x, y) => y.wickets - x.wickets || x.runs - y.runs || y.balls - x.balls)[0] ?? null;
             return (
-              <View key={i.index} style={[styles.finalRow, k > 0 && styles.finalRule]}>
-                <Text style={[styles.finalTeam, won ? styles.finalWon : null]} numberOfLines={1}>
-                  {i.battingName}
-                </Text>
-                <Text style={[styles.finalScore, won ? styles.finalWon : null]}>{i.score}</Text>
-                <Text style={styles.finalOvers}>{`(${i.overs})`}</Text>
+              <View key={i.index} style={k > 0 ? styles.finalRule : null}>
+                <View style={styles.finalRow}>
+                  <Text style={[styles.finalTeam, won ? styles.finalWon : null]} numberOfLines={1}>
+                    {i.battingName}
+                  </Text>
+                  <Text style={[styles.finalScore, won ? styles.finalWon : null]}>{i.score}</Text>
+                  <Text style={styles.finalOvers}>{`(${i.overs})`}</Text>
+                </View>
+                {bat || bowl ? (
+                  <View style={styles.finalStars}>
+                    <View style={styles.flex}>
+                      {bat ? (
+                        <>
+                          <Text style={styles.oatBold} numberOfLines={1}>
+                            {bat.name}
+                          </Text>
+                          <Text style={styles.dim}>{`${bat.runs}${bat.status === 'out' ? '' : '*'} (${bat.balls})`}</Text>
+                        </>
+                      ) : null}
+                    </View>
+                    <View style={[styles.flex, styles.right]}>
+                      {bowl ? (
+                        <>
+                          <Text style={[styles.oatBold, styles.textRight]} numberOfLines={1}>
+                            {bowl.name}
+                          </Text>
+                          <Text style={[styles.dim, styles.textRight]}>{`${bowl.wickets}/${bowl.runs} (${bowl.overs})`}</Text>
+                        </>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
               </View>
             );
           })}
@@ -337,6 +366,8 @@ const styles = StyleSheet.create({
   finalScore: { color: OAT, fontSize: 26, lineHeight: 32, fontWeight: 900, fontVariant: ['tabular-nums'] },
   finalOvers: { color: OAT_DIM, fontSize: 13, lineHeight: 18, minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
   finalWon: { color: Brand.lilac },
+  finalStars: { flexDirection: 'row', gap: Spacing.three, paddingBottom: 8 },
+  textRight: { textAlign: 'right' },
   dim: { color: OAT_DIM, fontSize: 13, lineHeight: 18 },
   oat: { color: OAT, fontSize: 14, lineHeight: 20, flexShrink: 1 },
   oatBold: { color: OAT, fontSize: 14, lineHeight: 20, fontWeight: 700, flexShrink: 1 },
