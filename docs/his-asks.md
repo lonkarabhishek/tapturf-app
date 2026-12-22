@@ -247,8 +247,10 @@ Status is filled in at the end of the night's work; see the bottom section for h
     database file was applied 22 Dec on his "Apply the database fix" (production's bodies match the file). I had said no
     website deploy was needed: wrong for the app. The website's route rebuilds each tournament and dropped finished, so
     NPL S3 lost its "Next: Match 1" at once but stays under Coming up in the app (18 of 19 played) until a website deploy
-    passes finished on (claude/link-apple b512154, not deployed; needs his yes), or it moves to Archived after 3 quiet
-    days. The tournament's own data is not touched (the organiser can take the unplayed match out).
+    passes finished on. Deployed 22 Dec on his "Deploy with Archived" (website f9b6623, dpl_9Q8rSpCFWNAcHU38Y3xNUDxheEM4,
+    READY): the Live list says finished for NPL S3 and the four other tournaments whose final has a result, and the
+    app's Live tab (the published update) files NPL S3 under Finished. The website's Live page has the Archived fold
+    too (5 tournaments in it then). The tournament's own data is not touched (the organiser can take the unplayed match out).
 60. (22 Dec, relayed) "Spl looks like demo, why is it there? Also the one above it shouldnt be there too. Its not
     updating for so long so it should go into bottom", "Maybe add an Archived section for live", "And add those",
     "Which havent had any updates in the last 3 days" (Archived published 22 Dec with the new pages). Spl, read only: a real player's tournament (not his, not
