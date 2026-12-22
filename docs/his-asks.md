@@ -333,7 +333,9 @@ Status is filled in at the end of the night's work; see the bottom section for h
     drawn from what the page already shows, public profiles only) and Share profile for visitors.
 72. (22 Dec, relayed) "can you make a highlights sharing option for auctions as a mp4 video?", his answers (top buys,
     squads, bidding wars; shorter with fewer teams; anyone; during too; "It should make on phone apps itself so no
-    storing of it on our databases"). Plan only, sent.
+    storing of it on our databases"). Plan only, sent. Then (his Allow on a card, 22 Dec): "add the TapTurf watermark
+    on the video, but keep it subtle so it isn't distracting": in the plan (a small, semi-transparent wordmark in a
+    corner of every card).
 
 ## Status
 
