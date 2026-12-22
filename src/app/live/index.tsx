@@ -26,6 +26,16 @@ import { dayLabel, timeLabel } from '@/shared/tournament/format';
 const cap = (s: string | null | undefined) => (s ? s.replace(/[_-]/g, ' ')[0].toUpperCase() + s.replace(/[_-]/g, ' ').slice(1) : '');
 
 /** Every match played: no match on, none left to play, nothing next. */
+/**
+ * Archived (the site owner, 22 Dec 2026: "Maybe add an Archived section for live", "Which havent had any updates in the
+ * last 3 days"): a tournament with no match on and no change for this long, finished or not, sits in its own fold at the
+ * bottom. Only how Live groups it: nothing about the tournament changes, and its page and link work as before.
+ */
+export const ARCHIVE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+export const tournamentArchived = (t: BrowseTournament, now: number) => {
+  const last = t.updated ?? t.created;
+  return now > 0 && t.live.length === 0 && last != null && now - last > ARCHIVE_AFTER_MS;
+};
 export const tournamentDone = (t: BrowseTournament) => t.live.length === 0 && (t.finished === true || (t.total > 0 && t.played >= t.total && !t.next));
 
 const PAUSED_PILL = '#C98A1B';
@@ -160,7 +170,7 @@ function Kind<T>({ label, items, heads, children }: { label: string; items: T[];
   );
 }
 
-type Group = 'live' | 'paused' | 'soon' | 'done' | 'demo';
+type Group = 'live' | 'paused' | 'soon' | 'done' | 'archived' | 'demo';
 
 function Fold({ title, count, sub, icon, tint, open, onToggle }: { title: string; count: number; sub: string; icon: IconName; tint?: string; open: boolean; onToggle: () => void }) {
   const theme = useTheme();
@@ -198,7 +208,8 @@ function Fold({ title, count, sub, icon, tint, open, onToggle }: { title: string
  * arrival): matches being scored, auctions running, tournaments with a
  * match on. Paused: paused auctions, and live matches with no score for
  * QUIET_MATCH_MS. Coming up: auctions not started, tournaments between
- * matches. Finished: the week's results, finished tournaments and auctions.
+ * matches. Finished: the week's results, finished tournaments and auctions. Archived: tournaments with no match on and
+ * no update for 3 days (ARCHIVE_AFTER_MS).
  * Tabs narrow it to matches, tournaments or auctions; search opens them all.
  * Every card says when it was created, and live ones when last updated.
  */
@@ -226,7 +237,7 @@ export default function LiveScreen() {
   const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(asked === 'matches' || asked === 'tournaments' || asked === 'auctions' ? asked : 'all');
   const [picking, setPicking] = useState(false);
-  const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false, demo: false });
+  const [open, setOpen] = useState<Record<Group, boolean>>({ live: true, paused: false, soon: false, done: false, archived: false, demo: false });
   const busy = useRef(false);
 
   const load = useCallback(async () => {
@@ -276,7 +287,9 @@ export default function LiveScreen() {
   const quiet = (m: LiveMatch) => now > 0 && lastUpdate[m.code] != null && now - lastUpdate[m.code] >= QUIET_MATCH_MS;
   const matchesOn = show('matches') ? (data?.live ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport])) : [];
   const results = show('matches') ? (data?.results ?? []).filter((m) => has([m.teamA, m.teamB, m.line, m.tournament?.name, m.sport])) : [];
-  const tours = show('tournaments') ? (data?.tournaments ?? []).filter((t) => has([t.name, t.venue?.name, t.venue?.area])) : [];
+  const shownTours = show('tournaments') ? (data?.tournaments ?? []).filter((t) => has([t.name, t.venue?.name, t.venue?.area])) : [];
+  const tours = shownTours.filter((t) => !tournamentArchived(t, now));
+  const archived = shownTours.filter((t) => tournamentArchived(t, now));
   const split = splitDemos(auctions);
   const aucs = show('auctions') ? split.real.filter((c) => has([c.name, c.host?.name])) : [];
   const demos = show('auctions') ? split.demos.filter((c) => has([c.name, c.host?.name])) : [];
@@ -292,6 +305,7 @@ export default function LiveScreen() {
     paused: g.paused.matches.length + g.paused.aucs.length,
     soon: g.soon.tours.length + g.soon.aucs.length,
     done: g.done.matches.length + g.done.tours.length + g.done.aucs.length,
+    archived: archived.length,
     demo: demos.length,
   };
 
@@ -467,6 +481,19 @@ export default function LiveScreen() {
                 ) : null}
                 {!n.done ? none('Nothing finished this week.') : null}
               </View>
+            ) : null}
+
+            {n.archived ? (
+              <>
+                <Fold title="Archived" count={n.archived} sub="Tournaments with no update in the last 3 days" icon="archive" open={isOpen('archived')} onToggle={() => toggle('archived')} />
+                {isOpen('archived') ? (
+                  <View style={styles.section}>
+                    {archived.map((t) => (
+                      <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} />
+                    ))}
+                  </View>
+                ) : null}
+              </>
             ) : null}
 
             {n.demo || (show('auctions') && !searching) ? (

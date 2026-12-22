@@ -245,6 +245,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     20270130_live_finished.sql (live_browse and turf_events_now answer finished and no next once the final has a
     result; PGlite 231 checks); app (not published): a finished one goes under Finished. Needs his yes for the database
     file; no website deploy. The tournament's own data is not touched (the organiser can take the unplayed match out).
+60. (22 Dec, relayed) "Spl looks like demo, why is it there? Also the one above it shouldnt be there too. Its not
+    updating for so long so it should go into bottom", "Maybe add an Archived section for live", "And add those",
+    "Which havent had any updates in the last 3 days". Spl, read only: a real player's tournament (not his, not
+    TapTurf's), made 13 Dec by an account created the day before, its only one; teams A, B, C, D, 9 matches, none
+    played, never changed since. Nothing about it was changed. Done in the app, not published: Live has an Archived
+    fold at the bottom (closed): every tournament with no match on and no update in the last 3 days, finished or not
+    (ARCHIVE_AFTER_MS). Display only. Checked against the real list: Archived holds Mridul cricket League, The Poisson
+    Sheild, Spl, Intellinum Premier League, TapTurf Tri-Series. The website's Live page already sorts by last update
+    (stale ones last); it has no Archived fold (that would need a website deploy).
 
 ## Status
 
