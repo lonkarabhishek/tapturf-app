@@ -305,8 +305,10 @@ Status is filled in at the end of the night's work; see the bottom section for h
     public profiles only; the Live and Auctions pages' own rules; never a private or taken-down one; no "Scoring now"
     for a scorer who turned "Scored by" off), GET /api/profile/<u>/activity, "Runs on TapTurf" on the website's
     /u/<u> and a privacy line; in the app the same section on a player's profile (Scoring now, Tournaments organised,
-    Auctions run), shown only once the website has the route. Needs his yes for: the website deploy, then the
-    database file, then the app update.
+    Auctions run), shown only once the website has the route. All three done 22 Dec on his "Do it today": website
+    deploy 5875c02 (READY), 20270131_profile_activity.sql applied (production body md5 b487df9030bf72b2e26ae7e6a64af30f
+    as the file; anon only), app update group b395a213-73f9-4bb7-966c-5a741983d22a. Checked on tapturf.in/u/magnetic_i
+    and in the app's web build: 2 tournaments and 2 auctions, read only.
 
 ## Status
 
