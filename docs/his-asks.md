@@ -363,7 +363,9 @@ Status is filled in at the end of the night's work; see the bottom section for h
     player's tournament awards as their public profile shows them ("TOURNAMENT AWARDS · 5", three, "+N more"; the
     card grows to fit and the sheet scrolls on a small phone; on the Me tab read when the card opens, none for a
     private profile, and Share waits for them). Website picture: the same, on the held branch (54ca6db). His
-    "U can push it directly" (relayed) answered a post I wasn't sent, so the publish waits on a yes I can see.
+    "U can push it directly" (relayed) answered a post I wasn't sent, so the publish waited for a yes I could see.
+    Published 23 Dec on his Allowed message ("Go ahead and publish the app part directly"), photo and awards in one
+    update: group feb7f5bd, Settings label "23 Dec · stats card photo and awards". Website part after Yuva.
 
 ## Status
 
