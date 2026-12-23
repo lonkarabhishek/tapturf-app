@@ -353,6 +353,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     (LIVE_CARD_ON in src/lib/liveCard.ts), so it can go over the air for iPhones on the store build (native part in
     since build 7); not in Expo Go, nothing on Android. Without the server part (docs/live-card.md: a website route,
     a small table, APNs sending, and an APNs key he adds in Vercel) the card moves only while TapTurf is open.
+76. (23 Dec, relayed) "In share stats, can we include profile photo as well if available?". Built, not published:
+    the app's stats card shows the player's photo in a cream ring on the turf picture's edge, top right (the card as
+    before when there is none; a long header wraps before it; Share waits up to 4 s for it to load; Google photos
+    asked at 256 px). Website picture (held branch claude/share-stats-web, 4680d11): the photo top right, the name
+    made smaller to fit beside it; only our uploads and Google photos are read. Publish and deploy on his word; the
+    website part after the Yuva auction, as before.
 
 ## Status
 

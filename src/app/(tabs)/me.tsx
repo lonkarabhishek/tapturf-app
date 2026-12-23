@@ -42,7 +42,7 @@ import { KindSelect, useMyStatsKind } from '@/components/kind-chips';
 import { Drop } from '@/components/drop';
 import { useDeleteItem } from '@/components/delete-sheet';
 import type { Career } from '@/shared/stats/career';
-import { profileLink, StatsCardSheet, type StatsShare } from '@/components/stats-card';
+import { cardPhoto, profileLink, StatsCardSheet, type StatsShare } from '@/components/stats-card';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -471,6 +471,7 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
     // they are left out then), else all of it.
     setStatsOpen({
       name,
+      photo: cardPhoto(profile.profile_image_url),
       username: profile.username ?? null,
       public: isPublic,
       kind: line ? line.label : null,

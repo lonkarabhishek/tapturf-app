@@ -26,7 +26,7 @@ import { Sheet } from '@/components/filter-bar';
 import { api } from '@/lib/api';
 import { readTrophies, type Trophy } from '@/shared/profile/trophies';
 import { ACTIVITY_COPY, NO_ACTIVITY, activityEmpty, toActivity, type ProfileActivity } from '@/shared/profile/activity';
-import { StatsCardSheet, type StatsShare } from '@/components/stats-card';
+import { cardPhoto, StatsCardSheet, type StatsShare } from '@/components/stats-card';
 import { IMPORT_COPY, importedTiles, SOURCE_COPY } from '@/shared/stats/imported';
 
 /** A number in the profile's top card that opens its breakdown. */
@@ -413,6 +413,7 @@ export default function ProfileScreen() {
             setShareStats({
               mine: mine === p.u,
               name: p.name,
+              photo: cardPhoto(p.photo),
               username: p.u,
               public: true,
               kind: null,

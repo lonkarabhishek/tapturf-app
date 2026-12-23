@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Modal, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
@@ -21,6 +22,8 @@ export type StatsShare = {
   /** The player's own stats (Me tab), or another player's (their public profile). Default: their own. */
   mine?: boolean;
   name: string;
+  /** Their profile photo when they have one (the site owner, 23 Dec 2026: "In share stats, can we include profile photo as well if available?"). */
+  photo?: string | null;
   username: string | null;
   /** The profile is public ("Let others find and tag me" on), so its link opens for anyone. */
   public: boolean;
@@ -61,7 +64,13 @@ export function statsText(s: StatsShare): string {
 
 const n0 = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);
 
-function Card({ s }: { s: StatsShare }) {
+/** A https photo only; a Google one asked at 256 px (it usually comes at 96, soft at this size), as the website keeps it. */
+export function cardPhoto(url: string | null | undefined): string | null {
+  if (!url || !/^https:\/\/[^\s]+$/.test(url)) return null;
+  return /^https:\/\/lh3\.googleusercontent\.com\//.test(url) ? url.replace(/=s\d+(-c)?$/, '=s256-c') : url;
+}
+
+function Card({ s, onPhoto }: { s: StatsShare; onPhoto?: () => void }) {
   const big =
     s.matches > 0
       ? [
@@ -91,8 +100,16 @@ function Card({ s }: { s: StatsShare }) {
       <View style={styles.pic}>
         <LoginTurf width={W} height={120} />
       </View>
+      {s.photo ? (
+        // Over the turf's lower edge, on the right, so the name keeps its line.
+        <View style={styles.photoRing}>
+          <Image source={{ uri: s.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" onLoad={onPhoto} onError={onPhoto} accessibilityLabel={`${s.name}'s photo`} />
+        </View>
+      ) : null}
       <View style={styles.body}>
-        <Text style={styles.kicker}>{s.matches > 0 ? `${s.mine === false ? 'PLAYER' : 'MY'} ${s.kind ? `${s.kind.toUpperCase()} ` : ''}STATS` : s.mine === false ? 'ON TAPTURF' : 'MY TAPTURF'}</Text>
+        <Text style={[styles.kicker, s.photo ? styles.besidePhoto : null]}>
+          {s.matches > 0 ? `${s.mine === false ? 'PLAYER' : 'MY'} ${s.kind ? `${s.kind.toUpperCase()} ` : ''}STATS` : s.mine === false ? 'ON TAPTURF' : 'MY TAPTURF'}
+        </Text>
         <Text style={styles.name} numberOfLines={2}>
           {s.name}
         </Text>
@@ -125,6 +142,13 @@ function Card({ s }: { s: StatsShare }) {
 export function StatsCardSheet({ stats, onClose }: { stats: StatsShare; onClose: () => void }) {
   const shot = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
+  // A photo must be drawn before the picture is taken: Share waits for it (4 s at most; without it the card is as before).
+  const [photoReady, setPhotoReady] = useState(!stats.photo);
+  useEffect(() => {
+    if (photoReady) return;
+    const t = setTimeout(() => setPhotoReady(true), 4000);
+    return () => clearTimeout(t);
+  }, [photoReady]);
   const share = async () => {
     setBusy(true);
     try {
@@ -147,10 +171,10 @@ export function StatsCardSheet({ stats, onClose }: { stats: StatsShare; onClose:
       <View style={styles.scrim}>
         <SafeAreaView style={styles.sheet} edges={['top', 'bottom']}>
           <View ref={shot} collapsable={false}>
-            <Card s={stats} />
+            <Card s={stats} onPhoto={() => setPhotoReady(true)} />
           </View>
           <View style={styles.buttons}>
-            <Button label={busy ? 'Getting it ready…' : 'Share'} onPress={() => void share()} disabled={busy} />
+            <Button label={busy || !photoReady ? 'Getting it ready…' : 'Share'} onPress={() => void share()} disabled={busy || !photoReady} />
             {stats.public && stats.username ? (
               <Button
                 label="Share the words and link instead"
@@ -176,6 +200,10 @@ const styles = StyleSheet.create({
   sheet: { alignItems: 'center', gap: Spacing.three },
   card: { width: W, height: H, borderRadius: 28, overflow: 'hidden', backgroundColor: FOREST },
   pic: { height: 120, overflow: 'hidden' },
+  photoRing: { position: 'absolute', top: 72, right: Spacing.four, width: 92, height: 92, borderRadius: 46, padding: 3, backgroundColor: CREAM, zIndex: 1 },
+  photo: { width: 86, height: 86, borderRadius: 43 },
+  // The header line stops short of the photo (a long match type wraps under it instead of running behind it).
+  besidePhoto: { paddingRight: 104 },
   body: { flex: 1, padding: Spacing.four, gap: 6 },
   kicker: { color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
   name: { color: CREAM, fontSize: 28, lineHeight: 32, fontWeight: '900', letterSpacing: -0.6 },
