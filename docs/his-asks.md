@@ -382,6 +382,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     (neither profile checked has awards; drawn and checked locally only). The website's CLAUDE.md still says "NOT
     deployed" for it: corrected with the next deploy (no deploy for a note).
 
+80. (23 Dec, relayed) "Broo can you make the video update as well?", then "Website first". Built, NOT deployed (website
+    branch claude/auction-video, 3b2738f): "Highlights video" on an auction's watch page (live "so far" or finished,
+    once a player is sold), drawn and encoded as an MP4 on the phone (H.264 720x1280, 30 fps), shared or saved, never
+    uploaded; title, numbers, top 3, bidding war, steal, spender, every squad, end card, faint TapTurf mark; 34 s for 2
+    teams to 61 s for 27, 75 s at most. Tested in a browser on the stand-in (ffprobe checked); not on a real phone.
+    Deploy on his word. The app version comes later (a store build).
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
