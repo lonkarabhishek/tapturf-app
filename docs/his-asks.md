@@ -348,6 +348,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     Queued for after the Yuva auction: a small admin-only card with signed-in app use (by the app's user agent: last
     24 h, 7 days, ever; Android; all signed-in active). Ask him where it lives (app, website or both) and show the
     look before it goes live. Guests can't be counted (nothing identifies them).
+75. (23 Dec, relayed) "Can we also make live notifications on through over air?". Answered, nothing turned on: the
+    lock-screen live card (off since his 15 Dec "lets just not give live notifications") is one switch in the app
+    (LIVE_CARD_ON in src/lib/liveCard.ts), so it can go over the air for iPhones on the store build (native part in
+    since build 7); not in Expo Go, nothing on Android. Without the server part (docs/live-card.md: a website route,
+    a small table, APNs sending, and an APNs key he adds in Vercel) the card moves only while TapTurf is open.
 
 ## Status
 
