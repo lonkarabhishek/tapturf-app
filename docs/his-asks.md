@@ -375,6 +375,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     unsold) and a named auction found among the public ones with a link. App (committed, not published): such a link
     opens the app's own auction screen. Deploy and publish on his word.
 
+79. Website stats sharing (his "2. Yes", 22 Dec, for after the Yuva auction; with the photo and awards of 23 Dec)
+    DEPLOYED 23 Dec, midnight IST, once Yuva was done (270 sold, 15 unsold): main 9222f41, dpl_HGHzgqTjBF7tJTzH3aWBD3pPHdiV
+    READY. Checked live: /api/og/stats/<user> a 1080x1350 PNG (noindex, a minute on the CDN), a missing user 404,
+    the profile page's Share stats button, a profile with an uploaded photo draws it. Not seen live: the awards block
+    (neither profile checked has awards; drawn and checked locally only). The website's CLAUDE.md still says "NOT
+    deployed" for it: corrected with the next deploy (no deploy for a note).
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
