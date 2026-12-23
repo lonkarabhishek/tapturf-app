@@ -434,7 +434,7 @@ export default function ProfileScreen() {
           }}
         />
       </View>
-      {shareStats ? <StatsCardSheet stats={shareStats} onClose={() => setShareStats(null)} /> : null}
+      {shareStats ? <StatsCardSheet stats={{ ...shareStats, awards: trophies.map((t) => ({ title: t.title, tournament: t.tournament, champion: t.champion })) }} onClose={() => setShareStats(null)} /> : null}
       {session && mine !== undefined && mine !== p.u ? (
         <>
           <Pressable onPress={() => setBlockOpen(true)} accessibilityRole="button" hitSlop={8} style={styles.blockLink}>

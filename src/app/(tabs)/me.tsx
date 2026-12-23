@@ -43,6 +43,8 @@ import { Drop } from '@/components/drop';
 import { useDeleteItem } from '@/components/delete-sheet';
 import type { Career } from '@/shared/stats/career';
 import { cardPhoto, profileLink, StatsCardSheet, type StatsShare } from '@/components/stats-card';
+import { api } from '@/lib/api';
+import { readTrophies } from '@/shared/profile/trophies';
 
 /**
  * Me: the website's /dashboard for the signed-in person. A profile card
@@ -446,6 +448,23 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
   // Give an option in the me tab to share profile as well as stats").
   const isPublic = !!profile.username && profile.taggable !== false;
   const [statsOpen, setStatsOpen] = useState<StatsShare | null>(null);
+  // Their tournament awards for the stats card, as their public profile shows them (the site owner, 23 Dec 2026:
+  // "Also include any tournament awards while sharing the stats"); read once the card is opened, none for a private profile.
+  const awardsFrom = isPublic ? (profile.username ?? null) : null;
+  const [awardsGot, setAwardsGot] = useState<{ u: string; list: NonNullable<StatsShare['awards']> } | null>(null);
+  const statsShown = !!statsOpen;
+  useEffect(() => {
+    if (!statsShown || !awardsFrom) return;
+    let live = true;
+    void api<unknown>(`/api/profile/${encodeURIComponent(awardsFrom.toLowerCase())}/trophies`, { timeoutMs: 4000 }).then((r) => {
+      if (live) setAwardsGot({ u: awardsFrom, list: r.ok ? readTrophies(r.body).map((t) => ({ title: t.title, tournament: t.tournament, champion: t.champion })) : [] });
+    });
+    return () => {
+      live = false;
+    };
+  }, [statsShown, awardsFrom]);
+  // None for a private profile; undefined (Share waits) while being read.
+  const awards = !awardsFrom ? [] : awardsGot?.u === awardsFrom ? awardsGot.list : undefined;
   const shareProfile = () => {
     haptic.select();
     if (!profile.username) {
@@ -592,7 +611,7 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
           <ThemedText style={styles.shareText}>Share stats</ThemedText>
         </Pressable>
       </View>
-      {statsOpen ? <StatsCardSheet stats={statsOpen} onClose={() => setStatsOpen(null)} /> : null}
+      {statsOpen ? <StatsCardSheet stats={{ ...statsOpen, awards }} onClose={() => setStatsOpen(null)} /> : null}
       <Sheet title={`Your medals · ${earned.length}`} open={medalsOpen} onClose={() => setMedalsOpen(false)}>
         <View style={styles.medalGrid}>
           {earned.map((m) => (

@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Modal, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
 import { Text } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icons';
 import { LoginTurf } from '@/components/login-turf';
 import { Brand, Spacing } from '@/constants/theme';
 import { haptic } from '@/lib/haptics';
@@ -42,11 +43,20 @@ export type StatsShare = {
   games: number;
   turfers: number;
   medals: number;
+  /** Their tournament awards as their public profile shows them (the site owner, 23 Dec 2026: "Also include any tournament awards while sharing the stats"); undefined while still being read. */
+  awards?: { title: string; tournament: string; champion: boolean }[];
 };
+
+/** Awards drawn on the card; more than this is "+N more". */
+export const AWARDS_SHOWN = 3;
+const AWARD_LINE = 22;
+/** The awards block's height (its heading and lines), so the card grows by exactly that. */
+const awardsHeight = (n: number) => (n > 0 ? 30 + AWARD_LINE * (Math.min(n, AWARDS_SHOWN) + (n > AWARDS_SHOWN ? 1 : 0)) : 0);
 
 const FOREST = '#17241C';
 const CREAM = '#F6F1E7';
 const MUTED = '#9DB8A4';
+const GOLD = '#F5C451';
 const W = 320;
 const H = 548;
 
@@ -58,6 +68,14 @@ export function statsText(s: StatsShare): string {
   const whose = s.mine === false ? `${s.name}'s` : 'My';
   const lines = [`${whose} ${s.kind ? `${s.kind.toLowerCase()} ` : ''}stats on TapTurf${cricket ? `: ${cricket}` : ''}.`];
   if (s.batBest || s.bowlBest) lines.push([s.batBest ? `Best batting ${s.batBest}` : null, s.bowlBest ? `best bowling ${s.bowlBest}` : null].filter(Boolean).join(', ') + '.');
+  const aw = s.awards ?? [];
+  if (aw.length)
+    lines.push(
+      `Tournament awards: ${aw
+        .slice(0, AWARDS_SHOWN)
+        .map((a) => `${a.title}, ${a.tournament}`)
+        .join('; ')}${aw.length > AWARDS_SHOWN ? ` and ${aw.length - AWARDS_SHOWN} more` : ''}.`,
+    );
   if (s.public && s.username) lines.push(profileLink(s.username));
   return lines.join(' ');
 }
@@ -95,8 +113,9 @@ function Card({ s, onPhoto }: { s: StatsShare; onPhoto?: () => void }) {
             : null,
         ].filter((r): r is string[] => !!r)
       : [];
+  const awards = s.awards ?? [];
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { height: H + awardsHeight(awards.length) }]}>
       <View style={styles.pic}>
         <LoginTurf width={W} height={120} />
       </View>
@@ -132,6 +151,23 @@ function Card({ s, onPhoto }: { s: StatsShare; onPhoto?: () => void }) {
             </Text>
           </View>
         ))}
+        {awards.length ? (
+          <View style={[styles.awards, { height: awardsHeight(awards.length) }]}>
+            <Text style={styles.awardsHead}>{awards.length === 1 ? 'TOURNAMENT AWARD' : `TOURNAMENT AWARDS · ${awards.length}`}</Text>
+            {awards.slice(0, AWARDS_SHOWN).map((a) => (
+              <View key={`${a.tournament}:${a.title}`} style={styles.award}>
+                <View style={[styles.awardDot, a.champion && styles.awardDotChamp]}>
+                  <Icon name="trophy" size={11} color="#3A2600" />
+                </View>
+                <Text style={styles.awardText} numberOfLines={1}>
+                  <Text style={styles.awardTitle}>{a.title}</Text>
+                  {`  ·  ${a.tournament}`}
+                </Text>
+              </View>
+            ))}
+            {awards.length > AWARDS_SHOWN ? <Text style={styles.awardMore}>{`+${awards.length - AWARDS_SHOWN} more on tapturf.in`}</Text> : null}
+          </View>
+        ) : null}
         <Text style={styles.foot}>{s.public && s.username ? `tapturf.in/u/${s.username}` : 'tapturf.in'}</Text>
       </View>
     </View>
@@ -142,13 +178,16 @@ function Card({ s, onPhoto }: { s: StatsShare; onPhoto?: () => void }) {
 export function StatsCardSheet({ stats, onClose }: { stats: StatsShare; onClose: () => void }) {
   const shot = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
-  // A photo must be drawn before the picture is taken: Share waits for it (4 s at most; without it the card is as before).
+  // The photo must be drawn, and the awards read, before the picture is taken: Share waits for both (4 s at most; then
+  // the card is shared as it is, without what did not come).
   const [photoReady, setPhotoReady] = useState(!stats.photo);
+  const [waited, setWaited] = useState(false);
+  const ready = waited || (photoReady && stats.awards !== undefined);
   useEffect(() => {
-    if (photoReady) return;
-    const t = setTimeout(() => setPhotoReady(true), 4000);
+    if (ready) return;
+    const t = setTimeout(() => setWaited(true), 4000);
     return () => clearTimeout(t);
-  }, [photoReady]);
+  }, [ready]);
   const share = async () => {
     setBusy(true);
     try {
@@ -169,26 +208,28 @@ export function StatsCardSheet({ stats, onClose }: { stats: StatsShare; onClose:
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <SafeAreaView style={styles.sheet} edges={['top', 'bottom']}>
-          <View ref={shot} collapsable={false}>
-            <Card s={stats} onPhoto={() => setPhotoReady(true)} />
-          </View>
-          <View style={styles.buttons}>
-            <Button label={busy || !photoReady ? 'Getting it ready…' : 'Share'} onPress={() => void share()} disabled={busy || !photoReady} />
-            {stats.public && stats.username ? (
-              <Button
-                label="Share the words and link instead"
-                variant="secondary"
-                onPress={() => {
-                  haptic.tap();
-                  void Share.share({ message: statsText(stats) }).catch(() => {});
-                }}
-              />
-            ) : null}
-            <Pressable onPress={onClose} accessibilityRole="button" style={styles.close} hitSlop={8}>
-              <Text style={styles.closeText}>Close</Text>
-            </Pressable>
-          </View>
+        <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+          <ScrollView contentContainerStyle={styles.sheet} showsVerticalScrollIndicator={false}>
+            <View ref={shot} collapsable={false}>
+              <Card s={stats} onPhoto={() => setPhotoReady(true)} />
+            </View>
+            <View style={styles.buttons}>
+              <Button label={busy || !ready ? 'Getting it ready…' : 'Share'} onPress={() => void share()} disabled={busy || !ready} />
+              {stats.public && stats.username ? (
+                <Button
+                  label="Share the words and link instead"
+                  variant="secondary"
+                  onPress={() => {
+                    haptic.tap();
+                    void Share.share({ message: statsText(stats) }).catch(() => {});
+                  }}
+                />
+              ) : null}
+              <Pressable onPress={onClose} accessibilityRole="button" style={styles.close} hitSlop={8}>
+                <Text style={styles.closeText}>Close</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         </SafeAreaView>
       </View>
     </Modal>
@@ -197,8 +238,9 @@ export function StatsCardSheet({ stats, onClose }: { stats: StatsShare; onClose:
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(5,9,6,0.85)', alignItems: 'center', justifyContent: 'center' },
-  sheet: { alignItems: 'center', gap: Spacing.three },
-  card: { width: W, height: H, borderRadius: 28, overflow: 'hidden', backgroundColor: FOREST },
+  safe: { flex: 1, alignSelf: 'stretch' },
+  sheet: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
+  card: { width: W, borderRadius: 28, overflow: 'hidden', backgroundColor: FOREST },
   pic: { height: 120, overflow: 'hidden' },
   photoRing: { position: 'absolute', top: 72, right: Spacing.four, width: 92, height: 92, borderRadius: 46, padding: 3, backgroundColor: CREAM, zIndex: 1 },
   photo: { width: 86, height: 86, borderRadius: 43 },
@@ -215,6 +257,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two, paddingVertical: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(246,241,231,0.18)' },
   rowK: { color: MUTED, fontSize: 13, fontWeight: '700' },
   rowV: { color: CREAM, fontSize: 13, fontWeight: '800', flexShrink: 1, textAlign: 'right' },
+  awards: { marginTop: Spacing.two, gap: 2 },
+  awardsHead: { color: GOLD, fontSize: 10, fontWeight: '800', letterSpacing: 1.6, height: 26, lineHeight: 26 },
+  award: { flexDirection: 'row', alignItems: 'center', gap: 8, height: AWARD_LINE - 2 },
+  awardDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#E9D9A6', alignItems: 'center', justifyContent: 'center' },
+  awardDotChamp: { backgroundColor: GOLD },
+  awardText: { color: 'rgba(246,241,231,0.82)', fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  awardTitle: { color: CREAM, fontWeight: '800' },
+  awardMore: { color: MUTED, fontSize: 12, fontWeight: '700', height: AWARD_LINE - 2, lineHeight: AWARD_LINE - 2, paddingLeft: 26 },
   foot: { color: 'rgba(246,241,231,0.6)', fontSize: 12, fontWeight: '700', marginTop: 'auto' },
   buttons: { width: W, gap: Spacing.two, alignItems: 'stretch' },
   close: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },

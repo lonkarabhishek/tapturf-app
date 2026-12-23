@@ -359,6 +359,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     asked at 256 px). Website picture (held branch claude/share-stats-web, 4680d11): the photo top right, the name
     made smaller to fit beside it; only our uploads and Google photos are read. Publish and deploy on his word; the
     website part after the Yuva auction, as before.
+77. (23 Dec, relayed) "Also include any tournament awards while sharing the stats". Built: the app card lists the
+    player's tournament awards as their public profile shows them ("TOURNAMENT AWARDS · 5", three, "+N more"; the
+    card grows to fit and the sheet scrolls on a small phone; on the Me tab read when the card opens, none for a
+    private profile, and Share waits for them). Website picture: the same, on the held branch (54ca6db). His
+    "U can push it directly" (relayed) answered a post I wasn't sent, so the publish waits on a yes I can see.
 
 ## Status
 
