@@ -388,6 +388,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     uploaded; title, numbers, top 3, bidding war, steal, spender, every squad, end card, faint TapTurf mark; 34 s for 2
     teams to 61 s for 27, 75 s at most. Tested in a browser on the stand-in (ffprobe checked); not on a real phone.
     Deploy on his word. The app version comes later (a store build).
+81. (23 Dec, relayed) "I want it really really amazing", "Instagram reel sharing worthy". Done on the branch (db63e87):
+    1080x1920 Reel size (720p fallback), living stage, camera push, price punch with flash, burst and SOLD stamp,
+    confetti for the #1 buy, the top buy on the title card; 57 s at 1080p is about 29 MB. His "Then deploy alo" and
+    "All" (relayed) answered posts I wasn't sent and that chat has ended, so the deploys and the app OTA wait on a
+    yes in this session.
 
 ## Status
 
