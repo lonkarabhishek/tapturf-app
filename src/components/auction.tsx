@@ -315,8 +315,9 @@ export function Teams({ a, highlight, owners, plays, onOpen }: { a: Auction; hig
               </View>
               <View style={styles.right}>
                 <Amount value={m.left} unit={unit} style={styles.purse} />
-                <Text style={styles.small}>
-                  max <Amount value={m.maxBid} unit={unit} />
+                {/* "Max Bid" (the site owner, 23 Dec 2026: "Can we rename it to Max Bid"), without "pts", on one line, as on the website. */}
+                <Text style={styles.small} numberOfLines={1}>
+                  {m.slots === 0 ? 'Squad full' : `Max Bid ${money(m.maxBid, unit).replace(/ pts$/, '')}`}
                 </Text>
               </View>
               {onOpen ? <Text style={styles.chev}>›</Text> : null}

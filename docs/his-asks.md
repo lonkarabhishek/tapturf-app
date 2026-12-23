@@ -338,6 +338,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     storing of it on our databases"). Plan only, sent. Then (his Allow on a card, 22 Dec): "add the TapTurf watermark
     on the video, but keep it subtle so it isn't distracting": in the plan (a small, semi-transparent wordmark in a
     corner of every card).
+73. (23 Dec, relayed, with a screenshot of the website's auction page on an iPhone) "Bro this max bid is what u added
+    right", "Can we rename it to Max Bid", then "Deploy now". Website deployed 23 Dec (4e026d6, READY): "Max Bid
+    90,000" on every screen, without "pts" (which wrapped onto a second line), never split; checked again on a
+    27-team stand-in (none cut) and live on tapturf.in. App: the Teams list's "max 90,000 pts" is now "Max Bid 90,000"
+    ("Squad full" when full), committed, needs an over-the-air publish (his yes).
 
 ## Status
 
