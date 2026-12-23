@@ -394,6 +394,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     "All" (relayed) answered posts I wasn't sent and that chat has ended, so the deploys and the app OTA wait on a
     yes in this session.
 
+82. (23 Dec, relayed with the post it answered) "Deploy all". Done: website main 3a0a871, dpl_Dk3HXk7Y7ttRp5F4JY6VnH5Lb79W
+    READY (the highlights video, Reel version, and Ask TapTurf's auction answers and named-auction lookup); app
+    update group f29c4ec2, Settings label "23 Dec · auction links in Ask". Checked live: the watch page carries
+    "Highlights video", the history route answers, no runtime errors in the first minutes; Yuva's real data makes a
+    73 s video (top 3, a 45-bid war, 27 squads three a scene). Not checked live: the assistant's answers (asking it
+    writes a row to its log) and making a video on a phone.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
