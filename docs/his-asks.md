@@ -342,7 +342,8 @@ Status is filled in at the end of the night's work; see the bottom section for h
     right", "Can we rename it to Max Bid", then "Deploy now". Website deployed 23 Dec (4e026d6, READY): "Max Bid
     90,000" on every screen, without "pts" (which wrapped onto a second line), never split; checked again on a
     27-team stand-in (none cut) and live on tapturf.in. App: the Teams list's "max 90,000 pts" is now "Max Bid 90,000"
-    ("Squad full" when full), committed, needs an over-the-air publish (his yes).
+    ("Squad full" when full). Published 23 Dec on his "Publish app now" (update group 89db971f, build label
+    "23 Dec · Max Bid label").
 74. (23 Dec, relayed) "Bro is there a way i can see how many people are logged in the app?", then "Add it after Yuva".
     Queued for after the Yuva auction: a small admin-only card with signed-in app use (by the app's user agent: last
     24 h, 7 days, ever; Android; all signed-in active). Ask him where it lives (app, website or both) and show the
