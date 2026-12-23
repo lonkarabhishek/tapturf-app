@@ -158,6 +158,10 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
     const tool = /^\/tools\/([a-z-]+)$/.exec(href)?.[1];
     if (tool && APP_TOOLS.has(tool)) return go(`/tools/${tool}` as never);
     if (href.startsWith('/game/create')) return go('/game/new');
+    // An auction the answer found, or the auction's front door, open in the app's own auction screens (the site owner, 23 Dec 2026: "Train our ai to answer about auctions as well").
+    const auction = /^\/auction\/([a-z0-9]{12})$/.exec(href)?.[1];
+    if (auction) return go({ pathname: '/auction/[code]', params: { code: auction } });
+    if (href === '/auction') return go('/auctions');
     void WebBrowser.openBrowserAsync(href.startsWith('http') ? href : `https://www.tapturf.in${href}`).catch(() => {});
   };
 

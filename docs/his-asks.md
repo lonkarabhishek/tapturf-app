@@ -367,6 +367,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     Published 23 Dec on his Allowed message ("Go ahead and publish the app part directly"), photo and awards in one
     update: group feb7f5bd, Settings label "23 Dec · stats card photo and awards". Website part after Yuva.
 
+78. (23 Dec, relayed) "Train our ai to answer answer about auctions as well please / I saw couple of questions". Found
+    them in the Ask log: "is the auction possible from remotly by owne?", "How to host auction", "How to do auction
+    procedures", "I need to organise an auction", "Hariyadhana premier league auction live" (all got the one-line
+    pitch). Website (branch claude/ask-auctions, 5a69406, NOT deployed): ten more auction answers in code (how to run
+    one, owners bidding from phones, base price, Max Bid, sets/icons, big screen, editing mid-auction, clock, undo,
+    unsold) and a named auction found among the public ones with a link. App (committed, not published): such a link
+    opens the app's own auction screen. Deploy and publish on his word.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
