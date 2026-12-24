@@ -454,6 +454,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     close finish and the winning runs, five replays, innings summaries with top batters and bowlers, the chase
     equation, WIN card, result with player of the match. Real box match: 34 moments, 4 min, 71 MB at 2.2 Mbps.
     Rendering here took about 63 minutes of computer time (software 3D, no graphics chip).
+88. (24 Dec, relayed with his words) "https://github.com/multica-ai/andrej-karpathy-skills ... Can you and every
+    session learn about this and work accordingly pls": read its CLAUDE.md myself; working by it in this session
+    (think first and say assumptions, simplest code, surgical changes, checkable goals). Other sessions: his to tell.
+89. (24 Dec, relayed with his words) "Go as far as you can for the match highlights video man! Full creative freedom
+    you have. FULL", "You can even add commentary if you want": commentary captions for every moment (the
+    scorecard's names and numbers only, tested), runs-per-over bars on each innings summary, both innings ball by
+    ball on the result (ffe6d00). No spoken voice: a browser can't record speech into the video without a speech
+    service. Full sample re-made: 4 min, 71 MB. Not deployed.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
