@@ -447,6 +447,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     (24 Dec, relayed with his words) "Over arm means standing and bowling": version 4 (070dd50): box and gully over
     arm, and box or gully with no style saved, now bowl from a standing start, no run-up (my call for plain box,
     said so); proper and open keep the run-up, under arm unchanged. 60 s, 35 MB. Not deployed.
+87. (24 Dec, in this session) "Highlights doesnt look like cricket highlights it looks like an over", "It should be how
+    Australian cricket on youtube put highlights for games in 5 mins", "Show key moments and all".
+    SAMPLE made (website branch claude/match-reel-3d, 62d7741), not wired in, not deployed: the whole match as a
+    highlights package in our own look: title, innings cards, every wicket, six and milestone of both innings, the
+    close finish and the winning runs, five replays, innings summaries with top batters and bowlers, the chase
+    equation, WIN card, result with player of the match. Real box match: 34 moments, 4 min, 71 MB at 2.2 Mbps.
+    Rendering here took about 63 minutes of computer time (software 3D, no graphics chip).
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
