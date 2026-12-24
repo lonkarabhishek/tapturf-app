@@ -409,6 +409,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     whip cuts; under 75 s (a 6-team league with semis: 53 s, 29 MB). Tested through the sheet on a made-up
     tournament; not on the real page in a browser, not on a phone. Deploy on his word.
 
+84. (24 Dec, relayed with his words) "When will app has the ability?", then "Add the button first" (of two options:
+    a button now, the full in-app video later in one store build with the tournament reel).
+    Built, NOT published: on a finished auction's Results tab, under "Watch the highlights", a "Make a highlights
+    video" row opens https://tapturf.in/auction/<code> in the phone's browser, where "Highlights video" makes it.
+    The bare domain because the app claims only www.tapturf.in links, so the browser gets it and the site redirects
+    to www there (checked live, read only). [Inference] a redirect inside the browser won't hand it back to the app;
+    not checked on a phone. JS only (expo-linking, expo-web-browser already in the build), so an update can carry it.
+    Tournaments get the same once the tournament reel is deployed. Publish on his word.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and

@@ -1,5 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Linking from 'expo-linking';
 import * as Sharing from 'expo-sharing';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/app-text';
@@ -55,7 +57,43 @@ export function HighlightsButton({ a }: { a: Auction }) {
         <Text style={styles.entryChev}>›</Text>
       </Pressable>
       {open ? <HighlightsPlayer a={a} onClose={() => setOpen(false)} /> : null}
+      {a.status === 'done' ? <HighlightsVideoLink code={a.code} /> : null}
     </>
+  );
+}
+
+/**
+ * The auction's highlights as a video to share (the site owner, 24 Dec 2026: "Add the button first"): the website
+ * makes the MP4 on the phone (its "Highlights video" button, components/auction/results/HighlightsVideo.tsx), so
+ * this opens the auction's page there in the phone's own browser, which he has made one in. The address is the bare
+ * domain on purpose: the app claims only www.tapturf.in pages (app.json associatedDomains and intentFilters), so the
+ * phone gives tapturf.in to its browser, and the site sends it on to www there. [Inference, not checked on a phone:
+ * a redirect inside the browser does not hand the page back to the app, as a www link opened from here could.] The
+ * video itself in the app needs a store build; this needs only an update.
+ */
+export const highlightsVideoUrl = (code: string) => `https://tapturf.in/auction/${code}`;
+
+function HighlightsVideoLink({ code }: { code: string }) {
+  const open = () => {
+    haptic.select();
+    const url = highlightsVideoUrl(code);
+    void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url).catch(() => {}));
+  };
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole="link"
+      accessibilityLabel="Make a highlights video. Opens the auction on tapturf.in in your browser; tap Highlights video at the top there."
+      style={({ pressed }) => [styles.videoRow, pressed && { opacity: 0.85 }]}>
+      <View style={styles.videoIcon}>
+        <Icon name="external" size={16} color="#1F1538" />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.videoTitle}>Make a highlights video</Text>
+        <Text style={styles.videoSub}>{'Opens tapturf.in in your browser. Tap "Highlights video" at the top, then share it.'}</Text>
+      </View>
+      <Text style={styles.videoChev}>›</Text>
+    </Pressable>
   );
 }
 
@@ -489,6 +527,12 @@ const styles = StyleSheet.create({
   entryTitle: { color: '#1F1538', fontSize: 16, fontWeight: '900' },
   entrySub: { color: '#2A1F4A', fontSize: 12, fontWeight: '600' },
   entryChev: { color: '#1F1538', fontSize: 24, fontWeight: '700' },
+  // Its own colours, not the theme's: a light lilac card with dark words reads on the light page and in dark mode alike.
+  videoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, minHeight: 56, borderWidth: 1, borderColor: '#B5A2DC', backgroundColor: '#EFEAF8' },
+  videoIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#B5A2DC', alignItems: 'center', justifyContent: 'center' },
+  videoTitle: { color: '#1F1538', fontSize: 15, fontWeight: '800' },
+  videoSub: { color: '#3A2D5C', fontSize: 12, fontWeight: '600', marginTop: 1 },
+  videoChev: { color: '#1F1538', fontSize: 22, fontWeight: '700' },
   player: { flex: 1, backgroundColor: '#0E1611' },
   bars: { flexDirection: 'row', gap: 3, paddingHorizontal: 10, paddingTop: 8 },
   barTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
