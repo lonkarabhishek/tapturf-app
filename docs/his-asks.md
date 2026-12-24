@@ -439,6 +439,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     match version only if he likes it.
     (24 Dec, in this session) "Nah bro, can you add sounds and maybe the characters little realistic": version 2 made
     (02c50f4): synthesised sound timed to the picture, shaped players with faces, kit, names and numbers. 32 MB.
+    (24 Dec, in this session) "Add more details", then picked all of Players, Ground, Action, TV graphics: version 3
+    made (7ba7856): muscled players with hair, collars and fingered gloves; worn pitch, LED scoreboard with the real
+    score, bench and spectators who cheer; shot styles, the bowler's bound, a dive and throw, the keeper, the whole
+    side round the catcher, the bat raised for the fifty; stat cards, ticker and fall of wicket from the scorecard.
+    60 s, 35 MB. Not deployed.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
