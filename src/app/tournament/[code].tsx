@@ -39,6 +39,7 @@ import { Drop } from '@/components/drop';
 import { tagForName, useSquads } from '@/lib/squadLinks';
 import { AwardRaces, StatBoards } from '@/components/leaderboards';
 import { Avatar } from '@/components/player-stats-sheet';
+import { HighlightsWebLink } from '@/components/highlights-link';
 import { FixturesShare } from '@/components/fixtures-share';
 import { FIXTURES_COPY } from '@/shared/tournament/fixturesImage';
 import { useTournamentBoards } from '@/lib/tournamentBoards';
@@ -391,6 +392,8 @@ export default function TournamentScreen() {
       <View style={[styles.body, { minHeight: scroll.minHeight }]}>
         {tab === 'home' ? (
           <>
+            {/* The highlights reel, made on tapturf.in in the browser (the site owner, 24 Dec 2026), once a match has a result: the website's own Reel. */}
+            {res.played > 0 && t.status !== 'removed' ? <HighlightsWebLink kind="tournament" code={t.code} /> : null}
             {awards.length && (res.champion || awards.some((a) => a.name)) ? <AwardCards cards={awards} heading={t.settings.awards?.title || 'Awards'} /> : null}
             {/* A finished tournament leads with its final (the site owner, 16 Dec 2026: finished tournaments "shown nicely"). */}
             {finalDone ? (

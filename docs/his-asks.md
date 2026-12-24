@@ -422,6 +422,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     PUBLISHED 24 Dec on his word, update group bc375cf8-befa-4089-ab34-e1cb6f4d2865, Settings "24 Dec · highlights video link".
     The same button for tournaments in the app: may be built, ask before publishing.
 
+85. (24 Dec, relayed with his words) "When i opened the link it opened the link in the app back", "Also make sure that the
+    button of highlight reel is clicked when going to the web".
+    Built, NOT deployed or published. Website (branch claude/video-links, b26cff0): www.tapturf.in/video/auction/<code>
+    and /video/tournament/<code>, the pages themselves (no redirect) with the highlights sheet opening by itself; no
+    app-links rule covers /video/ now or ever did, on iOS or Android. App: the auction row and a new tournament row
+    ("Make a highlights reel", Overview tab, once a match has a result) open those. Website deploy first, then the app
+    update ("24 Dec · highlights stay on the web"). Not checked on a phone.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
