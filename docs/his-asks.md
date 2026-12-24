@@ -430,6 +430,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     ("Make a highlights reel", Overview tab, once a match has a result) open those. Website deploy first, then the app
     update ("24 Dec · highlights stay on the web"). Not checked on a phone.
 
+86. (24 Dec, relayed with his words) "Can we make something like a video game highlight like players and bowlers
+    bowling and batting actually and highlights are made", "Just like cricket highlights of international
+    cricketers", "But with whatever u think", "Also its Turf Cricket so according to the game type okay".
+    SAMPLE made, not wired in, not deployed (website branch claude/match-reel-3d, b76f426): one real box-cricket over
+    (. 1 6 6 6 W) in 3D: floodlit netted box, generic figures in team colours, TV-style cameras, score strip, SIX/OUT
+    and FIFTY cards, two replays, honest line. 57.9 s, 1080x1920, 36 MB, 12 min to make here (software 3D). The full
+    match version only if he likes it.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
