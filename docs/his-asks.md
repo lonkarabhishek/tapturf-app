@@ -444,6 +444,9 @@ Status is filled in at the end of the night's work; see the bottom section for h
     score, bench and spectators who cheer; shot styles, the bowler's bound, a dive and throw, the keeper, the whole
     side round the catcher, the bat raised for the fifty; stat cards, ticker and fall of wicket from the scorecard.
     60 s, 35 MB. Not deployed.
+    (24 Dec, relayed with his words) "Over arm means standing and bowling": version 4 (070dd50): box and gully over
+    arm, and box or gully with no style saved, now bowl from a standing start, no run-up (my call for plain box,
+    said so); proper and open keep the run-up, under arm unchanged. 60 s, 35 MB. Not deployed.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
