@@ -401,6 +401,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     73 s video (top 3, a 45-bid war, 27 squads three a scene). Not checked live: the assistant's answers (asking it
     writes a row to its log) and making a video on a phone.
 
+83. (24 Dec, relayed) "New request / Can we make highlight reels for tournaments as well?", "Even more nicer", "Sexier".
+    Built, NOT deployed (website branch claude/tournament-reel, c63c30b): "Reel" beside Share on a tournament's page,
+    made on the phone like the auction video (1080x1920 MP4, never uploaded): title with champions or leaders,
+    numbers, quick-cut results, points table, run/wicket/sixes leaders, records, the final as a face-off, the
+    champions under a gold trophy with fireworks and confetti, awards, end card; giant drifting words, light sweeps,
+    whip cuts; under 75 s (a 6-team league with semis: 53 s, 29 MB). Tested through the sheet on a made-up
+    tournament; not on the real page in a browser, not on a phone. Deploy on his word.
+
 ## Status
 
 Checked on 17 Dec 2026 in the web build of the app (Playwright, real tapturf.in reads, no writes), plus iOS and
