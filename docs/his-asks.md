@@ -437,6 +437,10 @@ Status is filled in at the end of the night's work; see the bottom section for h
     (. 1 6 6 6 W) in 3D: floodlit netted box, generic figures in team colours, TV-style cameras, score strip, SIX/OUT
     and FIFTY cards, two replays, honest line. 57.9 s, 1080x1920, 36 MB, 12 min to make here (software 3D). The full
     match version only if he likes it.
+    (24 Dec, in this session) "Nah bro, can you add sounds and maybe the characters little realistic": version 2 made
+    (02c50f4): synthesised sound timed to the picture, shaped players with faces, kit, names and numbers. 32 MB.
+85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
+    "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
 ## Status
 
