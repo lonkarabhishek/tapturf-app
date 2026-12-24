@@ -408,6 +408,8 @@ Status is filled in at the end of the night's work; see the bottom section for h
     champions under a gold trophy with fireworks and confetti, awards, end card; giant drifting words, light sweeps,
     whip cuts; under 75 s (a 6-team league with semis: 53 s, 29 MB). Tested through the sheet on a made-up
     tournament; not on the real page in a browser, not on a phone. Deploy on his word.
+    DEPLOYED 24 Dec on his word ("Make both of these live now"), c63c30b, dpl_3AcUT6kFdbufDmGScqayxwSUAS1g. Checked
+    live, read only: a real finished tournament's reel made in the browser (52.8 s, 28.8 MB); a part-way one says "so far".
 
 84. (24 Dec, relayed with his words) "When will app has the ability?", then "Add the button first" (of two options:
     a button now, the full in-app video later in one store build with the tournament reel).
@@ -417,6 +419,8 @@ Status is filled in at the end of the night's work; see the bottom section for h
     to www there (checked live, read only). [Inference] a redirect inside the browser won't hand it back to the app;
     not checked on a phone. JS only (expo-linking, expo-web-browser already in the build), so an update can carry it.
     Tournaments get the same once the tournament reel is deployed. Publish on his word.
+    PUBLISHED 24 Dec on his word, update group bc375cf8-befa-4089-ab34-e1cb6f4d2865, Settings "24 Dec · highlights video link".
+    The same button for tournaments in the app: may be built, ask before publishing.
 
 ## Status
 

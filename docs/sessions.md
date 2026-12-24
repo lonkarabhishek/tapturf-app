@@ -1165,3 +1165,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - 22 Dec: on his "Do it today" (relayed with his words): website deploy 5875c02 READY (second today, his call); 20270131_profile_activity.sql applied, md5 matches; app published, update group b395a213-73f9-4bb7-966c-5a741983d22a, runtime 1.0.0. Real public profile checked on the site and in the app (read only).
 - 22 Dec: Me tab Share profile + Share stats (picture card), his ask relayed by another session. Not published.
 - 22 Dec: on his Allow (a card from another chat), published Share profile and Share stats: update group af33166e-8122-4ca4-b7fb-f322d0068941, runtime 1.0.0, both platforms.
+
+## 24 Dec 2026 (evening)
+- Website: tournament highlights reel deployed (c63c30b, dpl_3AcUT6kFdbufDmGScqayxwSUAS1g); checked live, read only, on two real tournaments.
+- App: "Make a highlights video" on finished auctions, published as update group bc375cf8-befa-4089-ab34-e1cb6f4d2865 ("24 Dec · highlights video link").
+- Next: the same button for tournaments in the app (ask before publishing); the cut format chip on the tournament page at 390 px (website change, needs his word).
