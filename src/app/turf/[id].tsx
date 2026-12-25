@@ -19,8 +19,7 @@ import { useSession } from '@/lib/auth';
 import { takesRequests } from '@/lib/bookings';
 import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
-import { TurfWebLink } from '@/components/turf-web-link';
-import * as WebBrowser from 'expo-web-browser';
+import { openTurfPage, TurfWebLink } from '@/components/turf-web-link';
 import { Bone } from '@/components/skeleton';
 import { CITIES } from '@/shared/cities';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -729,7 +728,7 @@ function PlayersSay({ extras, sports, pageUrl, turfId, turfName, onSaved }: { ex
   if (!extras) return null;
   const r = extras.reviews;
   // Written in the app when the turf's id is known; else on tapturf.in as before.
-  const write = () => (turfId ? setWriting(true) : void WebBrowser.openBrowserAsync(pageUrl).catch(() => {}));
+  const write = () => (turfId ? setWriting(true) : openTurfPage(pageUrl));
   const sheet = writing && turfId ? <ReviewSheet turfId={turfId} turfName={turfName} sports={sports} onClose={() => setWriting(false)} onSaved={onSaved} /> : null;
   if (!r.count && !r.reviews.length)
     return (

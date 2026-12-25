@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,14 +11,17 @@ import { haptic } from '@/lib/haptics';
  * turf pages in the app please?", then "in the app give a link of that turf and make it open on the browser"; the app
  * keeps its own turf page, his pick).
  *
- * Opened with WebBrowser (the phone's Safari or Chrome over the app), never Linking.openURL: a link opened in that view
- * is never handed to an app, so the page stays in the browser even on a phone that still holds the older copy of
- * Apple's file, which claimed /turf/ for this app. Linking.openURL would hand that phone's link back to this app.
+ * In the phone's own browser, full Safari (the site owner, 25 Dec 2026: "Full Safari"; Android: the default browser),
+ * with the Safari view over the app only if that fails. Known risk he chose: an iPhone that still holds the older copy
+ * of Apple's link file (before 25 Dec it claimed /turf/ for this app) may open the turf back in the app until iOS
+ * fetches the new file. Avoiding that entirely would need a website path no app rule covers.
  */
+export const openTurfPage = (url: string) => void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url).catch(() => {}));
+
 export function TurfWebLink({ url }: { url: string }) {
   const open = () => {
     haptic.select();
-    void WebBrowser.openBrowserAsync(url).catch(() => {});
+    openTurfPage(url);
   };
   return (
     <Pressable onPress={open} accessibilityRole="link" accessibilityLabel="Open on tapturf.in. This turf's page on the website, in your browser." style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
