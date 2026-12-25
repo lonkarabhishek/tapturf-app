@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
 import { use, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, Dimensions, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Dimensions, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/app-text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,6 +19,8 @@ import { useSession } from '@/lib/auth';
 import { takesRequests } from '@/lib/bookings';
 import { ThemedText } from '@/components/themed-text';
 import { TurfCard } from '@/components/turf-card';
+import { TurfWebLink } from '@/components/turf-web-link';
+import * as WebBrowser from 'expo-web-browser';
 import { Bone } from '@/components/skeleton';
 import { CITIES } from '@/shared/cities';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -568,6 +570,8 @@ function TurfView() {
                   </LinearGradient>
                 </Pressable>
 
+                <TurfWebLink url={pageUrl} />
+
                 {!turf.call && !turf.whatsapp ? <Notice title="No phone number yet" body="TapTurf does not have a number for this turf. Directions still work." /> : null}
               </>
             ) : null}
@@ -725,7 +729,7 @@ function PlayersSay({ extras, sports, pageUrl, turfId, turfName, onSaved }: { ex
   if (!extras) return null;
   const r = extras.reviews;
   // Written in the app when the turf's id is known; else on tapturf.in as before.
-  const write = () => (turfId ? setWriting(true) : void Linking.openURL(pageUrl).catch(() => {}));
+  const write = () => (turfId ? setWriting(true) : void WebBrowser.openBrowserAsync(pageUrl).catch(() => {}));
   const sheet = writing && turfId ? <ReviewSheet turfId={turfId} turfName={turfName} sports={sports} onClose={() => setWriting(false)} onSaved={onSaved} /> : null;
   if (!r.count && !r.reviews.length)
     return (

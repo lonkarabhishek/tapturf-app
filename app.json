@@ -40,11 +40,6 @@
             {
               "scheme": "https",
               "host": "www.tapturf.in",
-              "pathPrefix": "/turf/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.tapturf.in",
               "pathPrefix": "/game/"
             },
             {

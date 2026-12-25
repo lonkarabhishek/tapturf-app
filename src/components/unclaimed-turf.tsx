@@ -9,6 +9,7 @@ import { Sheet } from '@/components/filter-bar';
 import { Icon } from '@/components/icons';
 import { SportScene } from '@/components/sport-scene';
 import { ThemedText } from '@/components/themed-text';
+import { TurfWebLink } from '@/components/turf-web-link';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
@@ -142,6 +143,8 @@ export function UnclaimedTurf({ turf, id, name }: { turf: TurfDetail; id: string
               }}
             />
           </View>
+
+          <TurfWebLink url={`${SITE}/turf/${encodeURIComponent(turf.slug || id)}`} />
         </View>
       </ScrollView>
 

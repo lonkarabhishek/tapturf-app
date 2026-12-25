@@ -462,6 +462,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     scorecard's names and numbers only, tested), runs-per-over bars on each innings summary, both innings ball by
     ball on the result (ffe6d00). No spoken voice: a browser can't record speech into the video without a speech
     service. Full sample re-made: 4 min, 71 MB. Not deployed.
+90. (25 Dec, relayed with his words) "Can we not open turf pages in the app please?", "1. Yes correct" (turf links
+    stay in the browser, tournament, auction and game links still open the app), "2. No, in the app give a link of
+    that turf and make it open on the browser"; asked here, he picked "Keep app page + link". Done, not live:
+    website branch claude/turf-links-web drops /turf/* from Apple's file (needs a deploy); app.json drops the
+    Android /turf/ filter (needs a store build); the app's turf page and unclaimed turf page get "Open on
+    tapturf.in", opened in the in-app browser so it never comes back into the app (needs an update).
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
