@@ -1175,3 +1175,4 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - His "Can we not open turf pages in the app please?" (relayed), then "Keep app page + link" (asked here) and "Yes please" to deploy and publish.
 - Website: /turf/* out of Apple's link file (claude/turf-links-web, 0be2c16, pushed to main).
 - App: "Open on tapturf.in" on the turf page and the unclaimed turf page (in-app browser, which hands no link back to the app); review fallback opens the same way; app.json drops the Android /turf/ filter (next store build). BUILD '25 Dec · turf pages on the web'.
+- 25 Dec (later): his "Full Safari" (asked here) and "Yes" to publish (relayed, its question visible): "Open on tapturf.in" and the turf page's review link open the phone's own browser (c4f8827). BUILD '25 Dec · turf pages in Safari'.
