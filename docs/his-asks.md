@@ -468,6 +468,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     website branch claude/turf-links-web drops /turf/* from Apple's file (needs a deploy); app.json drops the
     Android /turf/ filter (needs a store build); the app's turf page and unclaimed turf page get "Open on
     tapturf.in", opened in the in-app browser so it never comes back into the app (needs an update).
+91. (25 Dec, his brief) "fundamentally rethink and redesign the entire visual experience of our TapTurf Match
+    Highlights" ... "perfect ONE complete cricket delivery" first: a new engine (website branch claude/replay-engine,
+    d708398, not deployed): CC0 rigged players in kit, IK posing with the bat in the hands, authored bowling and a
+    lofted drive, solved ball flight, a venue lit by the real sun at the match's time, a director of 11 shots, one
+    broadcast strip from the scorecard. The 0.2 six rendered by day and by night (15.6 s each). Not done: other
+    moments, the full match, landscape, commentary, a button, a real phone.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
