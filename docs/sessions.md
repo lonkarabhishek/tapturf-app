@@ -1170,3 +1170,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Website: tournament highlights reel deployed (c63c30b, dpl_3AcUT6kFdbufDmGScqayxwSUAS1g); checked live, read only, on two real tournaments.
 - App: "Make a highlights video" on finished auctions, published as update group bc375cf8-befa-4089-ab34-e1cb6f4d2865 ("24 Dec · highlights video link").
 - Next: the same button for tournaments in the app (ask before publishing); the cut format chip on the tournament page at 390 px (website change, needs his word).
+
+## 25 Dec 2026
+- His "Can we not open turf pages in the app please?" (relayed), then "Keep app page + link" (asked here) and "Yes please" to deploy and publish.
+- Website: /turf/* out of Apple's link file (claude/turf-links-web, 0be2c16, pushed to main).
+- App: "Open on tapturf.in" on the turf page and the unclaimed turf page (in-app browser, which hands no link back to the app); review fallback opens the same way; app.json drops the Android /turf/ filter (next store build). BUILD '25 Dec · turf pages on the web'.
