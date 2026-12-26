@@ -481,6 +481,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     it. App (not published): "Make a Mini" on a finished match's Summary, under the score, opens
     www.tapturf.in/video/match/<code> in the phone's browser (the highlights row). Both wait for his word; the app row
     only works once the website is deployed.
+    Later that night (relayed, his words): "DEPLOY THE AI FIX, videos and everything once", "Make sure to add it on
+    the app too plej", "Use TapTurf's sounds", "add for the second innings how many runs to win", "add the match type
+    at the very bottom". Website deployed in one go (662c0f4: the Ask TapTurf fixes, watching an auction lists the live
+    ones and a typed city beats the picked one, plus Make a Mini with TapTurf's own sounds, the runs needed in the
+    chase and the match type at the bottom). App: the Make a Mini row, and Ask's "Auctions page" card opens the app's
+    own Auctions screen (the city fix is the website's answer, so the app needs nothing for it).
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 

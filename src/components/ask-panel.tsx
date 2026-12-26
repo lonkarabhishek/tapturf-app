@@ -161,7 +161,8 @@ function AskSheet({ ctx, title, city: cityProp, onClose }: { ctx?: AskContext; t
     // An auction the answer found, or the auction's front door, open in the app's own auction screens (the site owner, 23 Dec 2026: "Train our ai to answer about auctions as well").
     const auction = /^\/auction\/([a-z0-9]{12})$/.exec(href)?.[1];
     if (auction) return go({ pathname: '/auction/[code]', params: { code: auction } });
-    if (href === '/auction') return go('/auctions');
+    // The Auctions page: the website's answer to watching with none live, or more than one (26 Dec 2026).
+    if (href === '/auction' || href === '/auctions') return go('/auctions');
     void WebBrowser.openBrowserAsync(href.startsWith('http') ? href : `https://www.tapturf.in${href}`).catch(() => {});
   };
 
