@@ -17,6 +17,7 @@ import { Segmented } from '@/components/inputs';
 import { openPlayer } from '@/components/player-stats-sheet';
 import { useSquads, withSquads } from '@/lib/squadLinks';
 import { ReportLink } from '@/components/report-link';
+import { HighlightsWebLink } from '@/components/highlights-link';
 import { ScoredBy } from '@/components/scored-by';
 import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
 import { fetchLiveBrowse } from '@/lib/live';
@@ -144,6 +145,7 @@ function CricketView({
   end,
   home,
   scroll,
+  mini,
 }: {
   v: MatchView;
   code: string;
@@ -162,6 +164,8 @@ function CricketView({
   home?: ReactNode;
   /** The page's scroll (useTabScroll): a tab tapped keeps the page where it is. */
   scroll: TabScroll;
+  /** Make a Mini on tapturf.in, under the score of a finished match. */
+  mini?: ReactNode;
 }) {
   const theme = useTheme();
   const [tab, setTab] = useState<MatchTab>('live');
@@ -247,6 +251,7 @@ function CricketView({
           <>
             {fresh}
             <CricketHero v={v} />
+            {done ? mini : null}
             {/* The last 8 balls are gone (the site owner, 22 Dec 2026: "the latest 8 balls can be removed not needed"): the
               score card has this over, and Ball by ball has every over. */}
             {awards.length ? <AwardCards cards={awards} heading="Match awards" /> : null}
@@ -592,6 +597,7 @@ export default function FollowScreen() {
           fresh={freshLine}
           scroll={scroll}
           ask={<AskButton title="Ask about this match" ctx={{ live: code }} />}
+          mini={<HighlightsWebLink kind="match" code={code} />}
           home={goHome}
           about={
             <>

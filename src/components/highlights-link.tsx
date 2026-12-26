@@ -18,11 +18,21 @@ import { haptic } from '@/lib/haptics';
  * Apple's file. The page is the auction's or tournament's own, never a redirect to /auction/ or /tournament/ (the
  * first version opened tapturf.in/auction/<code>, whose redirect to www opened the app on his iPhone). Never point
  * this at a page the app claims. The video in the app itself needs a store build; this needs only an update.
+ *
+ * "Make a Mini" (a finished cricket match, www.tapturf.in/video/match/<code>): the match as a TapTurf Mini, the site
+ * owner's own cartoon design, made on the phone with its sound (26 Dec 2026: "AND ADD THE BUTTONS LINK IN THE APP TOO").
  */
-export const highlightsWebUrl = (kind: 'auction' | 'tournament', code: string) => `https://www.tapturf.in/video/${kind}/${code}`;
+export type HighlightsKind = 'auction' | 'tournament' | 'match';
+export const highlightsWebUrl = (kind: HighlightsKind, code: string) => `https://www.tapturf.in/video/${kind}/${code}`;
 
-export function HighlightsWebLink({ kind, code }: { kind: 'auction' | 'tournament'; code: string }) {
-  const what = kind === 'auction' ? 'video' : 'reel';
+const WORDS: Record<HighlightsKind, { title: string; sub: string }> = {
+  auction: { title: 'Make a highlights video', sub: 'Opens tapturf.in in your browser, ready to make the video and share it.' },
+  tournament: { title: 'Make a highlights reel', sub: 'Opens tapturf.in in your browser, ready to make the reel and share it.' },
+  match: { title: 'Make a Mini', sub: 'This match as a cartoon video with sound. Opens tapturf.in in your browser, ready to make it and share it.' },
+};
+
+export function HighlightsWebLink({ kind, code }: { kind: HighlightsKind; code: string }) {
+  const words = WORDS[kind];
   const open = () => {
     haptic.select();
     const url = highlightsWebUrl(kind, code);
@@ -32,14 +42,14 @@ export function HighlightsWebLink({ kind, code }: { kind: 'auction' | 'tournamen
     <Pressable
       onPress={open}
       accessibilityRole="link"
-      accessibilityLabel={`Make a highlights ${what}. Opens tapturf.in in your browser, ready to make it and share it.`}
+      accessibilityLabel={`${words.title}. Opens tapturf.in in your browser, ready to make it and share it.`}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
       <View style={styles.icon}>
         <Icon name="external" size={16} color="#1F1538" />
       </View>
       <View style={styles.flex}>
-        <Text style={styles.title}>{`Make a highlights ${what}`}</Text>
-        <Text style={styles.sub}>{`Opens tapturf.in in your browser, ready to make the ${what} and share it.`}</Text>
+        <Text style={styles.title}>{words.title}</Text>
+        <Text style={styles.sub}>{words.sub}</Text>
       </View>
       <Text style={styles.chev}>›</Text>
     </Pressable>

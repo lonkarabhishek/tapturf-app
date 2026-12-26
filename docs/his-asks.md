@@ -474,6 +474,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     lofted drive, solved ball flight, a venue lit by the real sun at the match's time, a director of 11 shots, one
     broadcast strip from the scorecard. The 0.2 six rendered by day and by night (15.6 s each). Not done: other
     moments, the full match, landscape, commentary, a button, a real phone.
+92. (26 Dec, relayed with his words) "Bro i would like to have this Tapturf minis instead of the highlights", "Full
+    match story", then "BRO I LOVE THE VIDEOS", "PLEASE ADD SOUND AS WELL", "AND ADD THE BUTTONS LINK IN THE APP TOO".
+    Website (branch claude/minis-button, 41887ea, NOT deployed): "Make a Mini" under the score of a finished cricket
+    scorecard; its sheet makes the whole match as his cartoon Minis with sound on the phone; /video/match/<code> opens
+    it. App (not published): "Make a Mini" on a finished match's Summary, under the score, opens
+    www.tapturf.in/video/match/<code> in the phone's browser (the highlights row). Both wait for his word; the app row
+    only works once the website is deployed.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 

@@ -1176,3 +1176,7 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Website: /turf/* out of Apple's link file (claude/turf-links-web, 0be2c16, pushed to main).
 - App: "Open on tapturf.in" on the turf page and the unclaimed turf page (in-app browser, which hands no link back to the app); review fallback opens the same way; app.json drops the Android /turf/ filter (next store build). BUILD '25 Dec · turf pages on the web'.
 - 25 Dec (later): his "Full Safari" (asked here) and "Yes" to publish (relayed, its question visible): "Open on tapturf.in" and the turf page's review link open the phone's own browser (c4f8827). BUILD '25 Dec · turf pages in Safari'.
+
+## 26 Dec 2026
+- TapTurf Minis (his own cartoon design, his file): samples on website branch claude/minis (the six from the real scorecard, every kind of ball, a whole match with sound).
+- His "PLEASE ADD SOUND AS WELL" and "AND ADD THE BUTTONS LINK IN THE APP TOO" (relayed): website "Make a Mini" with sound on branch claude/minis-button (41887ea, not deployed); app row "Make a Mini" on a finished match's Summary opening www.tapturf.in/video/match/<code> (not published). Both wait for his word.
