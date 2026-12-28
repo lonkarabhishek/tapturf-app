@@ -19,6 +19,7 @@ import { useSquads, withSquads } from '@/lib/squadLinks';
 import { ReportLink } from '@/components/report-link';
 import { HighlightsWebLink } from '@/components/highlights-link';
 import { ScoredBy } from '@/components/scored-by';
+import { ViewsLine } from '@/components/views-line';
 import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
 import { fetchLiveBrowse } from '@/lib/live';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
@@ -602,6 +603,7 @@ export default function FollowScreen() {
           about={
             <>
               <ScoredBy code={code} />
+              <ViewsLine kind="live" code={code} />
               <View style={styles.row}>
                 <Button label="Share link" variant="secondary" onPress={shareIt} />
               </View>
@@ -619,6 +621,7 @@ export default function FollowScreen() {
         <>
           {freshLine}
           {ok ? <ScoredBy code={code} /> : null}
+          {ok ? <ViewsLine kind="live" code={code} /> : null}
           <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} />
           <AskButton title="Ask about this match" ctx={{ live: code }} />
           {data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}

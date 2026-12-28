@@ -29,6 +29,7 @@ import { kindLabel } from '@/shared/cricket/kind';
 import { formatLabel, resolve, type Resolved } from '@/shared/tournament/standings';
 import { noteRecentLive } from '@/lib/recentLive';
 import { countPageView } from '@/lib/siteCounts';
+import { ViewsLine } from '@/components/views-line';
 import { scoreFixture } from '@/lib/tournamentScore';
 import { deskOf, startKind } from '@/shared/tournament/scoring';
 import { MatchSheet } from '@/components/tournament-match-sheet';
@@ -353,6 +354,7 @@ export default function TournamentScreen() {
         <Text style={styles.kicker}>{[formatLabel(s), s.overs ? `${s.overs} overs` : null, s.kind ? kindLabel(s.kind) : null].filter(Boolean).join(' · ').toUpperCase()}</Text>
         <Text style={styles.stageTitle}>{t.name}</Text>
         {when || s.venue ? <Text style={styles.stageDim}>{[when, s.venue ? `${s.venue.name}${s.venue.area ? `, ${s.venue.area}` : ''}` : null].filter(Boolean).join(' · ')}</Text> : null}
+        {validTournamentCode(code) ? <ViewsLine kind="tournament" code={code} onDark /> : null}
         {/* The organiser (his ask, 16 Dec 2026: "Tournament should have an organiser tag"): only when they started it signed in
               and their profile is public (the server's tournament_host decides, as on the website), tappable to their profile. */}
         {data.host ? (

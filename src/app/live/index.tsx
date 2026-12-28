@@ -4,6 +4,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { freshenPaused, LiveCard, readBlocks, SoonCard, type OnBlock } from '@/components/auction-cards';
+import { ViewsLine } from '@/components/views-line';
 import { Icon, sportIconName } from '@/components/icons';
 import { Loading, Notice } from '@/components/notice';
 import { ScoreSheet } from '@/components/score-sheet';
@@ -61,7 +62,8 @@ function Stamp({ text, live }: { text: string | null | undefined; live?: boolean
 }
 
 /** paused: live but quiet for QUIET_MATCH_MS (shown amber, not LIVE). stamp: 'Created ... · updated ...'. */
-export function MatchCard({ m, paused, stamp }: { m: LiveMatch; paused?: boolean; stamp?: string | null }) {
+/** views: its unique views under the stamp (only on the live lists, to keep the reads few). */
+export function MatchCard({ m, paused, stamp, views }: { m: LiveMatch; paused?: boolean; stamp?: string | null; views?: boolean }) {
   const theme = useTheme();
   const live = m.status === 'live' && !paused;
   const sport = m.tool === 'cricket' ? 'cricket' : (m.sport ?? 'other');
@@ -97,12 +99,13 @@ export function MatchCard({ m, paused, stamp }: { m: LiveMatch; paused?: boolean
           </ThemedText>
         ) : null}
         <Stamp text={stamp} live={live} />
+        {views ? <ViewsLine kind="live" code={m.code} /> : null}
       </View>
     </Pressable>
   );
 }
 
-function TournamentCard({ t, stamp }: { t: BrowseTournament; stamp?: string | null }) {
+function TournamentCard({ t, stamp, views }: { t: BrowseTournament; stamp?: string | null; views?: boolean }) {
   const theme = useTheme();
   const done = tournamentDone(t);
   const next = nextMatchLine(t, t.next ? [t.next.day ? dayLabel(t.next.day) : null, t.next.time ? timeLabel(t.next.time) : null].filter(Boolean).join(' ') : '');
@@ -145,6 +148,7 @@ function TournamentCard({ t, stamp }: { t: BrowseTournament; stamp?: string | nu
           </ThemedText>
         ) : null}
         <Stamp text={stamp} live={t.live.length > 0} />
+        {views ? <ViewsLine kind="tournament" code={t.code} /> : null}
       </View>
     </Pressable>
   );
@@ -387,10 +391,10 @@ export default function LiveScreen() {
             {isOpen('live') ? (
               <View style={styles.section}>
                 <Kind label="MATCHES" items={g.live.matches} heads={kinds(g.live)}>
-                  {(m) => <MatchCard key={m.code} m={m} stamp={matchStamp(m, true)} />}
+                  {(m) => <MatchCard key={m.code} m={m} stamp={matchStamp(m, true)} views />}
                 </Kind>
                 <Kind label="TOURNAMENTS" items={g.live.tours} heads={kinds(g.live)}>
-                  {(t) => <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} />}
+                  {(t) => <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} views />}
                 </Kind>
                 <Kind label="AUCTIONS" items={g.live.aucs} heads={kinds(g.live)}>
                   {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />}
@@ -417,7 +421,7 @@ export default function LiveScreen() {
             {isOpen('paused') ? (
               <View style={styles.section}>
                 <Kind label="MATCHES" items={g.paused.matches} heads={kinds(g.paused)}>
-                  {(m) => <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} />}
+                  {(m) => <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} views />}
                 </Kind>
                 <Kind label="AUCTIONS" items={g.paused.aucs} heads={kinds(g.paused)}>
                   {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} longPaused />}

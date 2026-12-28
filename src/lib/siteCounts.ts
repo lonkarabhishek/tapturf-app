@@ -1,6 +1,10 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
 import { API_BASE } from '@/config';
 import { currentAuth } from '@/lib/auth';
 import { readKey, writeKey } from '@/lib/store';
+import { noteView, toViewCount, type ViewCount } from '@/lib/views';
 
 /**
  * Counts the website keeps only from its own pages (the site owner, 14 Dec 2026, "Yes to all 3": app requests count
@@ -9,10 +13,16 @@ import { readKey, writeKey } from '@/lib/store';
  * so it says so. Each is fire and forget and never changes what the screen shows. No account is sent where the
  * website sends none.
  */
+/**
+ * The app says what it is. Without this an Android phone's requests go out as "okhttp/4.x", which the website's bot
+ * rule (lib/live/views.ts isBotAgent) reads as a script, so no view from an Android phone was ever counted.
+ */
+const APP_AGENT = `TapTurf-App/${Constants.expoConfig?.version ?? '1'} (${Platform.OS})`;
+
 function post(path: string, body: unknown): void {
   void fetch(`${API_BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'https://www.tapturf.in' },
+    headers: { 'Content-Type': 'application/json', Origin: 'https://www.tapturf.in', 'User-Agent': APP_AGENT },
     body: JSON.stringify(body),
   }).catch(() => {});
 }
@@ -38,7 +48,8 @@ export function countSlotAsk(a: { turf: string; date: string; hour: number; minu
 const SEEN_KEY = 'tapturf_views_seen_v1';
 const counted = new Set<string>();
 
-/** One view of a live score or tournament page per app run; unique the first time this phone opens that link. */
+/** One view of a live score or tournament page per app run; unique the first time this phone opens that link on an
+ * India day, as the website counts a browser's (src/lib/views.ts noteView). */
 export function countPageView(kind: 'live' | 'tournament', code: string): void {
   if (!/^[a-z0-9]{6,16}$/.test(code) || counted.has(`${kind}:${code}`)) return;
   counted.add(`${kind}:${code}`);
@@ -50,11 +61,22 @@ export function countPageView(kind: 'live' | 'tournament', code: string): void {
       } catch {
         seen = [];
       }
-      const key = `${kind}:${code}`;
-      const unique = !seen.includes(key);
-      if (unique) void writeKey(SEEN_KEY, JSON.stringify([key, ...seen].slice(0, 300)));
+      const note = noteView(seen, kind, code, Date.now());
+      const unique = note.unique;
+      if (unique) void writeKey(SEEN_KEY, JSON.stringify(note.seen));
       const v = Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
       post(`/api/${kind}/${code}/views`, { unique, v });
     })
     .catch(() => {});
+}
+
+/** The count to show (GET, cached 30 s by the website), or null when there is none. */
+export async function fetchViews(kind: 'live' | 'tournament', code: string): Promise<ViewCount | null> {
+  if (!/^[a-z0-9]{6,16}$/.test(code)) return null;
+  try {
+    const r = await fetch(`${API_BASE}/api/${kind}/${code}/views`, { headers: { 'User-Agent': APP_AGENT } });
+    return r.ok ? toViewCount(await r.json()) : null;
+  } catch {
+    return null;
+  }
 }

@@ -517,6 +517,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     once. Shown only when the signed-in account's id matches a SHA-256 fingerprint kept in lib/region.ts (the id, his
     email and number are not in the app). For anyone else, or signed out, it is Automatic and a choice left on the
     phone goes back to Automatic. Display only.
+99. (28 Dec, relayed with his words) "Can we show views and all for everything live as well", "Not watching live,
+    instead views", "Unique viewers", "Say unique views or just say views", "It could be logged in or out doesnt matter
+    and also it should be the sum of apps plus website views"; small counts shown ("Nah show"); auctions left out for
+    now. Branch claude/live-views (not published; no website or database change). "N unique views" (the website's own
+    count of website and app together, signed in or out, one phone or browser a link an India day) on a live score,
+    a tournament's header, and the live and paused cards of the Live list. Found: Android phones sent "okhttp" as
+    their agent, which the website's bot rule refuses, so no Android view was ever counted; the app now names itself
+    (TapTurf-App/<version> (<platform>)). Unique is now the first view of the India day, as the website counts it.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
