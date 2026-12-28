@@ -1181,3 +1181,6 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - TapTurf Minis (his own cartoon design, his file): samples on website branch claude/minis (the six from the real scorecard, every kind of ball, a whole match with sound).
 - His "PLEASE ADD SOUND AS WELL" and "AND ADD THE BUTTONS LINK IN THE APP TOO" (relayed): website "Make a Mini" with sound on branch claude/minis-button (41887ea, not deployed); app row "Make a Mini" on a finished match's Summary opening www.tapturf.in/video/match/<code> (not published). Both wait for his word.
 - His "DEPLOY THE AI FIX, videos and everything once" and "Make sure to add it on the app too plej" (relayed): website deployed in one go (662c0f4, Ask fixes + Make a Mini with TapTurf's sounds, the chase line and the match type); app update with the Make a Mini row and Ask's /auctions card opening the app's Auctions screen. BUILD '26 Dec · Make a Mini, Ask fixes'.
+
+## 28 Dec 2026
+- His "hide Turf Tab if person is outside of India ... show our boost Padel scoring or any other sports scoring" (relayed): branch claude/abroad-score-tab, a Score tab in Turfs' place outside India (phone time zone, no permission), Padel first. Tested in the web build with India, London and UTC time zones. Not published.

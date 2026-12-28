@@ -487,6 +487,13 @@ Status is filled in at the end of the night's work; see the bottom section for h
     ones and a typed city beats the picked one, plus Make a Mini with TapTurf's own sounds, the runs needed in the
     chase and the match type at the bottom). App: the Make a Mini row, and Ask's "Auctions page" card opens the app's
     own Auctions screen (the city fix is the website's answer, so the app needs nothing for it).
+93. (28 Dec, relayed with his words) "Can we hide Turf Tab if person is outside of India? And instead show our boost
+    Padel scoring or any other sports scoring", "for people outside of india we need to make sure that they use it to
+    score their sports and all". Built on branch claude/abroad-score-tab (not published): outside India, by the phone's
+    time zone (lib/region.ts; unsure or UTC keeps Turfs), the Turfs tab gives its place to Score: Padel first and large,
+    then every other sport the app scores, each opening its scorer with the sport picked. India unchanged. Not changed,
+    for him to decide: Home's Find a turf buttons, Get started's turf step, Games' turfs link and its Indian games,
+    Search, Ask TapTurf, Saved turfs, turf pages.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 

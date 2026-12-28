@@ -22,35 +22,42 @@ export function openScorer(key: string) {
   else router.push({ pathname: '/tools/sport-scoreboard', params: { sport: key } });
 }
 
+/** The sports as a grid of tiles; a tap opens that sport's scorer (onPick runs first, e.g. to close a sheet). */
+export function ScoreSportGrid({ sports = SCORE_SPORTS, onPick }: { sports?: typeof SCORE_SPORTS; onPick?: () => void }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.grid}>
+      {sports.map((s) => (
+        <Pressable
+          key={s.key}
+          onPress={() => {
+            haptic.tap();
+            onPick?.();
+            openScorer(s.key);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Score ${s.label}`}
+          style={({ pressed }) => [styles.cell, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+          <View style={[styles.cellIcon, { backgroundColor: theme.backgroundSelected }]}>
+            <Icon name={s.icon} size={24} color={theme.text} />
+          </View>
+          <ThemedText type="smallBold" numberOfLines={1} style={styles.cellText}>
+            {s.label}
+          </ThemedText>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Pick a sport, then score it on this phone; the live link is shared from the scorer. */
 export function ScoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const theme = useTheme();
   return (
     <Sheet title="Score a match" open={open} onClose={onClose}>
       <ThemedText type="small" themeColor="textSecondary" style={styles.sheetNote}>
         Score on this phone. Signed in, turn on the live link so anyone can follow it.
       </ThemedText>
-      <View style={styles.grid}>
-        {SCORE_SPORTS.map((s) => (
-          <Pressable
-            key={s.key}
-            onPress={() => {
-              haptic.tap();
-              onClose();
-              openScorer(s.key);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Score ${s.label}`}
-            style={({ pressed }) => [styles.cell, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
-            <View style={[styles.cellIcon, { backgroundColor: theme.backgroundSelected }]}>
-              <Icon name={s.icon} size={24} color={theme.text} />
-            </View>
-            <ThemedText type="smallBold" numberOfLines={1} style={styles.cellText}>
-              {s.label}
-            </ThemedText>
-          </Pressable>
-        ))}
-      </View>
+      <ScoreSportGrid onPick={onClose} />
     </Sheet>
   );
 }

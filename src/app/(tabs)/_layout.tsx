@@ -8,12 +8,15 @@ import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/com
 
 import { Colors } from '@/constants/theme';
 import { useMode } from '@/lib/owner';
+import { outsideIndia } from '@/lib/region';
 import { useUnreadCount } from '@/lib/unread';
 
 /**
  * Play: Home, Games, Tools, Turfs, Me (docs/roadmap.md, decided 11 Dec 2026). The calendar opens from Home and Me.
  * Manage (an approved turf owner who picked Manage on Home): Home, Calendar (the turf's hours, Booked or Free), Requests, Turfs (theirs), Me.
  * A hidden tab is left out of the bar, so a player never sees the owner tabs.
+ * Outside India (the phone's time zone, lib/region.ts) a player's Turfs tab gives its place to Score (the site owner,
+ * 28 Dec 2026: "hide Turf Tab if person is outside of India ... instead show our boost Padel scoring").
  */
 export default function TabsLayout() {
   const dark = useColorScheme() === 'dark';
@@ -24,6 +27,8 @@ export default function TabsLayout() {
   const url = useMePhotoUrl();
   const unread = useUnreadCount();
   const manage = useMode().mode === 'manage';
+  // Read once for the bar: an unsure zone keeps Turfs (lib/region.ts).
+  const [abroad] = useState(() => outsideIndia());
   const [photo, setPhoto] = useState<TabPhoto | null>(null);
   const img = (uri: string) => ({
     uri,
@@ -68,10 +73,14 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="sportscourt" md="stadium" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="turfs" hidden={manage}>
+        <NativeTabs.Trigger name="turfs" hidden={manage || abroad}>
           <NativeTabs.Trigger.Label>Turfs</NativeTabs.Trigger.Label>
           {/* A pitch, not a map pin (his ask, 15 Dec 2026: "turfs should feel like turfs not location"). */}
           <NativeTabs.Trigger.Icon sf="sportscourt" md="stadium" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="score" hidden={manage || !abroad}>
+          <NativeTabs.Trigger.Label>Score</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="flag.checkered" md="scoreboard" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="me">
           <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
