@@ -494,6 +494,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     then every other sport the app scores, each opening its scorer with the sport picked. India unchanged. Not changed,
     for him to decide: Home's Find a turf buttons, Get started's turf step, Games' turfs link and its Indian games,
     Search, Ask TapTurf, Saved turfs, turf pages.
+97. (28 Dec, relayed with his words) "give a list option for turf searching alongside the map option / Add a toggle
+    at the top for ease", "should like youtube video on the app with distance calculated and any other label like last
+    played or trending etc", "Turfs near me should be ease". Branch claude/turf-list-view, off the published 28 Dec
+    build (not published). Turf search has Map | List at the top (Map first; the last one picked is kept) and Near me
+    beside it (asks for the location only on the tap). List: full screen, big 16:9 cards (components/turf-video-card.tsx)
+    with the distance on the picture's corner as a video shows its length, Trending #N (the map's own top ten) or Owner
+    on TapTurf on the other corner, then the sport's mark, the name, place, price, rating, and what this phone knows
+    (saved, looked at N days ago, open 24 hours; lib/turfLabels.ts). Not yet: "You played here" and "Free hours today"
+    (each needs a read of its own).
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
