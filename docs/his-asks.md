@@ -517,6 +517,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     once. Shown only when the signed-in account's id matches a SHA-256 fingerprint kept in lib/region.ts (the id, his
     email and number are not in the app). For anyone else, or signed out, it is Automatic and a choice left on the
     phone goes back to Automatic. Display only.
+100. (28 Dec, relayed with his words) "lets try to make the videos in the app itself", "We can push a new update
+    through it". Branch claude/mini-in-app (not published; no website change). On a phone, Make a Mini opens
+    src/app/mini/[code].tsx: the website's own Mini page in the app's web view (so its film, sound and iPhone fixes are
+    the website's), with a script put in before the page loads (lib/webFile.ts SHIM) that hands the finished file to
+    the app in pieces when Share or Save video is tapped; the app writes it to its cache and opens the share sheet
+    (Save Video, WhatsApp, Instagram). The phone stays awake on that screen. Only an update: the web view, files,
+    sharing and keep-awake are in the app already, no store build. Tested: the pieces against node (4 tests); the
+    script in a real browser on a 45 MB Mini (byte for byte, from Share and from Save video); and the live page in a
+    test browser: it made a 162 s Mini (H.264 and sound) and handed it over whole. Not tested on a phone.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
