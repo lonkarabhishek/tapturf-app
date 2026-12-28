@@ -502,6 +502,15 @@ Status is filled in at the end of the night's work; see the bottom section for h
     profile) the photo opens large over black (components/photo-viewer.tsx): tap or the close button shuts it, Android's
     back too, iPhone also pull down and pinch to zoom; a Google photo is asked for at 800 px (lib/photoSize.ts); your own
     has "Change photo"; initials open nothing. Small photos in lists still open the profile.
+95. (28 Dec, relayed with his words) "Also can we show all details of turfs which are claimed?", "On the app". Branch
+    claude/abroad-score-tab (not published). A claimed turf's page in the app now shows what the website's shows and the
+    app left out (lib/turfDetails.ts, the website's own rules): the owner's yes/no facilities (parking, washroom,
+    changing room, water, cafeteria, coaching, equipment) with the free-form list; hours from the opening and closing
+    time when there are no hours by day (7 of 25 claimed turfs had no Hours in the app), one "Every day" line when all
+    agree; "From the owner, set on <date>" over owner prices (12 of 25); "Managed by @name" in the owner banner, from
+    public.turf_managers (public profiles only), linked to their profiles; "Good to know" with "From public reviews,
+    updated <month>" (2 of 25). Booking-app names come out of About and Good to know as on the website
+    (shared/utils/bookingApps.ts, copied at 15106e9). Ground sizes and members-only notes: no claimed turf has any yet.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
