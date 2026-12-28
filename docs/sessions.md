@@ -1192,3 +1192,4 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - Next: owner daily slots notification (test account only), unique views on live matches (auction views: DB change
   allowed by him, only that one), in-app videos (store build), Minis for football then the racquet sports (sample
   matches labelled as samples), "You played here" and "Free hours today" on the list cards.
+- Second update on his card (the three named parts and the test switch): personalised Score tab, profile photo viewer, claimed turf details, his India / outside India switch. Not the turf list view. Update group 7bd2cee3-67ce-4b87-8bb6-34bf2f63a8d0 (Android 01a2bbdb-9c25-7550-b186-9fd753ac67ff, iOS 01a2bbdb-9c25-7990-ba53-73c63d81640a), commit 68ab6f3, runtime 1.0.0.
