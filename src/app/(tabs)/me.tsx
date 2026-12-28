@@ -9,6 +9,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { askGoogle, askSignIn } from '@/components/live-panel';
 import { Loading, Notice } from '@/components/notice';
+import { PhotoTap } from '@/components/photo-viewer';
 import { Screen } from '@/components/screen';
 import { StatsBody } from '@/components/stats-body';
 import { cap, dayWords, Empty, Fold, Line, LIVE_RED, Section, TabBar } from '@/components/me-parts';
@@ -514,7 +515,9 @@ function ProfileCard({ profile, played, career, sports, onSports }: { profile: P
       <View style={styles.heroGlow} />
       <View style={styles.avatarRing}>
         {profile.profile_image_url ? (
-          <Image source={{ uri: profile.profile_image_url }} style={styles.avatar} contentFit="cover" accessibilityLabel="Your photo" />
+          <PhotoTap uri={profile.profile_image_url} name={name} onEdit={() => router.push('/edit-profile')}>
+            <Image source={{ uri: profile.profile_image_url }} style={styles.avatar} contentFit="cover" accessibilityLabel="Your photo" />
+          </PhotoTap>
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
             <ThemedText style={styles.initial}>{name[0]?.toUpperCase()}</ThemedText>
