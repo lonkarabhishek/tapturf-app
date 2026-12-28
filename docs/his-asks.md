@@ -494,6 +494,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     then every other sport the app scores, each opening its scorer with the sport picked. India unchanged. Not changed,
     for him to decide: Home's Find a turf buttons, Get started's turf step, Games' turfs link and its Indian games,
     Search, Ask TapTurf, Saved turfs, turf pages.
+96. (28 Dec, relayed with his words) "just for my account can u add the toggle for me to test india vs outside of
+    india?". Branch claude/region-test-toggle, off the published 28 Dec build (not published). Settings has "Testing:
+    only you see this", India or outside India: Automatic (the time zone), India, Outside India; the tabs follow at
+    once. Shown only when the signed-in account's id matches a SHA-256 fingerprint kept in lib/region.ts (the id, his
+    email and number are not in the app). For anyone else, or signed out, it is Automatic and a choice left on the
+    phone goes back to Automatic. Display only.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 

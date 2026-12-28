@@ -28,6 +28,8 @@ import { addGoogleToPhone, mergeOpen } from '@/lib/accountLink';
 import { ADD_WAY_BODY, pickAddWay } from '@/lib/profileAsks';
 import { FACE_LABEL, FACES, setFontPref, SIZE_LABEL, SIZES, useFontPref, type FontFace, type FontSize } from '@/lib/fontPref';
 import { Icon, type IconName } from '@/components/icons';
+import { deviceZone, zoneInIndia } from '@/lib/region';
+import { setRegionTest, useRegionTest, useTester, type RegionTest } from '@/lib/regionTest';
 
 /**
  * Settings and profile, opened from Me: your public profile, sharing it,
@@ -46,6 +48,8 @@ const prettyPhone = (p: string) => {
 
 export default function SettingsScreen() {
   const session = useSession();
+  const tester = useTester();
+  const regionTest = useRegionTest();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [story, setStory] = useState<Story | null>(null);
@@ -193,6 +197,23 @@ export default function SettingsScreen() {
               onPress={() => router.push('/sign-ins')}
             />
           ) : null}
+        </Group>
+      ) : null}
+
+      {tester ? (
+        <Group title="Testing: only you see this">
+          <Item icon="map" title="India or outside India" body={`Automatic uses the time zone: ${zoneInIndia(deviceZone()) === false ? 'outside India' : 'India'} now. Signing out resets it.`} />
+          <View style={styles.themeRow}>
+            <Segmented<RegionTest>
+              options={[
+                { value: 'auto', label: 'Automatic' },
+                { value: 'india', label: 'India' },
+                { value: 'abroad', label: 'Outside India' },
+              ]}
+              value={regionTest}
+              onChange={setRegionTest}
+            />
+          </View>
         </Group>
       ) : null}
 

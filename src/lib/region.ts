@@ -34,3 +34,25 @@ export function deviceZone(): string | null {
 
 /** Outside India for sure: the zone is a real one and not India's. Unsure stays India. */
 export const outsideIndia = (zone: string | null = deviceZone()): boolean => zoneInIndia(zone) === false;
+
+/**
+ * The site owner's test switch (src/lib/regionTest.ts): Automatic follows the time zone; India or Outside India
+ * overrides it on his phone only.
+ */
+export type RegionTest = 'auto' | 'india' | 'abroad';
+
+/** SHA-256 of the site owner's account id, as lower-case hex: the id itself is not in the app. */
+const TESTER = '486148355af70dc2f0a83a7e399482e27439b60d361928b6f1a72982a793d5ae';
+
+/** Pure: is the phone treated as outside India, from its time zone and the test choice. Unsure zones stay India. */
+export function abroadWith(zone: string | null, test: RegionTest): boolean {
+  if (test === 'abroad') return true;
+  if (test === 'india') return false;
+  return zoneInIndia(zone) === false;
+}
+
+/** Pure: does this account id carry the site owner's fingerprint? digest is SHA-256 as lower-case hex. */
+export async function isTesterId(id: string | null | undefined, digest: (s: string) => Promise<string>): Promise<boolean> {
+  if (!id) return false;
+  return (await digest(id.trim().toLowerCase())) === TESTER;
+}
