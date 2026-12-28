@@ -494,6 +494,9 @@ Status is filled in at the end of the night's work; see the bottom section for h
     then every other sport the app scores, each opening its scorer with the sport picked. India unchanged. Not changed,
     for him to decide: Home's Find a turf buttons, Get started's turf step, Games' turfs link and its Indian games,
     Search, Ask TapTurf, Saved turfs, turf pages.
+    Then "Make it personalised so much! I love it": a match still going comes first ("Carry on"), the sport scored last
+    on this phone is the big card, else the one picked for the phone's time zone (lib/scorePicks.ts, our own picks
+    by region), else Padel; the rest follow in that order.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
