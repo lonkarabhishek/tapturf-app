@@ -11,6 +11,7 @@ import { Card } from '@/components/card';
 import { Icon } from '@/components/icons';
 import { MEDAL_BY_ID, MedalCoin, TONE } from '@/components/medal';
 import { Loading, Notice } from '@/components/notice';
+import { PhotoTap } from '@/components/photo-viewer';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, Type } from '@/constants/theme';
@@ -477,7 +478,9 @@ function Hero({
       <View>
         <View style={styles.ring}>
           {p.photo ? (
-            <Image source={{ uri: p.photo }} style={styles.photo} contentFit="cover" />
+            <PhotoTap uri={p.photo} name={p.name}>
+              <Image source={{ uri: p.photo }} style={styles.photo} contentFit="cover" />
+            </PhotoTap>
           ) : (
             <View style={[styles.photo, styles.initialWrap]}>
               <ThemedText style={styles.initial}>{p.name.slice(0, 1).toUpperCase()}</ThemedText>

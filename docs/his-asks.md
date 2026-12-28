@@ -497,6 +497,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     Then "Make it personalised so much! I love it": a match still going comes first ("Carry on"), the sport scored last
     on this phone is the big card, else the one picked for the phone's time zone (lib/scorePicks.ts, our own picks
     by region), else Padel; the rest follow in that order.
+94. (28 Dec, relayed with his words) "clicking on the profile photo should open it in like whatsapp dp", "For
+    completeness of app". Branch claude/abroad-score-tab (not published): on a profile (yours on Me, anyone's public
+    profile) the photo opens large over black (components/photo-viewer.tsx): tap or the close button shuts it, Android's
+    back too, iPhone also pull down and pinch to zoom; a Google photo is asked for at 800 px (lib/photoSize.ts); your own
+    has "Change photo"; initials open nothing. Small photos in lists still open the profile.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
