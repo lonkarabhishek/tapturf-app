@@ -1185,3 +1185,10 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 ## 28 Dec 2026
 - His "hide Turf Tab if person is outside of India ... show our boost Padel scoring or any other sports scoring" (relayed): branch claude/abroad-score-tab, a Score tab in Turfs' place outside India (phone time zone, no permission), Padel first. Tested in the web build with India, London and UTC time zones. Not published.
 - Published on his go-ahead ("Can go out", Score tab only): this build is d662df2 plus the build label, nothing of the personalised part, photo view or claimed turf details. Update group 38a1cac9-ad0a-45e0-aabc-767e1bf23d33 (Android 01a2bbc3-6613-786b-b21e-d150e4ba4211, iOS 01a2bbc3-6613-7ce4-b0bd-282d67295742), commit 8e45b07, runtime 1.0.0.
+- Built on branches, not published (each needs his yes): personalised Score tab (8a86d28), profile photo viewer
+  (4e9baca), claimed turf details (002f2c4), his India / outside India test switch (claude/region-test-toggle 5e8745b,
+  only on his account by a fingerprint of its id), turf search Map | List with video-style cards and Near me
+  (claude/turf-list-view 7d389a5). All together on claude/abroad-score-tab (986cc98).
+- Next: owner daily slots notification (test account only), unique views on live matches (auction views: DB change
+  allowed by him, only that one), in-app videos (store build), Minis for football then the racquet sports (sample
+  matches labelled as samples), "You played here" and "Free hours today" on the list cards.
