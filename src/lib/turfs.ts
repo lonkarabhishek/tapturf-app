@@ -2,6 +2,8 @@ import { Linking, Platform } from 'react-native';
 
 import { api } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { shapeManagers, type Managers } from '@/lib/turfDetails';
+import { scrubBookingApps } from '@/shared/utils/bookingApps';
 import { callNumber, contactFieldsOf, contactLinks, whatsAppNumber } from '@/shared/utils/contact';
 import type { NormalizedIndianPhone } from '@/shared/utils/phone';
 
@@ -71,13 +73,29 @@ export type TurfDetail = TurfCard & {
   formats: string[];
   number_of_grounds: number | null;
   surface_type: string | null;
+  /** The owner's yes/no facilities (src/lib/turfDetails.ts amenityLabels). */
+  parking_available: boolean | null;
+  washroom_available: boolean | null;
+  changing_room_available: boolean | null;
+  sitting_area_available: boolean | null;
+  has_drinking_water: boolean | null;
+  has_cafeteria: boolean | null;
+  coaching_available: boolean | null;
+  equipment_provided: boolean | null;
+  /** The owner set these prices, and when (src/lib/turfDetails.ts ownerPriceLine). */
+  price_owner_confirmed: boolean | null;
+  price_verified_at: string | null;
+  /** A short note from public reviews, as the website's "Good to know", with when it was written. */
+  good_to_know: string | null;
+  good_to_know_updated_at: string | null;
 };
 
 const DETAIL_COLUMNS =
-  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, claimed, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone, start_time, end_time, is_24x7, closed_days, roof, formats, number_of_grounds, surface_type';
+  'id, slug, name, address, area, city, lat, lng, rating, total_reviews, cover_image, images, sports, amenities, has_floodlights, claimed, opening_hours, description, morning_price, afternoon_price, evening_price, weekend_morning_price, weekend_afternoon_price, weekend_evening_price, price_unit, slot_minutes, owner_phone, contact_info, landline_phone, whatsapp_phone, start_time, end_time, is_24x7, closed_days, roof, formats, number_of_grounds, surface_type, parking_available, washroom_available, changing_room_available, sitting_area_available, has_drinking_water, has_cafeteria, coaching_available, equipment_provided, price_owner_confirmed, price_verified_at, good_to_know, good_to_know_updated_at';
 
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : []);
 const https = (x: string[]) => x.filter((u) => u.startsWith('https://'));
+const yesNo = (x: unknown): boolean | null => (typeof x === 'boolean' ? x : null);
 
 /**
  * One turf's page, read by id from the public turfs table with the anon key
@@ -110,7 +128,8 @@ export async function fetchTurf(id: string): Promise<{ data: TurfDetail | null; 
       images: [...new Set(images)],
       sports: strings(row.sports),
       amenities: strings(row.amenities),
-      description: typeof row.description === 'string' ? row.description : null,
+      // Booking-app names come out, as on the website's turf page (src/shared/utils/bookingApps.ts).
+      description: scrubBookingApps(typeof row.description === 'string' ? row.description : null),
       opening_hours: hours,
       call: links.call,
       whatsapp: links.whatsapp,
@@ -122,9 +141,34 @@ export async function fetchTurf(id: string): Promise<{ data: TurfDetail | null; 
       formats: strings(row.formats),
       number_of_grounds: typeof row.number_of_grounds === 'number' && row.number_of_grounds > 0 ? row.number_of_grounds : null,
       surface_type: typeof row.surface_type === 'string' && row.surface_type.trim() ? row.surface_type.trim() : null,
+      parking_available: yesNo(row.parking_available),
+      washroom_available: yesNo(row.washroom_available),
+      changing_room_available: yesNo(row.changing_room_available),
+      sitting_area_available: yesNo(row.sitting_area_available),
+      has_drinking_water: yesNo(row.has_drinking_water),
+      has_cafeteria: yesNo(row.has_cafeteria),
+      coaching_available: yesNo(row.coaching_available),
+      equipment_provided: yesNo(row.equipment_provided),
+      price_owner_confirmed: yesNo(row.price_owner_confirmed),
+      price_verified_at: typeof row.price_verified_at === 'string' ? row.price_verified_at : null,
+      good_to_know: scrubBookingApps(typeof row.good_to_know === 'string' ? row.good_to_know : null),
+      good_to_know_updated_at: typeof row.good_to_know_updated_at === 'string' ? row.good_to_know_updated_at : null,
     },
     error: null,
   };
+}
+
+/**
+ * Who runs a claimed turf, for its "Managed by @name" line: public.turf_managers (anon, the website's read), which names
+ * only people whose profile is public, three at most. Empty on any failure.
+ */
+export async function fetchManagers(turfId: string): Promise<Managers> {
+  try {
+    const { data, error } = await supabase().rpc('turf_managers', { p_turf_id: turfId });
+    return error ? shapeManagers(null) : shapeManagers(data);
+  } catch {
+    return shapeManagers(null);
+  }
 }
 
 // ── Labels and links ────────────────────────────────────────────────────

@@ -28,7 +28,7 @@ import { addDaysIST, fetchTurfGames, ownTitle, todayIST, type GameRow } from '@/
 import { haptic } from '@/lib/haptics';
 import { noteViewed, toggleFav, useMyTurfs } from '@/lib/myTurfs';
 import { fetchExtras, fetchFreeHours, trendRank, type Review, type TurfExtras } from '@/lib/turfExtras';
-import { call, cityLabel, directions, fetchTurf, resolveTurfId, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
+import { call, cityLabel, directions, fetchManagers, fetchTurf, resolveTurfId, km, pitchFirst, remember, rememberedTurf, rupees, type TurfCard as Turf, type TurfDetail } from '@/lib/turfs';
 import { filterNonExpiredGames } from '@/shared/games/expiry';
 import { aspectShort } from '@/shared/reviews/catalog';
 import type { Slot, SlotDay } from '@/shared/availability/slots';
@@ -39,6 +39,7 @@ import { Icon, sportIconName } from '@/components/icons';
 import { ownerPhotos } from '@/lib/turfPhotos';
 import { loadMapTurfs } from '@/lib/map';
 import { mapCard, placeAll } from '@/lib/turfList';
+import { amenityLabels, hourLines, managedByParts, ownerPriceLine, type Managers } from '@/lib/turfDetails';
 
 /**
  * A turf's page: its photos big at the top (they stretch when pulled, drift when scrolled, and open full screen),
@@ -52,19 +53,13 @@ const SITE = 'https://www.tapturf.in';
 
 const cap = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-/** The week in order, Monday first ("Every day" before it); a key that is no day name keeps its place after them. */
-const DAY_ORDER = ['daily', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const dayRank = (k: string) => {
-  const i = DAY_ORDER.indexOf(k.trim().toLowerCase());
-  return i < 0 ? DAY_ORDER.length : i;
-};
-
-function hoursLines(h: Record<string, string> | null): string[] {
-  if (!h) return [];
-  return Object.entries(h)
-    .filter(([, v]) => typeof v === 'string' && v.trim())
-    .sort(([a], [b]) => dayRank(a) - dayRank(b))
-    .map(([k, v]) => (k === 'daily' ? `Every day: ${v}` : `${cap(k)}: ${v}`));
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** ", updated November 2026" for a note's date in India; "" when it has none. */
+function monthYear(iso: string | null): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return '';
+  const d = new Date(t + 330 * 60_000);
+  return `, updated ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 /** "Today, 8 pm", "Tomorrow, 7:30 pm", "Sat 13 Dec, 6 am". */
@@ -136,6 +131,8 @@ function TurfView() {
   // 'loading' until the nearby read answers; 'none' when it can't (no place to measure from, or the read failed).
   const [nearState, setNearState] = useState<'loading' | 'done' | 'none'>('loading');
   const [games, setGames] = useState<GameRow[]>([]);
+  // Who runs a claimed turf (public profiles only), for the owner banner's "Managed by" line.
+  const [managers, setManagers] = useState<Managers | null>(null);
   const [solid, setSolid] = useState(false);
   const headerHeight = use(HeaderHeightContext) ?? 0;
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -167,6 +164,14 @@ function TurfView() {
   const lat = turf?.lat ?? card?.lat ?? cityPoint?.lat ?? null;
   const lng = turf?.lng ?? card?.lng ?? cityPoint?.lng ?? null;
   const turfUuid = turf?.id ?? null;
+  useEffect(() => {
+    if (!turfUuid || !extras?.claimed) return;
+    let live = true;
+    void fetchManagers(turfUuid).then((m) => live && setManagers(m));
+    return () => {
+      live = false;
+    };
+  }, [turfUuid, extras?.claimed]);
   // Counted as the website counts a turf page view (src/lib/turfCounts.ts).
   useEffect(() => countTurfView(turfUuid), [turfUuid]);
   const hoursKey = turf ? JSON.stringify([turf.opening_hours, turf.start_time, turf.end_time, turf.is_24x7, turf.closed_days]) : '';
@@ -213,7 +218,8 @@ function TurfView() {
   const name = turf?.name ?? card?.name ?? 'Turf';
   const width = Math.min(Dimensions.get('window').width, MaxContentWidth);
   const images = pitchFirst(ownerPhotos(turf?.images ?? card?.images ?? [])).slice(0, 12);
-  const hours = hoursLines(turf?.opening_hours ?? null);
+  const hours = turf ? hourLines(turf) : [];
+  const amenities = turf ? amenityLabels(turf) : [];
   const away = km(card?.distanceKm);
   const mine = useMyTurfs();
   const fav = !!mine?.favs.some((f) => f.id === id);
@@ -274,7 +280,8 @@ function TurfView() {
     else if (turf.roof === 'partly') facts.push('Partly covered');
     else if (turf.roof === 'open') facts.push('Open air');
     if (turf.is_24x7) facts.push('Open 24 hours');
-    else if (turf.start_time && turf.end_time) facts.push(`${clock(turf.start_time)} to ${clock(turf.end_time)}`);
+    // The Hours section below says the opening and closing time when it has them.
+    else if (turf.start_time && turf.end_time && !hours.length) facts.push(`${clock(turf.start_time)} to ${clock(turf.end_time)}`);
     if (turf.number_of_grounds && turf.number_of_grounds > 1) facts.push(`${turf.number_of_grounds} grounds`);
     if (turf.surface_type) facts.push(`${cap(turf.surface_type)}`);
     for (const f of turf.formats.slice(0, 4)) facts.push(`${cap(f)}`);
@@ -406,6 +413,28 @@ function TurfView() {
                   <Text style={styles.ownerTitle}>The owner is on TapTurf</Text>
                   <Text style={styles.ownerLine}>This turf’s own team runs this page on TapTurf. They can update its prices, hours and photos, and mark the hours that are free.</Text>
                   {free ? <Text style={styles.ownerFree}>The owner has marked free hours today. See Free today below.</Text> : null}
+                  {managers && managedByParts(managers) ? (
+                    <View style={styles.managedRow}>
+                      <Text style={styles.ownerLine}>Managed by</Text>
+                      {managedByParts(managers)!.map((p, i) =>
+                        typeof p === 'string' ? (
+                          <Text key={i} style={styles.ownerLine}>
+                            {p.trim()}
+                          </Text>
+                        ) : (
+                          <Pressable
+                            key={p.u}
+                            onPress={() => router.push({ pathname: '/u/[username]', params: { username: p.u } })}
+                            accessibilityRole="link"
+                            accessibilityLabel={`@${p.u}${p.v ? ', verified' : ''}. Opens their profile`}
+                            hitSlop={6}
+                            style={({ pressed }) => [styles.managedName, pressed && { opacity: 0.7 }]}>
+                            <Text style={styles.managedNameText}>{`@${p.u}${p.v ? ' ✓' : ''}`}</Text>
+                          </Pressable>
+                        ),
+                      )}
+                    </View>
+                  ) : null}
                 </View>
               </LinearGradient>
             ) : null}
@@ -475,7 +504,7 @@ function TurfView() {
                   </Section>
                 ) : null}
 
-                <Prices t={turf} />
+                <Prices t={turf} claimed={extras?.claimed === true} />
 
                 <PlayersSay extras={extras} sports={sports} pageUrl={pageUrl} turfId={turfUuid} turfName={name} onSaved={() => void fetchExtras(id).then(setExtras)} />
 
@@ -514,10 +543,10 @@ function TurfView() {
                   </Section>
                 ) : null}
 
-                {turf.amenities.length ? (
+                {amenities.length ? (
                   <Section title="Amenities">
                     <View style={styles.amenities}>
-                      {turf.amenities.map((a) => (
+                      {amenities.map((a) => (
                         <View key={a} style={[styles.amenity, { backgroundColor: theme.backgroundElement }]}>
                           <Icon name="check" size={16} color={theme.link} />
                           <ThemedText type="small" numberOfLines={2} style={styles.flex}>
@@ -526,6 +555,14 @@ function TurfView() {
                         </View>
                       ))}
                     </View>
+                  </Section>
+                ) : null}
+
+                {turf.good_to_know ? (
+                  <Section title="Good to know" hint={`From public reviews${monthYear(turf.good_to_know_updated_at)}. ${turf.call || turf.whatsapp ? 'Confirm with the turf' : 'Check at the turf'}.`}>
+                    <ThemedText type="small" style={styles.about}>
+                      {turf.good_to_know}
+                    </ThemedText>
                   </Section>
                 ) : null}
 
@@ -665,8 +702,9 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-function Prices({ t }: { t: TurfDetail }) {
+function Prices({ t, claimed }: { t: TurfDetail; claimed: boolean }) {
   const theme = useTheme();
+  const [now] = useState(() => Date.now());
   const rows: [string, number | null | undefined, number | null | undefined][] = [
     ['Morning', t.morning_price, t.weekend_morning_price],
     ['Afternoon', t.afternoon_price, t.weekend_afternoon_price],
@@ -675,9 +713,11 @@ function Prices({ t }: { t: TurfDetail }) {
   const shown = rows.filter(([, a, b]) => (a ?? 0) > 0 || (b ?? 0) > 0);
   if (!shown.length) return null;
   const cell = (n: number | null | undefined) => (n && n > 0 ? rupees(n) : '–');
+  // The owner's own prices say so, with the day they set them (the website's "From the owner, set on 21 Oct 2026").
+  const owner = ownerPriceLine(t, claimed, true, now);
   const unit = t.price_unit === 'per_hour' || !t.price_unit ? 'an hour' : t.price_unit === 'per_slot' ? `a ${t.slot_minutes ? `${t.slot_minutes}-minute ` : ''}slot` : 'a person';
   return (
-    <Section title="Prices" hint={`${cap(unit)}, as listed. Confirm with the turf before you go.`}>
+    <Section title="Prices" hint={owner ? `${cap(unit)}. ${owner}.` : `${cap(unit)}, as listed. Confirm with the turf before you go.`}>
       <View style={[styles.priceBox, { backgroundColor: theme.backgroundElement }]}>
         <View style={styles.tr}>
           <View style={styles.th} />
@@ -897,6 +937,9 @@ const styles = StyleSheet.create({
   ownerSeal: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
   ownerSealText: { color: '#fff', fontSize: 20, fontWeight: 900 },
   ownerBody: { flex: 1, gap: 4 },
+  managedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
+  managedName: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: Radius.pill, minHeight: 32, paddingHorizontal: 12, justifyContent: 'center' },
+  managedNameText: { color: '#fff', fontSize: 14, fontWeight: 800 },
   ownerTitle: { color: '#fff', fontSize: 17, fontWeight: 800, letterSpacing: -0.2 },
   ownerLine: { color: 'rgba(255,255,255,0.9)', fontSize: 13.5, lineHeight: 19 },
   ownerFree: { color: '#E8FFF9', fontSize: 13, fontWeight: 700, marginTop: 2 },
