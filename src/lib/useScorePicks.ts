@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { boardShelf, cricketShelf } from '@/lib/matchShelf';
-import { deviceZone } from '@/lib/region';
+import { deviceZone, zoneInIndia } from '@/lib/region';
 import { sportOrder, type ScoreOrder } from '@/lib/scorePicks';
 import { readKey } from '@/lib/store';
 import { deriveBoard, sanitizeBoard, SPORT_LIST } from '@/shared/board/index';
@@ -50,7 +50,10 @@ async function readPicks(): Promise<{ order: ScoreOrder; going: Going | null }> 
     /* nothing kept */
   }
   const recent = seen.sort((x, y) => y.at - x.at).map((s) => s.key);
-  return { order: sportOrder({ zone: deviceZone(), recent }), going: going ? { sport: going.sport, label: going.label, title: going.title, line: going.line } : null };
+  // The Score tab is for phones outside India; an Indian zone gets here only by the site owner's test switch
+  // (lib/regionTest.ts), and then it should look as it does abroad with no place known: Padel first.
+  const zone = deviceZone();
+  return { order: sportOrder({ zone: zoneInIndia(zone) ? null : zone, recent }), going: going ? { sport: going.sport, label: going.label, title: going.title, line: going.line } : null };
 }
 
 /** Read again each time the tab is shown, so a match just scored moves its sport to the top. */

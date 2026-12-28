@@ -8,7 +8,7 @@ import { TAB_PHOTO_PT, TabPhotoMaker, useMePhotoUrl, type TabPhoto } from '@/com
 
 import { Colors } from '@/constants/theme';
 import { useMode } from '@/lib/owner';
-import { outsideIndia } from '@/lib/region';
+import { useAbroad } from '@/lib/regionTest';
 import { useUnreadCount } from '@/lib/unread';
 
 /**
@@ -28,7 +28,8 @@ export default function TabsLayout() {
   const unread = useUnreadCount();
   const manage = useMode().mode === 'manage';
   // Read once for the bar: an unsure zone keeps Turfs (lib/region.ts).
-  const [abroad] = useState(() => outsideIndia());
+  // Outside India by the phone's time zone; on the site owner's phone, his test switch in Settings can override it.
+  const abroad = useAbroad();
   const [photo, setPhoto] = useState<TabPhoto | null>(null);
   const img = (uri: string) => ({
     uri,
