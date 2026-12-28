@@ -517,6 +517,14 @@ Status is filled in at the end of the night's work; see the bottom section for h
     once. Shown only when the signed-in account's id matches a SHA-256 fingerprint kept in lib/region.ts (the id, his
     email and number are not in the app). For anyone else, or signed out, it is Automatic and a choice left on the
     phone goes back to Automatic. Display only.
+98. (28 Dec, relayed with his words) "And also for owners, send out daily notifications through app for them to add
+    their slots availability". Website branch claude/slot-push (366abb2; migration 20270201_slot_push.sql NOT applied,
+    NOT deployed) and app branch claude/slot-push-app (not published). 9 AM India time, one notification a day at most
+    ("Mark today's free hours") to an owner with the app and notifications on, about turfs not marked yet today; not on
+    a morning the reminder email went; stops after 7 in a row until the next update; starts owner_only (his accounts
+    alone). App: a tap opens the turf's Schedule in Manage (/open-slots); Settings switch for owners; on the Schedule a
+    card to turn notifications on, shown only once the website has the reminder. On 28 Dec no owner had the app with
+    notifications on, so it would reach nobody yet.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 

@@ -108,11 +108,16 @@ export function screenFor(url: unknown, title?: unknown): string {
     const game = /^\/game\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:$|[/?#])/i.exec(url)?.[1];
     if (game && title === INVITE_TITLE) return `/game/${game.toLowerCase()}`;
   }
+  // The morning reminder to mark free hours (20270201_slot_push.sql): its push carries no turf, so the Schedule opens on
+  // the venue picked last. Known by its title, as an invitation is.
+  if (title === SLOT_TITLE || title === `[Test] ${SLOT_TITLE}`) return '/open-slots';
   return '/inbox';
 }
 
 /** The title the website gives an invitation (private.game_notify in 20261211_game_invites.sql). */
 const INVITE_TITLE = "You're invited";
+/** The title of the morning reminder to mark free hours (private.slot_push_words in 20270201_slot_push.sql). */
+const SLOT_TITLE = "Mark today's free hours";
 
 const NUDGE_KEY = 'tapturf_push_nudge_v1';
 const NUDGE_EVERY_MS = 14 * 24 * 3600 * 1000;

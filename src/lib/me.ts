@@ -261,6 +261,11 @@ function alertHref(type: string, m: Record<string, unknown> | null, auction: str
   if (type === 'owner_photo_rights' && turf) return `/turf-photos/${turf}`;
   if (type === 'username_assigned' || type === 'username_public' || type === 'tournament_host_shown') return '/edit-profile';
   if (type === 'stats_added') return '/stats';
+  // The morning reminder to mark free hours (20270201_slot_push.sql): the turf's Schedule, in Manage.
+  if (type === 'slot_push') {
+    const t = typeof m?.turf_id === 'string' && /^[0-9a-f-]{36}$/i.test(m.turf_id) ? m.turf_id : null;
+    return t ? `/open-slots?turf=${t}` : '/open-slots';
+  }
   if (type === 'live_now_public' && code) return m?.kind === 'tournament' ? `/tournament/${code}` : `/live/${code}`;
   if (code && (type.startsWith('tournament_') || type === 'tournament_note')) return `/tournament/${code}`;
   return null;

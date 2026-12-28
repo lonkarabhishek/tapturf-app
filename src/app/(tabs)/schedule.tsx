@@ -12,6 +12,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
+import { api } from '@/lib/api';
+import { pushWanted, turnPushOn } from '@/lib/push';
 import { answerBooking, bookingError, confirmSlots, fetchBookings, fetchDashboard, fetchSlots, setSlots, useMode, type BookingRequest, type Bookings } from '@/lib/owner';
 import { fail, queueOf, settle, shown, takeBatch, tap, tapMany, unsaved, type Queue } from '@/shared/availability/queue';
 import {
@@ -131,6 +133,7 @@ export default function CalendarScreen() {
               ))}
             </FilterBar>
           ) : null}
+          <MorningNudge />
           {!got ? (
             <Loading />
           ) : 'error' in got ? (
@@ -141,6 +144,41 @@ export default function CalendarScreen() {
         </>
       )}
     </Screen>
+  );
+}
+
+/**
+ * The morning reminder to mark free hours reaches a phone only with notifications on (20270201_slot_push.sql): on a
+ * phone where they are off, one card says so, once the website has the reminder and this owner's switch is on.
+ */
+function MorningNudge() {
+  const [show, setShow] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let live = true;
+    void (async () => {
+      if (await pushWanted()) return;
+      const r = await api<{ ready?: unknown; owner?: unknown; on?: unknown }>('/api/account/slot-push', { auth: true });
+      if (live && r.ok && r.body.ready === true && r.body.owner === true && r.body.on === true) setShow(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!show) return null;
+  return (
+    <Notice
+      title="A reminder each morning"
+      body={note ?? "Turn on notifications and TapTurf reminds you at 9 AM on days your free hours aren't marked yet."}
+      actionLabel="Turn on notifications"
+      onRetry={() =>
+        void turnPushOn().then((r) => {
+          if (r === 'on') setShow(false);
+          else setNote(r === 'denied' ? 'Notifications are off for TapTurf in your phone’s settings. Turn them on there.' : 'Could not turn them on just now. Try again in Settings.');
+        })
+      }
+    />
   );
 }
 

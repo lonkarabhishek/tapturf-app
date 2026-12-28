@@ -58,6 +58,9 @@ export default function SettingsScreen() {
   const [pushBusy, setPushBusy] = useState(false);
   // "Scored by" on scorecards you score (his "Go with all five": on by default, with a switch). null: not read yet.
   const [scorerShow, setScorerShow] = useState<boolean | null>(null);
+  // The morning reminder to mark free hours (/api/account/slot-push, 20270201_slot_push.sql): shown only to an account
+  // that runs a turf, once the website has it (before that the route answers ready: false, or nothing).
+  const [slotPush, setSlotPush] = useState<boolean | null>(null);
   // Anthropic's AI for Ask TapTurf and photo checks (lib/aiConsent.ts): off, the next use asks again.
   const [aiOn, setAiOn] = useState(false);
   const themePref = useThemePref();
@@ -69,6 +72,9 @@ export default function SettingsScreen() {
     void fetchProfile().then((r) => on && r.ok && setProfile(r.data));
     void mergeOpen().then((ok) => on && setLinkOpen(ok));
     void api<{ show?: unknown }>('/api/account/scorer-name', { auth: true }).then((r) => on && r.ok && typeof r.body.show === 'boolean' && setScorerShow(r.body.show));
+    void api<{ ready?: unknown; owner?: unknown; on?: unknown }>('/api/account/slot-push', { auth: true }).then(
+      (r) => on && r.ok && r.body.ready === true && r.body.owner === true && typeof r.body.on === 'boolean' && setSlotPush(r.body.on),
+    );
     return () => {
       on = false;
     };
@@ -254,6 +260,25 @@ export default function SettingsScreen() {
             title="Notifications"
             body="Join requests, replies and changes to your games, on this phone."
             right={<BallSwitch value={pushOn} onChange={(v) => void (pushBusy ? null : togglePush(v))} accessibilityLabel="Notifications on this phone" />}
+          />
+        ) : null}
+        {session && slotPush !== null ? (
+          <Item
+            icon="calendar"
+            title="Morning reminder to mark free hours"
+            body="9 AM, on days your turf's free hours aren't marked yet. Needs notifications on."
+            right={
+              <BallSwitch
+                value={slotPush}
+                onChange={(v) => {
+                  setSlotPush(v);
+                  void api<{ on?: unknown }>('/api/account/slot-push', { auth: true, method: 'PATCH', body: JSON.stringify({ on: v }) }).then((r) => {
+                    if (!r.ok) setSlotPush(!v);
+                  });
+                }}
+                accessibilityLabel="Morning reminder to mark free hours"
+              />
+            }
           />
         ) : null}
         {session && scorerShow !== null ? (
