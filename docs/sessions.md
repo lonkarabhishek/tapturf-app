@@ -1192,3 +1192,6 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
   (7d389a5) and claude/live-views (d4ec4df) merged onto the live 28 Dec (2) build (68ab6f3). Make a Mini in the app,
   the owner reminder and the rest stay on their branches. Update group 7d374954-5dec-426b-b296-0508bac39937 (Android 01a2cf75-6e51-7fa2-94df-f877e56ab65b, iOS
   01a2cf75-6e51-7b2a-95c0-b634c8f0cde5), commit a95d44c, runtime 1.0.0.
+- Second update on his card ("Publish for everyone": Make a Mini inside the app): claude/mini-in-app (385e53a) merged
+  onto the live 1 Jan build (a95d44c), which keeps the turf list and the views. Not the owner reminder, not the football
+  and padel Minis, no website or database change. Update id below once the publish finished.
