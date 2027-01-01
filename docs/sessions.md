@@ -1190,4 +1190,5 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 ## 1 Jan 2027
 - Published on his card (the turf list and map switch, and the unique views; nothing else): claude/turf-list-view
   (7d389a5) and claude/live-views (d4ec4df) merged onto the live 28 Dec (2) build (68ab6f3). Make a Mini in the app,
-  the owner reminder and the rest stay on their branches. Update id below once the publish finished.
+  the owner reminder and the rest stay on their branches. Update group 7d374954-5dec-426b-b296-0508bac39937 (Android 01a2cf75-6e51-7fa2-94df-f877e56ab65b, iOS
+  01a2cf75-6e51-7b2a-95c0-b634c8f0cde5), commit a95d44c, runtime 1.0.0.
