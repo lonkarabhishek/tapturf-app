@@ -20,6 +20,7 @@ import { ReportLink } from '@/components/report-link';
 import { HighlightsWebLink } from '@/components/highlights-link';
 import { ScoredBy } from '@/components/scored-by';
 import { ViewsLine } from '@/components/views-line';
+
 import { AwardCards, PointsTable, TournamentStrip, type AwardCard } from '@/components/tournament-parts';
 import { fetchLiveBrowse } from '@/lib/live';
 import { fetchTournament, validTournamentCode } from '@/lib/tournament';
@@ -42,6 +43,9 @@ import { kindLabel } from '@/shared/cricket/kind';
 import { noteRecentLive } from '@/lib/recentLive';
 import { countPageView } from '@/lib/siteCounts';
 import { freshness, nextPoll } from '@/shared/live/follow';
+
+/** The scoreboard sports the website makes a Mini for (its lib/minis/boardStory.ts BOARD_MINI_SPORTS). */
+const BOARD_MINI_SPORTS: readonly string[] = ['football', 'padel', 'tennis', 'badminton', 'table-tennis', 'pickleball'];
 
 /**
  * What the phone feels when a followed score moves: a six celebrates, a
@@ -623,6 +627,9 @@ export default function FollowScreen() {
           {ok ? <ScoredBy code={code} /> : null}
           {ok ? <ViewsLine kind="live" code={code} /> : null}
           <BoardViewCard v={view.board} table={tourTable} strip={tourStrip} />
+          {/* A finished scoreboard of a sport with a Mini (the site owner, 1 Jan 2027; the website's lib/minis/boardStory.ts
+              BOARD_MINI_SPORTS): the same Make a Mini row as a cricket scorecard's, made in the app. */}
+          {data?.status === 'done' && view.board.status === 'done' && BOARD_MINI_SPORTS.includes(view.board.sport) ? <HighlightsWebLink kind="match" code={code} /> : null}
           <AskButton title="Ask about this match" ctx={{ live: code }} />
           {data?.match ? <ReportLink what="live score" url={`https://www.tapturf.in/live/${code}`} /> : null}
           <View style={styles.row}>

@@ -547,6 +547,11 @@ Status is filled in at the end of the night's work; see the bottom section for h
     script in a real browser on a 45 MB Mini (byte for byte, from Share and from Save video); and the live page in a
     test browser: it made a 162 s Mini (H.264 and sound) and handed it over whole. Not tested on a phone.
     PUBLISHED 1 Jan 2027 on his "Publish for everyone": update 1991ac08 (commit 438d57e).
+101. (1 Jan 2027, on his card) Minis for badminton, pickleball, tennis and table tennis, and the Make a Mini button on
+    finished matches of those and football and padel. Website branch claude/minis-sports (7ff1fcf, not deployed) and
+    app branch claude/minis-sports-app (not published). App: a finished scoreboard of the six sports shows the same
+    Make a Mini row as a cricket scorecard, opening the in-app Mini screen, which loads www.tapturf.in/video/match/<code>.
+    Goes out only after the website's deploy: before it, that page has no Mini for a scoreboard.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
