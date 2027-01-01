@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, FlatList, PanResponder, type PanResponderInstance, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, FlatList, PanResponder, type PanResponderInstance, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/app-text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,19 +10,25 @@ import { SportChip } from '@/components/sport-chip';
 import { ThemedText } from '@/components/themed-text';
 import { TurfMap } from '@/components/turf-map';
 import { TurfTile } from '@/components/turf-tile';
+import { TurfVideoCard } from '@/components/turf-video-card';
+import { Segmented } from '@/components/inputs';
 import { WhereSheet } from '@/components/where-sheet';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { haptic } from '@/lib/haptics';
-import { loadMapTurfs, type MapTurf } from '@/lib/map';
+import { loadMapTurfs, loadTrending, type MapTurf } from '@/lib/map';
+import { readKey, writeKey } from '@/lib/store';
 import { floodlitKeys, narrowList, placeAll, sportLabel, sportsNear, type Sort } from '@/lib/turfList';
-import { centreOf, placeName, useTurfPlace } from '@/lib/turfPlace';
+import { centreOf, locateMe, placeName, useTurfPlace } from '@/lib/turfPlace';
 import { Icon } from '@/components/icons';
 
 const PAGE = 10;
 const PEEK = 92;
 const PRICE_CAPS = [800, 1000, 1200, 1600, 2000];
 type Snap = 'peek' | 'half' | 'full';
+/** Map (the map with its pull-up list, as before) or List (big cards, no map); the last one picked is kept on the phone. */
+type SearchView = 'map' | 'list';
+const VIEW_KEY = 'tapturf_turf_search_view_v1';
 
 /**
  * Find a turf: the map (price pins, the results only) under a floating search header, and the results in a sheet
@@ -50,6 +56,36 @@ export default function TurfSearchScreen() {
   const [whereOpen, setWhereOpen] = useState(false);
   const [headH, setHeadH] = useState(180);
   const [count, setCount] = useState(PAGE);
+  // The site owner, 28 Dec 2026: "give a list option for turf searching alongside the map option / Add a toggle at the
+  // top for ease". Map stays the first view; the last one picked comes back next time.
+  const [view, setViewState] = useState<SearchView>('map');
+  useEffect(() => {
+    void readKey(VIEW_KEY).then((v) => v === 'list' && setViewState('list'));
+  }, []);
+  const setView = (v: SearchView) => {
+    haptic.select();
+    setViewState(v);
+    void writeKey(VIEW_KEY, v);
+  };
+  // Trending #N on a card: India's top ten by page views, the map's own answer (read once per app run).
+  const [trend, setTrend] = useState<Map<string, number>>(() => new Map());
+  useEffect(() => {
+    let live = true;
+    void loadTrending().then((tr) => live && tr && setTrend(new Map(tr.list.map((x) => [x.k, x.r]))));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const [now] = useState(() => Date.now());
+  // "Turfs near me should be ease": one tap, and the phone asks for the location only then.
+  const [finding, setFinding] = useState(false);
+  const nearMe = async () => {
+    haptic.tap();
+    setFinding(true);
+    const r = await locateMe();
+    setFinding(false);
+    if (r !== 'ok') Alert.alert(r === 'denied' ? 'Location is off for TapTurf' : 'Could not find you', r === 'denied' ? 'Turn it on in Settings, or pick a city.' : 'Pick a city instead.');
+  };
 
   useEffect(() => {
     let live = true;
@@ -161,7 +197,52 @@ export default function TurfSearchScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <View style={StyleSheet.absoluteFill}>
+      {view === 'list' ? (
+        <FlatList
+          style={StyleSheet.absoluteFill}
+          data={results ? results.slice(0, count) : []}
+          keyExtractor={(t) => t.k}
+          renderItem={({ item }) => <TurfVideoCard t={item} trend={trend.get(item.k) ?? null} now={now} />}
+          contentContainerStyle={[styles.list, { paddingTop: headH + Spacing.three, paddingBottom: insets.bottom + 40 }]}
+          ItemSeparatorComponent={BigGap}
+          onEndReached={() => setCount((c) => (results && c < results.length ? c + PAGE : c))}
+          onEndReachedThreshold={1.2}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ListHeaderComponent={
+            <ThemedText type="smallBold" style={styles.listCount}>
+              {countText}
+            </ThemedText>
+          }
+          ListEmptyComponent={
+            results ? (
+              <View style={styles.empty}>
+                <ThemedText type="smallBold" style={styles.center}>
+                  No turfs match
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                  {searching ? 'Try another name or area.' : 'Try fewer filters, or another place.'}
+                </ThemedText>
+                {narrowed ? (
+                  <Pressable onPress={clear} accessibilityRole="button" style={[styles.clearBtn, { borderColor: theme.text }]}>
+                    <ThemedText type="smallBold">Clear filters</ThemedText>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : failed ? (
+              <Notice
+                title="Could not load turfs"
+                body="Check your connection."
+                onRetry={() => {
+                  setFailed(false);
+                  void loadMapTurfs().then((t) => (t ? setAll(t) : setFailed(true)));
+                }}
+              />
+            ) : undefined
+          }
+        />
+      ) : null}
+      <View style={[StyleSheet.absoluteFill, view === 'list' && styles.gone]} pointerEvents={view === 'list' ? 'none' : 'auto'}>
         <TurfMap center={mapCentre} keys={keys} topInset={headH} bottomInset={snap === 'peek' ? PEEK + insets.bottom : sheetH - snaps.half} />
       </View>
 
@@ -207,6 +288,31 @@ export default function TurfSearchScreen() {
             {narrowed ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
           </Pressable>
         </View>
+        <View style={styles.viewRow}>
+          <View style={styles.flex}>
+            <Segmented<SearchView>
+              options={[
+                { value: 'map', label: 'Map' },
+                { value: 'list', label: 'List' },
+              ]}
+              value={view}
+              onChange={setView}
+            />
+          </View>
+          <Pressable
+            onPress={() => void nearMe()}
+            disabled={finding}
+            accessibilityRole="button"
+            accessibilityLabel={source?.kind === 'gps' ? 'Showing turfs near you. Find me again' : 'Show turfs near me'}
+            style={({ pressed }) => [
+              styles.near,
+              { borderColor: source?.kind === 'gps' ? theme.text : theme.border, backgroundColor: source?.kind === 'gps' ? theme.backgroundSelected : theme.background },
+              pressed && { opacity: 0.7 },
+            ]}>
+            <Icon name="pin" size={18} color={theme.text} />
+            <ThemedText type="smallBold">{finding ? 'Finding…' : 'Near me'}</ThemedText>
+          </Pressable>
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
           <SportChip label="All sports" on={!sport} onPress={() => setSport(null)} />
           {sports.map((s) => (
@@ -222,7 +328,9 @@ export default function TurfSearchScreen() {
         </ScrollView>
       </SafeAreaView>
 
-      <Animated.View style={[styles.sheet, { top: headH, height: sheetH, backgroundColor: theme.background, transform: [{ translateY: y }] }]}>
+      <Animated.View
+        pointerEvents={view === 'list' ? 'none' : 'auto'}
+        style={[styles.sheet, view === 'list' && styles.gone, { top: headH, height: sheetH, backgroundColor: theme.background, transform: [{ translateY: y }] }]}>
         <View {...(pan?.panHandlers ?? {})} style={styles.handleArea}>
           <Pressable
             onPress={() => go(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'half')}
@@ -285,7 +393,7 @@ export default function TurfSearchScreen() {
         />
       </Animated.View>
 
-      {snap === 'full' ? (
+      {snap === 'full' && view === 'map' ? (
         <Pressable onPress={() => go('peek')} accessibilityRole="button" style={[styles.mapPill, { bottom: insets.bottom + Spacing.four, backgroundColor: theme.text }]}>
           <Text style={[styles.mapPillText, { color: theme.background }]}>Map</Text>
         </Pressable>
@@ -352,6 +460,10 @@ function makePan(y: Animated.Value, base: { current: number }, snapsRef: { curre
   });
 }
 
+function BigGap() {
+  return <View style={styles.bigGap} />;
+}
+
 function Gap() {
   return <View style={styles.gap} />;
 }
@@ -402,6 +514,11 @@ const styles = StyleSheet.create({
   note: { textAlign: 'center', paddingHorizontal: Spacing.three },
   list: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
   gap: { height: Spacing.four },
+  bigGap: { height: Spacing.five },
+  gone: { opacity: 0 },
+  listCount: { fontSize: 16, marginBottom: Spacing.three },
+  viewRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
+  near: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderRadius: 999, borderWidth: 1, paddingHorizontal: Spacing.three },
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.five },
   center: { textAlign: 'center' },
   clearBtn: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.four, paddingVertical: 10, marginTop: Spacing.two },
