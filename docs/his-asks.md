@@ -553,6 +553,9 @@ Status is filled in at the end of the night's work; see the bottom section for h
     with the anon key from public.auction_views. App branch claude/auction-views-app (not published); website branch
     claude/auction-views (1419768: the database file 20270203_auction_views.sql and its check, NOT applied). Website
     page views only: app screens are not counted. Goes out only after the file is applied; before it no line shows.
+    PUBLISHED 1 Jan 2027 on his word ("Publish auction views"): 20270203_auction_views.sql applied to the live
+    database first (checked: its answers equal the direct sums, the anon key may call it and still cannot read the
+    table), then update group 7dd6b60c-a2a0-43ca-96d4-a888b68f10b4, commit f5210db, built on the live 1 Jan (2) build.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 

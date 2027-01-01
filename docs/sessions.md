@@ -1196,3 +1196,10 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
   onto the live 1 Jan build (a95d44c), which keeps the turf list and the views. Not the owner reminder, not the football
   and padel Minis, no website or database change. Update group 1991ac08-629b-4ae5-9caa-18d8b8247529 (Android
   01a2cf7b-c504-7894-bc79-048e153247ea, iOS 01a2cf7b-c504-73d6-aad9-43f8747c16c4), commit 438d57e, runtime 1.0.0.
+- Third update on his word ("Publish auction views"): auction views, "N views" on an auction's page and its Live and
+  Paused cards, the website's page views of /auction/<code> since 5 Dec 2026. First the database file
+  20270203_auction_views.sql (website branch claude/auction-views, 1419768) was applied to the live database, then
+  claude/auction-views-app (4808994) went out on top of the live 1 Jan (2) build (438d57e), which keeps everything
+  already live. Not the football, padel or other sports' Minis, not the owner reminder, no website deploy. Update group
+  7dd6b60c-a2a0-43ca-96d4-a888b68f10b4 (Android 01a2cf9c-4877-7bc2-a934-945565a3f442, iOS
+  01a2cf9c-4877-731c-8833-53c605bbfde3), commit f5210db, runtime 1.0.0.
