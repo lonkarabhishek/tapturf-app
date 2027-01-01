@@ -1186,3 +1186,8 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
 - His "hide Turf Tab if person is outside of India ... show our boost Padel scoring or any other sports scoring" (relayed): branch claude/abroad-score-tab, a Score tab in Turfs' place outside India (phone time zone, no permission), Padel first. Tested in the web build with India, London and UTC time zones. Not published.
 - Published on his go-ahead ("Can go out", Score tab only): this build is d662df2 plus the build label, nothing of the personalised part, photo view or claimed turf details. Update group 38a1cac9-ad0a-45e0-aabc-767e1bf23d33 (Android 01a2bbc3-6613-786b-b21e-d150e4ba4211, iOS 01a2bbc3-6613-7ce4-b0bd-282d67295742), commit 8e45b07, runtime 1.0.0.
 - Second update on his card (the three named parts and the test switch): personalised Score tab, profile photo viewer, claimed turf details, his India / outside India switch. Not the turf list view. Update group 7bd2cee3-67ce-4b87-8bb6-34bf2f63a8d0 (Android 01a2bbdb-9c25-7550-b186-9fd753ac67ff, iOS 01a2bbdb-9c25-7990-ba53-73c63d81640a), commit 68ab6f3, runtime 1.0.0.
+
+## 1 Jan 2027
+- Published on his card (the turf list and map switch, and the unique views; nothing else): claude/turf-list-view
+  (7d389a5) and claude/live-views (d4ec4df) merged onto the live 28 Dec (2) build (68ab6f3). Make a Mini in the app,
+  the owner reminder and the rest stay on their branches. Update id below once the publish finished.
