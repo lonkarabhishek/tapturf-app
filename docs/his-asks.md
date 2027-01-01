@@ -525,6 +525,8 @@ Status is filled in at the end of the night's work; see the bottom section for h
     a tournament's header, and the live and paused cards of the Live list. Found: Android phones sent "okhttp" as
     their agent, which the website's bot rule refuses, so no Android view was ever counted; the app now names itself
     (TapTurf-App/<version> (<platform>)). Unique is now the first view of the India day, as the website counts it.
+    PUBLISHED 1 Jan 2027 on his "Yes, publish the views": update 7d374954 (with the turf list, commit a95d44c), kept in
+    1991ac08 (commit 438d57e).
 97. (28 Dec, relayed with his words) "give a list option for turf searching alongside the map option / Add a toggle
     at the top for ease", "should like youtube video on the app with distance calculated and any other label like last
     played or trending etc", "Turfs near me should be ease". Branch claude/turf-list-view, off the published 28 Dec
@@ -534,6 +536,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     on TapTurf on the other corner, then the sport's mark, the name, place, price, rating, and what this phone knows
     (saved, looked at N days ago, open 24 hours; lib/turfLabels.ts). Not yet: "You played here" and "Free hours today"
     (each needs a read of its own).
+    PUBLISHED 1 Jan 2027 on his "Yes, publish the list": update 7d374954 (commit a95d44c), kept in 1991ac08.
 100. (28 Dec, relayed with his words) "lets try to make the videos in the app itself", "We can push a new update
     through it". Branch claude/mini-in-app (not published; no website change). On a phone, Make a Mini opens
     src/app/mini/[code].tsx: the website's own Mini page in the app's web view (so its film, sound and iPhone fixes are
@@ -543,6 +546,7 @@ Status is filled in at the end of the night's work; see the bottom section for h
     sharing and keep-awake are in the app already, no store build. Tested: the pieces against node (4 tests); the
     script in a real browser on a 45 MB Mini (byte for byte, from Share and from Save video); and the live page in a
     test browser: it made a 162 s Mini (H.264 and sound) and handed it over whole. Not tested on a phone.
+    PUBLISHED 1 Jan 2027 on his "Publish for everyone": update 1991ac08 (commit 438d57e).
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
