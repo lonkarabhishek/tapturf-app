@@ -1194,4 +1194,5 @@ Checked on web with stand-ins only: the my-team link saved and "Bid for my team"
   01a2cf75-6e51-7b2a-95c0-b634c8f0cde5), commit a95d44c, runtime 1.0.0.
 - Second update on his card ("Publish for everyone": Make a Mini inside the app): claude/mini-in-app (385e53a) merged
   onto the live 1 Jan build (a95d44c), which keeps the turf list and the views. Not the owner reminder, not the football
-  and padel Minis, no website or database change. Update id below once the publish finished.
+  and padel Minis, no website or database change. Update group 1991ac08-629b-4ae5-9caa-18d8b8247529 (Android
+  01a2cf7b-c504-7894-bc79-048e153247ea, iOS 01a2cf7b-c504-73d6-aad9-43f8747c16c4), commit 438d57e, runtime 1.0.0.
