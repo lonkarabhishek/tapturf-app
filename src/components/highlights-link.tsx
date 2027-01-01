@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/app-text';
 import { Icon } from '@/components/icons';
@@ -17,10 +18,12 @@ import { haptic } from '@/lib/haptics';
  * /tournament/ and /auction/), and none ever did, so the phone gives it to its browser even with an older copy of
  * Apple's file. The page is the auction's or tournament's own, never a redirect to /auction/ or /tournament/ (the
  * first version opened tapturf.in/auction/<code>, whose redirect to www opened the app on his iPhone). Never point
- * this at a page the app claims. The video in the app itself needs a store build; this needs only an update.
+ * this at a page the app claims.
  *
  * "Make a Mini" (a finished cricket match, www.tapturf.in/video/match/<code>): the match as a TapTurf Mini, the site
  * owner's own cartoon design, made on the phone with its sound (26 Dec 2026: "AND ADD THE BUTTONS LINK IN THE APP TOO").
+ * On a phone it is made in the app itself (src/app/mini/[code].tsx: the same page in a web view, the file handed to the
+ * app, 28 Dec 2026), which needs only an update: the web view, files and the share sheet are in the app already.
  */
 export type HighlightsKind = 'auction' | 'tournament' | 'match';
 export const highlightsWebUrl = (kind: HighlightsKind, code: string) => `https://www.tapturf.in/video/${kind}/${code}`;
@@ -31,21 +34,33 @@ const WORDS: Record<HighlightsKind, { title: string; sub: string }> = {
   match: { title: 'Make a Mini', sub: 'This match as a cartoon video with sound. Opens tapturf.in in your browser, ready to make it and share it.' },
 };
 
+/** A Mini is made in the app itself on a phone (src/app/mini/[code].tsx); its words there. */
+const IN_APP = {
+  title: 'Make a Mini',
+  sub: 'This match as a cartoon video with sound, made right here. Then save it or share it.',
+};
+
 export function HighlightsWebLink({ kind, code }: { kind: HighlightsKind; code: string }) {
-  const words = WORDS[kind];
+  // The site owner, 28 Dec 2026: "lets try to make the videos in the app itself". A Mini first; the others still open the browser.
+  const inApp = kind === 'match' && Platform.OS !== 'web';
+  const words = inApp ? IN_APP : WORDS[kind];
   const open = () => {
     haptic.select();
+    if (inApp) {
+      router.push({ pathname: '/mini/[code]', params: { code } });
+      return;
+    }
     const url = highlightsWebUrl(kind, code);
     void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url).catch(() => {}));
   };
   return (
     <Pressable
       onPress={open}
-      accessibilityRole="link"
-      accessibilityLabel={`${words.title}. Opens tapturf.in in your browser, ready to make it and share it.`}
+      accessibilityRole={inApp ? 'button' : 'link'}
+      accessibilityLabel={inApp ? `${words.title}. ${words.sub}` : `${words.title}. Opens tapturf.in in your browser, ready to make it and share it.`}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
       <View style={styles.icon}>
-        <Icon name="external" size={16} color="#1F1538" />
+        <Icon name={inApp ? 'live' : 'external'} size={16} color="#1F1538" />
       </View>
       <View style={styles.flex}>
         <Text style={styles.title}>{words.title}</Text>
