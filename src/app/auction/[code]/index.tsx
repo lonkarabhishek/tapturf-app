@@ -34,6 +34,7 @@ import { money, squadOf, teamMoney, totals } from '@/shared/auction/rules';
 import { AUCTION_CODE_RE } from '@/shared/auction/types';
 import { noteRecentLive } from '@/lib/recentLive';
 import { atLine } from '@/shared/auction/when';
+import { ViewsLine } from '@/components/views-line';
 
 type Tab = 'now' | 'players' | 'squads';
 /** Players listed before Show all (a search always lists every match). */
@@ -240,6 +241,7 @@ export default function AuctionWatchScreen() {
             <Text style={styles.title} numberOfLines={3}>
               {a.name}
             </Text>
+            <ViewsLine kind="auction" code={code} onDark />
           </View>
           {host ? (
             <Pressable

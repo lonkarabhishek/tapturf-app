@@ -14,6 +14,7 @@ import { haptic } from '@/lib/haptics';
 import { money } from '@/shared/auction/rules';
 import { cardFacts, cardWhen, type BrowseAuction } from '@/shared/auction/browse';
 import type { Unit } from '@/shared/auction/types';
+import { ViewsLine } from '@/components/views-line';
 
 /** Auction cards shared by the Auctions page and the Live page. */
 
@@ -75,7 +76,8 @@ export function AuctionLogo({ c, size }: { c: Pick<BrowseAuction, 'code' | 'logo
 }
 
 /** stamp: the Live list's 'Created ... · updated ...' line; the Auctions page leaves it out. */
-export function LiveCard({ c, block, stamp, longPaused = false }: { c: BrowseAuction; block: OnBlock | undefined; stamp?: string | null; longPaused?: boolean }) {
+/** views: its views under the stamp, as a live match card's (only on the Live page's lists, to keep the reads few). */
+export function LiveCard({ c, block, stamp, longPaused = false, views }: { c: BrowseAuction; block: OnBlock | undefined; stamp?: string | null; longPaused?: boolean; views?: boolean }) {
   return (
     <Pressable
       onPress={() => {
@@ -115,6 +117,7 @@ export function LiveCard({ c, block, stamp, longPaused = false }: { c: BrowseAuc
         {c.host ? ` · by ${c.host.name}` : ''}
       </Text>
       {stamp ? <Text style={styles.liveStamp}>{stamp}</Text> : null}
+      {views ? <ViewsLine kind="auction" code={c.code} onDark /> : null}
     </Pressable>
   );
 }

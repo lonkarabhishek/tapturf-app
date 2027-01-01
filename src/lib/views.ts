@@ -23,6 +23,23 @@ export function viewsLabel(c: ViewCount | null): string | null {
   return `${c.viewers.toLocaleString('en-IN')} unique ${c.viewers === 1 ? 'view' : 'views'}`;
 }
 
+/**
+ * An auction's views (the site owner, 1 Jan 2027, asked which count auctions show: "Total since Dec 5"): the website's
+ * page views of /auction/<code> itself since 5 Dec 2026, repeats included, its sub-pages (register, bid, the desk,
+ * the big screen) left out (public.auction_views, 20270203_auction_views.sql). Website pages only: the app's own
+ * screens send no page views. The function's answer for one code, or null when it has none.
+ */
+export function auctionViewsOf(b: unknown, code: string): number | null {
+  const o = b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : null;
+  return count(o?.[code]);
+}
+
+/** "1 view", "39,476 views": repeats are in it, so never "unique"; null for none yet. */
+export function auctionViewsLabel(n: number | null): string | null {
+  if (n === null || n < 1) return null;
+  return `${n.toLocaleString('en-IN')} ${n === 1 ? 'view' : 'views'}`;
+}
+
 /** The India date of a moment, "2026-12-28": a view is unique the first time a phone opens a link that day. */
 export function indiaDay(ms: number): string {
   return new Date(ms + 330 * 60_000).toISOString().slice(0, 10);

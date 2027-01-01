@@ -397,7 +397,7 @@ export default function LiveScreen() {
                   {(t) => <TournamentCard key={t.code} t={t} stamp={tourStamp(t, true)} views />}
                 </Kind>
                 <Kind label="AUCTIONS" items={g.live.aucs} heads={kinds(g.live)}>
-                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} />}
+                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} views />}
                 </Kind>
                 {!n.live ? (
                   searching || tab !== 'all' ? (
@@ -424,7 +424,7 @@ export default function LiveScreen() {
                   {(m) => <MatchCard key={m.code} m={m} paused stamp={matchStamp(m, true)} views />}
                 </Kind>
                 <Kind label="AUCTIONS" items={g.paused.aucs} heads={kinds(g.paused)}>
-                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} longPaused />}
+                  {(c) => <LiveCard key={c.code} c={c} block={blocks[c.code]} stamp={aucStamp(c, true)} longPaused views />}
                 </Kind>
                 {!n.paused ? none('Nothing is paused.') : null}
               </View>

@@ -4,7 +4,8 @@ import { Platform } from 'react-native';
 import { API_BASE } from '@/config';
 import { currentAuth } from '@/lib/auth';
 import { readKey, writeKey } from '@/lib/store';
-import { noteView, toViewCount, type ViewCount } from '@/lib/views';
+import { supabase } from '@/lib/supabase';
+import { auctionViewsOf, noteView, toViewCount, type ViewCount } from '@/lib/views';
 
 /**
  * Counts the website keeps only from its own pages (the site owner, 14 Dec 2026, "Yes to all 3": app requests count
@@ -76,6 +77,17 @@ export async function fetchViews(kind: 'live' | 'tournament', code: string): Pro
   try {
     const r = await fetch(`${API_BASE}/api/${kind}/${code}/views`, { headers: { 'User-Agent': APP_AGENT } });
     return r.ok ? toViewCount(await r.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** An auction's views since 5 Dec 2026 (src/lib/views.ts auctionViewsOf), read with the anon key; null when none came. */
+export async function fetchAuctionViews(code: string): Promise<number | null> {
+  if (!/^[a-z0-9]{12}$/.test(code)) return null;
+  try {
+    const { data, error } = await supabase().rpc('auction_views', { p_codes: [code] });
+    return error ? null : auctionViewsOf(data, code);
   } catch {
     return null;
   }

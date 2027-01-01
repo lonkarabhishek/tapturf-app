@@ -547,6 +547,12 @@ Status is filled in at the end of the night's work; see the bottom section for h
     script in a real browser on a 45 MB Mini (byte for byte, from Share and from Save video); and the live page in a
     test browser: it made a 162 s Mini (H.264 and sound) and handed it over whole. Not tested on a phone.
     PUBLISHED 1 Jan 2027 on his "Publish for everyone": update 1991ac08 (commit 438d57e).
+102. (1 Jan 2027, on his card) Auction views, his answer "Total since Dec 5": "N views" (never "unique": repeats are
+    in it; every count from 1) under the auction's name on its page and on its card in the Live page's Live and Paused
+    lists. The sum of the website's page views of /auction/<code> itself since 5 Dec 2026 (sub-pages left out), read
+    with the anon key from public.auction_views. App branch claude/auction-views-app (not published); website branch
+    claude/auction-views (1419768: the database file 20270203_auction_views.sql and its check, NOT applied). Website
+    page views only: app screens are not counted. Goes out only after the file is applied; before it no line shows.
 85 follow-up: website DEPLOYED (8252569, dpl_6Ger3GqZfMd87E3mApSF1sraQPBr) and app PUBLISHED (43273c5a-ed58-4ea7-b77a-cb9605fb3719,
     "24 Dec · highlights stay on the web") on his "Deploy and publish both". /video/ pages checked live, read only.
 
